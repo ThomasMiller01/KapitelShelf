@@ -1,25 +1,51 @@
-# Book Reader Simplification
+# Book Reader Rewrite Plan
 
-**Status** · Implemented and verified on `411-pbi-rewrite-bookreader`.
+**Status** · Agreed for implementation.
 
-The reader should keep the experience described in the [Book Reader guide](references/book-reader.md). The existing file download and per-profile section/page API are sufficient. Earlier bookmark revision and attachment checksum work is superseded.
+## Scope
 
-## Implementation
+Build a new reader from the moment a user selects **Read** in the library through closing the book and resuming it later. The library hands the reader a book to open. The new reader owns loading, rendering, navigation, appearance, and reading progress.
 
-1. Restore the backend and generated client contract from the pre-rewrite baseline (`c6ec92f`). Remove the branch-only bookmark migration from source after checking release history. Leave databases and existing stored attachments alone.
-2. Keep the cancellable loader and typed parsers. Download through the existing client and remove checksum negotiation. Preserve legacy parser section numbering so stored bookmarks and links keep working.
-3. Give section, page, and measurement updates to one reader hook. Route keyboard, tap, swipe, timeline, and table-of-contents actions through it. Render one measured section and let the visible page follow a horizontal drag until release. Keep existing reader settings and mobile controls.
-4. Restore valid URL coordinates first, then the profile bookmark, then the beginning. Clamp when the target is measured. Save deliberate navigation through the existing API, with a brief debounce and best-effort exit handling. Leave bookmarks alone when opening links or repaginating. Page numbers are approximate across layouts, and different devices share the existing server save behavior.
-5. Sanitize book markup before display while keeping readable content, packaged images, and links. Preserve the PDF text-extraction limitation and the existing web and Android experience.
+Design and implement the reader from scratch. Use the everyday workflows in this plan as the first release's feature list. Review the existing app contracts at integration to connect library entry, book file access, and saved progress.
 
-## Open reader follow-ups
+Ship the complete replacement with EPUB, FB2, TXT, and text-based PDF support on desktop web, mobile web, and Android.
 
-- [ ] Finish the swipe animation after release. The page should follow the finger during the drag, then continue smoothly from the release position until the destination page settles. Check forward and backward swipes within chapters and across chapter boundaries on Android. Verify that short and canceled drags return to the current page without saving a new bookmark.
-- [ ] Center the text block on Android. The supplied portrait screenshot shows a wider left margin than right margin on page 516. Check the page padding and column offsets, then verify that the text block has even side margins on the first page and after several page turns. Check portrait and landscape and preserve paragraph alignment.
+## Reading experience
 
-## Verification and resume point
+- **One paginated reading mode.** Previous and Next move one screen at a time and continue across section boundaries. Desktop users can turn pages with the visible buttons or the left and right arrow keys. Mobile web and Android users can use the buttons or swipe.
+- **Chapter navigation.** Show the current chapter name when available. When the book supplies a table of contents, let readers jump directly to its destinations.
+- **Appearance.** Follow the app's light or dark theme. Remember one text-size preference per browser or Android installation and apply it to every book opened there.
+- **Resume automatically.** Open a new book at the beginning. On refresh or reopen, restore the last saved passage for the same profile, including when opening the book on a different device.
 
-- The backend builds. All 668 backend tests pass. The regenerated OpenAPI contract and client match the pre-rewrite baseline apart from the API assembly version in their headers. Release refs checked during implementation did not contain the removed migration. No database downgrade was performed.
-- The frontend production build, lint on the changed reader source and fixtures, and all five `npm run test:reader` tests pass.
-- Headless Chromium passed the [reader fixtures](../frontend/tests/reader/legacy.html) at `/tests/reader/legacy.html`. They exercise legacy section and TOC mapping in EPUB, FB2, TXT, and PDF, packaged images, textless PDF, load cancellation, safe markup, live drag, swipe release and cancellation, chapter boundaries, URL coordinates, resize, bookmark writes, and reopening.
-- Native Android verification remains open. Check edge taps, swipes, appearance, and orientation lock on a device. Page numbers can still refer to different text when switching layouts, and saving during browser or app exit is best effort.
+## Document and layout
+
+Each file loader produces ordered sections and an optional table of contents. All four loaders feed the same reading view, which lays out and paginates the content for the current viewport and text size.
+
+| Format | Required content |
+| --- | --- |
+| EPUB and FB2 | Preserve paragraphs, headings, lists, and inline images. Use the book's chapter destinations when provided. |
+| TXT | Display plain text and preserve line breaks. |
+| PDF | Display extractable text in the shared reading view. Show a clear message when the file has no extractable text. |
+
+## Reading progress
+
+Store one location per book and profile. Save the content location at the start of the visible page as the user navigates, including page turns and chapter jumps. Resolve that location to the page containing it when restoring progress or laying out the book again after a text-size or viewport change.
+
+Keep the storage contract focused on loading and saving a single location. Check the existing API at integration time and reuse it if it fits. If the contract needs to change, build the backend, regenerate Swagger and the TypeScript client, and verify that the frontend builds.
+
+Carry over existing progress at least to the saved section where the section can be matched reliably. Save a position in the new format when the user next navigates.
+
+## Build order
+
+1. **Build the new EPUB flow end to end.** Use an ordinary EPUB with images and a table of contents to exercise loading, pagination, page turns, chapter jumps, appearance, and reopening at the saved passage after closing the book.
+2. **Connect profile progress.** Verify saved positions across devices and cover opening a book with an existing saved section.
+3. **Add FB2, TXT, and PDF.** Use each loader with the shared reading view. Verify the supported content and navigation for each format.
+4. **Replace the reader.** Run the release checks on desktop web, mobile web, and Android. Switch the library's **Read** action to the new reader, remove the superseded reader code, and update the [Book Reader guide](references/book-reader.md).
+
+## Release checks
+
+- [ ] An ordinary book in each supported format opens and can be read through section boundaries. A PDF with no extractable text shows a clear message.
+- [ ] Desktop buttons and arrow keys work. Buttons and swipes turn pages in both directions on mobile web and Android, including at section boundaries.
+- [ ] The table of contents lands at the supplied destinations. The current chapter is visible when available.
+- [ ] The reader follows the app theme and remembers text size for other books on the same device. Changing text size or screen width keeps the current passage visible.
+- [ ] Refreshing, reopening, or switching devices under the same profile restores the last saved passage. An existing saved position opens at the saved section where it can be matched.
