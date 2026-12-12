@@ -8,45 +8,25 @@ import {
   useContext,
   useState,
 } from "react";
-import { createReaderTheme, ReaderColorScheme } from "../../../styles/Theme";
+
+import type { ReaderColorScheme } from "../../../styles/Theme";
+import {
+  DEFAULT_COLOR_SCHEME,
+  DEFAULT_CONTENT_FONT,
+  DEFAULT_FONT_SCALE,
+  READER_CONTENT_FONT_FAMILIES,
+  READER_CONTENT_FONT_OPTIONS,
+  READER_FONT_SCALE_OPTIONS,
+  type ReaderContentFont,
+  themeForScheme,
+} from "../utils/SettingsConfiguration";
 
 const COLOR_SCHEME_STORAGE_KEY = "kapitelshelf.reader.colorscheme";
 const FONT_SCALE_STORAGE_KEY = "kapitelshelf.reader.fontscale";
 const CONTENT_FONT_STORAGE_KEY = "kapitelshelf.reader.contentfont";
 const READER_ROTATION_STORAGE_KEY = "kapitelshelf.reader.rotation";
-export const READER_FONT_SCALE_OPTIONS = [
-  0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6,
-];
-const DEFAULT_FONT_SCALE = 1;
 
-export type ReaderContentFont =
-  | "literata"
-  | "inter"
-  | "ebGaramond"
-  | "comicNeue";
-
-const DEFAULT_CONTENT_FONT: ReaderContentFont = "literata";
-
-export interface ReaderContentFontOption {
-  value: ReaderContentFont;
-  label: string;
-  family: string;
-}
-
-export const READER_CONTENT_FONT_OPTIONS: ReaderContentFontOption[] = [
-  { value: "literata", label: "Literata", family: '"Literata", serif' },
-  { value: "inter", label: "Inter", family: '"Inter", sans-serif' },
-  { value: "ebGaramond", label: "EB Garamond", family: '"EB Garamond", serif' },
-  { value: "comicNeue", label: "Comic Neue", family: '"Comic Neue", cursive' },
-];
-
-const READER_CONTENT_FONT_FAMILIES: Record<ReaderContentFont, string> =
-  READER_CONTENT_FONT_OPTIONS.reduce(
-    (acc, option) => ({ ...acc, [option.value]: option.family }),
-    {} as Record<ReaderContentFont, string>,
-  );
-
-interface ReaderColorSchemeContextValue {
+interface ReaderThemeContextValue {
   colorScheme: ReaderColorScheme;
   setColorScheme: (scheme: ReaderColorScheme) => void;
   fontScale: number;
@@ -58,8 +38,8 @@ interface ReaderColorSchemeContextValue {
   setReaderRotationEnabled: (enabled: boolean) => void;
 }
 
-const ReaderColorSchemeContext = createContext<ReaderColorSchemeContextValue>({
-  colorScheme: "light",
+const ReaderThemeContext = createContext<ReaderThemeContextValue>({
+  colorScheme: DEFAULT_COLOR_SCHEME,
   setColorScheme: () => undefined,
   fontScale: DEFAULT_FONT_SCALE,
   setFontScale: () => undefined,
@@ -70,14 +50,8 @@ const ReaderColorSchemeContext = createContext<ReaderColorSchemeContextValue>({
   setReaderRotationEnabled: () => undefined,
 });
 
-export const useReaderColorScheme = (): ReaderColorSchemeContextValue =>
-  useContext(ReaderColorSchemeContext);
-
-export const themeForScheme = {
-  light: createReaderTheme("light"),
-  dark: createReaderTheme("dark"),
-  sepia: createReaderTheme("sepia"),
-};
+export const useReaderTheme = (): ReaderThemeContextValue =>
+  useContext(ReaderThemeContext);
 
 interface ReaderThemeProviderProps {
   children: ReactNode;
@@ -89,7 +63,7 @@ export const ReaderThemeProvider = ({
   const [colorScheme, setColorSchemeState] = useState<ReaderColorScheme>(
     () =>
       (localStorage.getItem(COLOR_SCHEME_STORAGE_KEY) as ReaderColorScheme) ??
-      "light",
+      DEFAULT_COLOR_SCHEME,
   );
   const [fontScale, setFontScaleState] = useState<number>(() => {
     const value = Number(localStorage.getItem(FONT_SCALE_STORAGE_KEY));
@@ -143,7 +117,7 @@ export const ReaderThemeProvider = ({
   const contentFontFamily = READER_CONTENT_FONT_FAMILIES[contentFont];
 
   return (
-    <ReaderColorSchemeContext.Provider
+    <ReaderThemeContext.Provider
       value={{
         colorScheme,
         setColorScheme,
@@ -159,6 +133,6 @@ export const ReaderThemeProvider = ({
       <ThemeProvider theme={themeForScheme[colorScheme]}>
         {children}
       </ThemeProvider>
-    </ReaderColorSchemeContext.Provider>
+    </ReaderThemeContext.Provider>
   );
 };

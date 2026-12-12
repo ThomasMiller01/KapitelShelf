@@ -2,18 +2,19 @@ import { Stack, Typography } from "@mui/material";
 import React from "react";
 
 import { ResponsiveDrawerAppBar } from "../../../shared/components/base/ResponsiveDrawer";
-import type { BookContent } from "../utils/BookContentModels";
 import { Settings } from "./settings/Settings";
 
 interface ToolbarProps {
-  content: BookContent;
+  title: string;
+  subtitle?: string;
   isCompactLayout: boolean;
   sidebarOpen: boolean;
   openSidebar: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
-  content,
+  title,
+  subtitle,
   isCompactLayout,
   sidebarOpen,
   openSidebar,
@@ -44,7 +45,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             color="textPrimary"
             textAlign="left"
           >
-            {content.metadata.title}
+            {title}
           </Typography>
           <Typography
             variant="body2"
@@ -52,7 +53,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             noWrap
             component="div"
           >
-            {content.metadata.subtitle}
+            {subtitle}
           </Typography>
         </Stack>
         <Settings />

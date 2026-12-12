@@ -33,92 +33,38 @@ If a local file is better handled by another app, **Download** remains available
 
 ## Move Through the Book
 
-Once the book is open, you can move through it in the way that fits your device.
+Click or tap the reading page to show the toolbar and timeline. Click or tap the page again to hide them. With keyboard focus on the reading page, press Enter or Space to toggle them.
 
-The toolbar and timeline are hidden when the reader opens. Click or tap the reading page to show them, and click or tap it again to hide them. On a keyboard, focus the reading page and press Enter or Space. Drag the timeline to move through the book.
-
-On phones and tablets, you can:
-
-- swipe left or right
-- tap the left or right edge of the page
-- open the table of contents and jump to another part of the book
-
-On desktop browsers, you can:
-
-- click the left or right page areas beside the reading surface
-- use `ArrowLeft` and `ArrowRight`
-- open the table of contents and jump to another part of the book
-
-KapitelShelf remembers your current section and page for the active user profile.
-
-- Refreshing the page keeps you at the same place in the book.
-- Leaving the reader and opening the same book again resumes from your saved position.
-- Closing and reopening the browser or app also returns you to your saved position when the book is opened again.
-
-If you open the reader with a valid `section` or `page` in the URL, the reader starts there and keeps your saved position until you navigate. A saved section stays the same across devices, while the page within it can show different text if the screen size or font changes.
+- On desktop, use the arrows beside the page or the left and right arrow keys.
+- On mobile web or Android, swipe left to go forward or swipe right to go back. You can also tap the left or right edge of the page.
+- Drag the timeline to move through the book. Its **Saved** marker shows where you opened the book. Page counts are estimates based on the reading layout.
 
 ## Table of Contents
 
-Open the sidebar from the reader toolbar to move to another chapter or section quickly.
-
-- If the source file contains a table of contents or outline, KapitelShelf displays it in the sidebar.
-- Nested entries can be expanded and collapsed.
-- Selecting an entry jumps to the matching section in the reader.
-
-If a book does not contain a usable table of contents, the sidebar shows `No table of contents available.` instead.
+Open the sidebar from the reader toolbar to see the book's contents. Expand a heading to see its nested entries, or choose an entry to jump there. Use **Back to Library** in the sidebar to return to the book's detail page.
 
 ![Table of Contents](../.attachments/references/book-reader/Sidebar_TableOfContents.png)
 
 ## Change Font and Appearance
 
-Open the settings button in the reader toolbar to customize the reading view. The settings drawer has a **Font** tab and an **Appearance** tab.
+Open **Settings** in the reader toolbar. The settings drawer has two tabs.
+
+- Under **Font**, choose a font family and adjust the font size.
+- Under **Appearance**, choose a light, sepia, or dark page color. On Android you can also turn on **Lock current orientation**.
+
+KapitelShelf keeps these preferences on the same browser or Android installation.
 
 ![Reader Settings](../.attachments/references/book-reader/Reader_Settings.png)
 
-### Font settings
+## Resume Reading
 
-Use the **Font** tab to adjust how the book text is displayed.
+KapitelShelf saves your place as you read. Open the book again under the same profile to resume at the saved passage, including on another device. The passage stays visible when the page layout changes, such as when you increase the text size or use a narrower screen.
 
-- Choose a font family.
-- Increase or decrease the font size.
+Positions saved by an earlier reader can resume at the saved section when it can be matched. The book opens at the beginning if the saved section is unavailable.
 
-These settings are saved for future reader sessions on the same browser or app device.
+## PDF Text Limitations
 
-### Appearance settings
-
-Use the **Appearance** tab to change how the reader itself looks.
-
-- **Page Color** offers `Light`, `Sepia`, and `Dark`.
-- The selected page color changes the reader only. It does not change the rest of KapitelShelf.
-- Your selected reader appearance is saved for future reader sessions on the same browser or app device.
-
-### Lock current orientation on mobile
-
-In the mobile app, the **Appearance** tab also includes **Lock current orientation**.
-
-When enabled, KapitelShelf locks the reader to the way you are currently holding the device and restores that choice when you open the reader again. Turn it off to go back to normal rotation behavior.
-
-This option is only shown in the mobile app.
-
-## Understand Progress and Common Limitations
-
-KapitelShelf shows lightweight reading status around the page:
-
-- current time
-- battery status, when your device or browser makes that information available
-- `Page X of Y`
-- reading progress percentage
-
-> ℹ️ `Page X of Y` is an estimate based on your current reading layout. It helps you track progress, but it is not a fixed publisher page number and can differ across devices or reader settings.
-
-### PDF text limitations
-
-KapitelShelf reads PDFs from extractable text content.
-
-- A PDF page with no extractable text can be skipped in the normal reading flow.
-- If the entire PDF has no extractable text, KapitelShelf shows `No extractable text found in this PDF.`
-
-This most often affects scanned or image-only PDFs.
+KapitelShelf displays extractable text from PDFs. Pages without extractable text are skipped. A PDF with no extractable text, such as an image-only scan, shows a message when opened.
 
 ## Related Guides
 

@@ -1,7 +1,7 @@
 import { App } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
 
-import { restoreAppOrientation } from "./features/reader/hooks/device/readerOrientation";
+import { restoreAppOrientation } from "./features/reader";
 import { IsMobileApp } from "./shared/utils/MobileUtils";
 
 export type MobileColorMode = "light" | "dark";
@@ -15,7 +15,9 @@ export const InitializeMobile = async (): Promise<void> => {
   await restoreAppOrientation();
 };
 
-export const ApplyModeToMobile = async (mode: MobileColorMode): Promise<void> => {
+export const ApplyModeToMobile = async (
+  mode: MobileColorMode,
+): Promise<void> => {
   if (!IsMobileApp()) {
     return;
   }

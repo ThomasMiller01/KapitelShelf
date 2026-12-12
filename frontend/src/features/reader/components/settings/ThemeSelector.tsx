@@ -2,13 +2,14 @@ import CheckIcon from "@mui/icons-material/Check";
 import { Box, Stack, Typography } from "@mui/material";
 import React from "react";
 
-import type { ReaderColorScheme } from "../../../../styles/Theme";
-import { themeForScheme, useReaderColorScheme } from "../ThemeProvider";
-
-const THEME_OPTIONS: ReaderColorScheme[] = ["light", "sepia", "dark"];
+import {
+  READER_COLOR_SCHEME_OPTIONS,
+  themeForScheme,
+} from "../../utils/SettingsConfiguration";
+import { useReaderTheme } from "../ThemeProvider";
 
 export const ThemeSelector: React.FC = (): React.ReactElement => {
-  const { colorScheme, setColorScheme } = useReaderColorScheme();
+  const { colorScheme, setColorScheme } = useReaderTheme();
 
   return (
     <Stack spacing={1}>
@@ -16,10 +17,12 @@ export const ThemeSelector: React.FC = (): React.ReactElement => {
         Page Color
       </Typography>
       <Stack direction="row" spacing={1.5}>
-        {THEME_OPTIONS.map((option) => {
+        {READER_COLOR_SCHEME_OPTIONS.map((option) => {
           const selected = colorScheme === option;
           return (
             <Box
+              component="button"
+              type="button"
               key={option}
               onClick={() => setColorScheme(option)}
               sx={(theme) => ({

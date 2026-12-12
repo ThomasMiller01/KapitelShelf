@@ -11,11 +11,11 @@ import {
 } from "@mui/material";
 import { type ReactElement,useState } from "react";
 
-import type { BookTocItem } from "../utils/BookContentModels";
+import type { Chapter } from "../utils/Document";
 
 interface TableOfContentsProps {
-  items: BookTocItem[];
-  onSelectItem?: (item: BookTocItem) => void;
+  items: Chapter[];
+  onSelectItem?: (item: Chapter) => void;
   maxHeight?: string;
 }
 
@@ -55,9 +55,9 @@ const TableOfContentsContent: React.FC<TableOfContentsContentProps> = ({
 
   return (
     <List>
-      {items.map((item: BookTocItem): ReactElement => (
+      {items.map((item, index): ReactElement => (
           <TableOfContentsItem
-            key={item.id}
+            key={index}
             item={item}
             level={0}
             onSelectItem={onSelectItem}
@@ -68,9 +68,9 @@ const TableOfContentsContent: React.FC<TableOfContentsContentProps> = ({
 };
 
 interface TableOfContentsItemProps {
-  item: BookTocItem;
+  item: Chapter;
   level: number;
-  onSelectItem?: (item: BookTocItem) => void;
+  onSelectItem?: (item: Chapter) => void;
 }
 
 const TableOfContentsItem: React.FC<TableOfContentsItemProps> = ({
@@ -86,7 +86,7 @@ const TableOfContentsItem: React.FC<TableOfContentsItemProps> = ({
   };
 
   const handleClick = (): void => {
-    if (item.sectionIndex !== undefined) {
+    if (item.section !== undefined) {
       onSelectItem?.(item);
     } else if (hasChildren) {
       handleToggle();
@@ -97,7 +97,7 @@ const TableOfContentsItem: React.FC<TableOfContentsItemProps> = ({
     <>
       <ListItemButton
         onClick={handleClick}
-        disabled={item.sectionIndex === undefined && !hasChildren}
+        disabled={item.section === undefined && !hasChildren}
         sx={{
           borderRadius: 1,
           gap: 0.5,
@@ -155,16 +155,16 @@ const TableOfContentsItem: React.FC<TableOfContentsItemProps> = ({
             whiteSpace: "nowrap",
           }}
         >
-          {item.label}
+          {item.title}
         </Typography>
       </ListItemButton>
 
       {hasChildren && (
         <Collapse in={isExpanded} timeout="auto" unmountOnExit>
           <List disablePadding>
-            {item.children.map((child: BookTocItem): ReactElement => (
+            {item.children.map((child, index): ReactElement => (
                 <TableOfContentsItem
-                  key={child.id}
+                  key={index}
                   item={child}
                   level={level + 1}
                   onSelectItem={onSelectItem}

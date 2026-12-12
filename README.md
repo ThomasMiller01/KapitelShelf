@@ -11,7 +11,7 @@ It supports both digital books (EPUB, PDF, etc.) and physical collections, with 
 ## Features
 
 - Manage physical and digital books with file support
-- Built-in reader for supported local files with navigation, page colors, font controls and mobile reading support
+- Built-in reader for supported local files with chapter navigation, a reading timeline, font and page color controls, and cross-device reading progress
 - Browse and search books, series, author and tags
 - Shelves and filtering (tags, categories, series, location) _(planned)_
 - Import and sync books from cloud storages (OneDrive)

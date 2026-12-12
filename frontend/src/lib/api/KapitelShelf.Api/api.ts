@@ -1049,11 +1049,18 @@ export interface ReadingBookDTO {
      */
     'currentSection'?: number;
     /**
-     * Gets or sets the current page number.
+     * Gets or sets the legacy page within the reading section. Use contentOffset for new reading positions.
+     * @type {number}
+     * @memberof ReadingBookDTO
+     * @deprecated
+     */
+    'currentPage'?: number;
+    /**
+     * Gets or sets the content offset within the reading section.
      * @type {number}
      * @memberof ReadingBookDTO
      */
-    'currentPage'?: number;
+    'contentOffset'?: number | null;
 }
 /**
  * The reading location dto.
@@ -1068,11 +1075,18 @@ export interface ReadingLocationDTO {
      */
     'currentSection'?: number;
     /**
-     * Gets or sets the current page.
+     * Gets or sets the legacy page within the reading section. Use contentOffset for new reading positions.
+     * @type {number}
+     * @memberof ReadingLocationDTO
+     * @deprecated
+     */
+    'currentPage'?: number;
+    /**
+     * Gets or sets the content offset within the reading section.
      * @type {number}
      * @memberof ReadingLocationDTO
      */
-    'currentPage'?: number;
+    'contentOffset'?: number | null;
 }
 /**
  * The series dto.

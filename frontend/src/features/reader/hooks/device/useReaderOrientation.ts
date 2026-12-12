@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
 
+import { useReaderTheme } from "../../components/ThemeProvider";
 import {
   lockCurrentReaderOrientation,
   restoreAppOrientation,
   restoreReaderOrientation,
   unlockReaderOrientation,
 } from "./readerOrientation";
-import { useReaderColorScheme } from "../../components/ThemeProvider";
 
 export const useReaderOrientation = (): void => {
-  const { readerRotationEnabled } = useReaderColorScheme();
+  const { readerRotationEnabled } = useReaderTheme();
   const isInitialMountRef = useRef(true);
   const readerRotationEnabledOnMountRef = useRef(readerRotationEnabled);
 
@@ -33,9 +33,7 @@ export const useReaderOrientation = (): void => {
     void unlockReaderOrientation();
   }, [readerRotationEnabled]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(() => () => {
       void restoreAppOrientation();
-    };
-  }, []);
+    }, []);
 };

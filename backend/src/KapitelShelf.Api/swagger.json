@@ -4962,8 +4962,15 @@
           },
           "currentPage": {
             "type": "integer",
-            "description": "Gets or sets the current page number.",
-            "format": "int32"
+            "description": "Gets or sets the legacy page within the reading section. Use contentOffset for new reading positions.",
+            "format": "int32",
+            "deprecated": true
+          },
+          "contentOffset": {
+            "type": "integer",
+            "description": "Gets or sets the content offset within the reading section.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -4979,8 +4986,15 @@
           },
           "currentPage": {
             "type": "integer",
-            "description": "Gets or sets the current page.",
-            "format": "int32"
+            "description": "Gets or sets the legacy page within the reading section. Use contentOffset for new reading positions.",
+            "format": "int32",
+            "deprecated": true
+          },
+          "contentOffset": {
+            "type": "integer",
+            "description": "Gets or sets the content offset within the reading section.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,

@@ -1,10 +1,8 @@
 import { Box, Slider, Stack, Typography } from "@mui/material";
 import React from "react";
 
-import {
-  READER_FONT_SCALE_OPTIONS,
-  useReaderColorScheme,
-} from "../ThemeProvider";
+import { READER_FONT_SCALE_OPTIONS } from "../../utils/SettingsConfiguration";
+import { useReaderTheme } from "../ThemeProvider";
 
 const sliderMarks = READER_FONT_SCALE_OPTIONS.map((value) => ({
   value,
@@ -12,7 +10,7 @@ const sliderMarks = READER_FONT_SCALE_OPTIONS.map((value) => ({
 }));
 
 export const FontSizeSelector: React.FC = (): React.ReactElement => {
-  const { fontScale, setFontScale } = useReaderColorScheme();
+  const { fontScale, setFontScale } = useReaderTheme();
 
   return (
     <Stack spacing={1.5}>
