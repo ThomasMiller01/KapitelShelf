@@ -2,7 +2,7 @@
 
 KapitelShelf helm chart for deploying the KapitelShelf application stack, including optional PostgreSQL database support. Provides a flexible setup for both self-contained and external database configurations.
 
-![Version: 0.4.0](https://img.shields.io/badge/Version-0.4.0-informational?style=flat-square) 
+![Version: 0.5.0](https://img.shields.io/badge/Version-0.5.0-informational?style=flat-square) 
 
 **Homepage:** <https://github.com/ThomasMiller01/KapitelShelf>
 
@@ -25,11 +25,7 @@ This chart supports **three database configurations**, depending on your environ
 The chart includes a **lightweight bundled PostgreSQL deployment** based on the official PostgreSQL Docker image.  
 This option provides a simple, self-contained setup without requiring any external database infrastructure.
 
-To enable the bundled database:
-
-- Set `global.deployDatabase=true`
-
-The API will automatically connect to this bundled database.
+The bundled database is enabled by default.
 
 #### 2. Bitnami PostgreSQL (Deprecated)
 
@@ -48,12 +44,10 @@ If you already have a PostgreSQL instance available, KapitelShelf can connect to
 
 To use an external database:
 
-<!-- - Set `global.deployDatabase=false` -->
-
-- Set `global.deployPostgresql=false`
+- Set `global.deployDatabase=false`
 - Configure the connection settings under:
 
-<!-- ```yaml
+```yaml
 database:
   auth:
     username: <YOUR_POSTGRESQL-USERNAME>
@@ -62,22 +56,13 @@ database:
   service:
     host: <YOUR-POSTGRESQL-HOST>
     port: <YOUR-POSTGRESQL-PORT>
-``` -->
-
-```yaml
-postgresql:
-  auth:
-    username: "<POSTGRES_USERNAME>"
-    password: "<POSTGRES_PASSWORD>"
-
-  primary:
-    service:
-      # Set the host and port to the external PostgreSQL instance
-      host: "<POSTGRES_HOST>"
-      port: 5432
 ```
 
 You can find an example in [examples/external-database.values.yaml](../../examples/helm/external-database.values.yaml).
+
+### Upgrading an existing installation
+
+The bundled database is the default for new installations. Existing Helm installations using Bitnami PostgreSQL need a manual migration before switching; the old volume cannot be attached directly to PostgreSQL 18. See the [KapitelShelf upgrade and migration guide](../../docs/migrations.md).
 
 ### Configure AI
 
@@ -117,7 +102,7 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 |-----|------|---------|-------------|
 | api.image.pullPolicy | string | `"IfNotPresent"` | Docker [imagePullPolicy](https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images) |
 | api.image.repository | string | `"thomasmiller01/kapitelshelf-api"` | Docker image repository |
-| api.image.tag | string | `"0.4.0"` | Docker image tag |
+| api.image.tag | string | `"0.5.0"` | Docker image tag |
 | api.ingress.annotations | object | `{}` | Additional annotations<br /> e.g. `cert-manager.io/cluster-issuer: "letsencrypt-prod"` |
 | api.ingress.enabled | bool | `false` | Whether to enable an ingress resource for the api |
 | api.ingress.host | string | `nil` | Hostname for the api ingress<br /> e.g. `"api.example.com"` |
@@ -145,7 +130,7 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 |-----|------|---------|-------------|
 | frontend.image.pullPolicy | string | `"IfNotPresent"` | Docker [imagePullPolicy](https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images) |
 | frontend.image.repository | string | `"thomasmiller01/kapitelshelf-frontend"` | Docker image repository |
-| frontend.image.tag | string | `"0.4.0"` | Docker image tag |
+| frontend.image.tag | string | `"0.5.0"` | Docker image tag |
 | frontend.ingress.annotations | object | `{}` | Additional annotations<br /> e.g. `cert-manager.io/cluster-issuer: "letsencrypt-prod"` |
 | frontend.ingress.enabled | bool | `false` | Whether to enable an ingress resource for the frontend |
 | frontend.ingress.host | string | `nil` | Hostname for the frontend ingress<br /> e.g. `"frontend.example.com"` |
@@ -159,9 +144,9 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| global.deployDatabase | bool | `false` | Whether to deploy a bundled PostgreSQL database.<br /> Set to `false` if you want KapitelShelf to connect to your own external PostgreSQL database |
+| global.deployDatabase | bool | `true` | Whether to deploy a bundled PostgreSQL database.<br /> Set to `false` if you want KapitelShelf to connect to your own external PostgreSQL database |
 | global.deployOllama | bool | `false` | Whether to deploy a bundled Ollama instance using the Otwld Ollama subchart.<br /> Set to `true` if you want to use AI features with selfhosted Ollama.<br /> See [AI: Ollama Provider](../../docs/ai.md#ollama-provider) for more information. |
-| global.deployPostgresql | bool | `true` | [DEPRECATED] Whether to deploy a bundled PostgreSQL instance using the Bitnami PostgreSQL subchart.<br /> Set to `false` if you want KapitelShelf to connect to your own external PostgreSQL database |
+| global.deployPostgresql | bool | `false` | [DEPRECATED] Whether to deploy a bundled PostgreSQL instance using the Bitnami PostgreSQL subchart.<br /> Set to `false` if you want KapitelShelf to connect to your own external PostgreSQL database |
 | global.namespace | string | `"kapitelshelf"` | The helm chart will be deployed into this namespace |
 | global.storage.size | string | `"20Gi"` | Size of the KapitelShelf storage |
 
