@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.5.0...v0.5.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* [Frontend] prevent text clipping in book reader ([#415](https://github.com/ThomasMiller01/KapitelShelf/issues/415)) ([6e37cae](https://github.com/ThomasMiller01/KapitelShelf/commit/6e37caec5d18067d07dbd8798d9344503c8f9d11))
+
 ## [0.5.0](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.4.0...v0.5.0) (2026-12-12)
 
 

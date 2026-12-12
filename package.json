@@ -1,6 +1,6 @@
 {
   "name": "KapitelShelf",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "scripts": {
     "build:dev": "npm i && npm run build:dev:frontend && npm run build:dev:backend && npm run gen:swagger",
