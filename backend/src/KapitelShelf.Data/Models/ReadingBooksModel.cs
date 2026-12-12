@@ -1,4 +1,4 @@
-﻿// <copyright file="ReadingBooksModel.cs" company="KapitelShelf">
+// <copyright file="ReadingBooksModel.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -50,4 +50,9 @@ public class ReadingBooksModel
     /// Gets or sets the current reading page.
     /// </summary>
     public int CurrentPage { get; set; } = 0;
+
+    /// <summary>
+    /// Gets or sets the content offset within the reading section.
+    /// </summary>
+    public int? ContentOffset { get; set; }
 }

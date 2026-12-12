@@ -1,50 +1,39 @@
 import { Slider, Stack } from "@mui/material";
+import { useRef, useState } from "react";
 
-import type { useBookPageProgress } from "../hooks/pagination/useBookPageProgress";
+import type { PageDestination, PageProgress } from "../utils/BookPageProgress";
 
-interface TimelineProps {
-  pageProgress: ReturnType<typeof useBookPageProgress>;
-  onNavigate: (section: number, page: number) => void;
-  savedPage?: number;
-  savedSection?: number;
+export interface TimelineProps {
+  pageProgress: PageProgress;
+  savedPage: number;
+  onPreview: (destination: PageDestination) => void;
+  onNavigate: (destination: PageDestination) => void;
+  onSaved: () => void;
 }
 
 export const Timeline: React.FC<TimelineProps> = ({
   pageProgress,
-  onNavigate,
   savedPage,
-  savedSection,
+  onPreview,
+  onNavigate,
+  onSaved,
 }) => {
-  const {
-    absoluteCurrentPage,
-    absoluteTotalPages,
-    getAbsolutePage,
-    getLocation,
-  } = pageProgress;
-
-  const absoluteSavedPage =
-    savedSection === undefined || savedPage === undefined
-      ? undefined
-      : getAbsolutePage(savedSection, savedPage);
+  const scale = useRef<{ progress: PageProgress; savedPage: number }>(null);
+  const [preview, setPreview] = useState<number>();
+  const progress = scale.current?.progress ?? pageProgress;
+  const marker = scale.current?.savedPage ?? savedPage;
+  const { absoluteCurrentPage, absoluteTotalPages } = progress;
 
   return (
     <Stack px={2.5} pt={{ xs: 0, md: 1 }} pb={1} borderRadius={1}>
       <Slider
         aria-label="Reading position"
-        marks={
-          absoluteSavedPage === undefined
-            ? undefined
-            : [
-                {
-                  label: `Saved · ${absoluteSavedPage}`,
-                  value: absoluteSavedPage,
-                },
-              ]
-        }
+        marks={[{ label: "Saved · " + marker, value: marker }]}
         size="small"
-        max={absoluteTotalPages}
+        max={Math.max(2, absoluteTotalPages)}
         min={1}
-        value={absoluteCurrentPage}
+        disabled={absoluteTotalPages === 1}
+        value={preview ?? absoluteCurrentPage}
         valueLabelDisplay="auto"
         sx={{
           "& .MuiSlider-mark": {
@@ -60,31 +49,40 @@ export const Timeline: React.FC<TimelineProps> = ({
             fontSize: "0.7rem",
             color: "text.secondary",
             whiteSpace: "nowrap",
-            transform: `translateX(-${
-              (((absoluteSavedPage ?? 1) - 1) /
-                Math.max(absoluteTotalPages - 1, 1)) *
-              100
-            }%)`,
+            transform:
+              "translateX(-" +
+              ((marker - 1) / Math.max(absoluteTotalPages - 1, 1)) * 100 +
+              "%)",
           },
         }}
         onKeyDown={(event) => event.stopPropagation()}
         onChange={(_, page) => {
-          const location = getLocation(page as number);
-          onNavigate(location.section, location.page);
-        }}
-        onChangeCommitted={(event, page) => {
-          if (
-            event.type.startsWith("key") ||
-            absoluteSavedPage === undefined ||
-            savedSection === undefined ||
-            savedPage === undefined ||
-            Math.abs((page as number) - absoluteSavedPage) >
-              Math.max(1, (absoluteTotalPages - 1) * 0.01)
-          ) {
+          if (typeof page !== "number") {
             return;
           }
-
-          onNavigate(savedSection, savedPage);
+          scale.current ??= { progress: pageProgress, savedPage };
+          setPreview(page);
+          onPreview(scale.current.progress.getLocation(page));
+        }}
+        onChangeCommitted={({ type }, page) => {
+          if (typeof page !== "number") {
+            return;
+          }
+          const committed = scale.current ?? {
+            progress: pageProgress,
+            savedPage,
+          };
+          scale.current = null;
+          setPreview(undefined);
+          if (
+            !type.startsWith("key") &&
+            Math.abs(page - committed.savedPage) <=
+              Math.floor((committed.progress.absoluteTotalPages - 1) * 0.01)
+          ) {
+            onSaved();
+          } else {
+            onNavigate(committed.progress.getLocation(page));
+          }
         }}
       />
     </Stack>

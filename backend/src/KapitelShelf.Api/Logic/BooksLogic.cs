@@ -1,4 +1,4 @@
-﻿// <copyright file="BooksLogic.cs" company="KapitelShelf">
+// <copyright file="BooksLogic.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -765,7 +765,10 @@ public class BooksLogic(
         if (readingLocation is not null)
         {
             readingBook.CurrentSection = readingLocation.CurrentSection;
+#pragma warning disable CS0618 // Preserve reading positions sent by older clients.
             readingBook.CurrentPage = readingLocation.CurrentPage;
+#pragma warning restore CS0618
+            readingBook.ContentOffset = readingLocation.ContentOffset;
         }
 
         await context.SaveChangesAsync();

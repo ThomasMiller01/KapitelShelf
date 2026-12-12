@@ -1,4 +1,4 @@
-﻿// <copyright file="Mapper.Reader.cs" company="KapitelShelf">
+// <copyright file="Mapper.Reader.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -12,7 +12,6 @@ using KapitelShelf.Api.DTOs.Reader;
 using KapitelShelf.Api.DTOs.Series;
 using KapitelShelf.Api.DTOs.Tag;
 using KapitelShelf.Data.Models;
-using Riok.Mapperly.Abstractions;
 
 [assembly: InternalsVisibleTo("KapitelShelf.Api.Tests")]
 
@@ -28,9 +27,19 @@ public sealed partial class Mapper
     /// </summary>
     /// <param name="model">The reading book model.</param>
     /// <returns>The reading book dto.</returns>
-    [MapperIgnoreSource(nameof(ReadingBooksModel.Id))]
-    [MapperIgnoreSource(nameof(ReadingBooksModel.Book))]
-    [MapperIgnoreSource(nameof(ReadingBooksModel.User))]
-    [MapperIgnoreSource(nameof(ReadingBooksModel.LastReadAt))]
-    public partial ReadingBookDTO ReadingBookModelToReadingBookDto(ReadingBooksModel model);
+    public ReadingBookDTO ReadingBookModelToReadingBookDto(ReadingBooksModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return new ReadingBookDTO
+        {
+            BookId = model.BookId,
+            UserId = model.UserId,
+            CurrentSection = model.CurrentSection,
+#pragma warning disable CS0618 // Include the legacy page in the API response.
+            CurrentPage = model.CurrentPage,
+#pragma warning restore CS0618
+            ContentOffset = model.ContentOffset,
+        };
+    }
 }

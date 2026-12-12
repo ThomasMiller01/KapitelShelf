@@ -1,21 +1,8 @@
 import { Container } from "@mui/material";
 
-import type { useBookPageProgress } from "../hooks/pagination/useBookPageProgress";
-import { Timeline } from "./Timeline";
+import { Timeline, type TimelineProps } from "./Timeline";
 
-interface BottomControlsProps {
-  pageProgress: ReturnType<typeof useBookPageProgress>;
-  setLocation: (section: number, page: number) => void;
-  savedPage?: number;
-  savedSection?: number;
-}
-
-export const BottomControls: React.FC<BottomControlsProps> = ({
-  pageProgress,
-  setLocation,
-  savedPage,
-  savedSection,
-}) => (
+export const BottomControls: React.FC<TimelineProps> = (props) => (
   <Container
     sx={{
       width: "100%",
@@ -34,11 +21,6 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
       marginTop: "15px !important",
     }}
   >
-    <Timeline
-      pageProgress={pageProgress}
-      savedPage={savedPage}
-      savedSection={savedSection}
-      onNavigate={setLocation}
-    />
+    <Timeline {...props} />
   </Container>
 );

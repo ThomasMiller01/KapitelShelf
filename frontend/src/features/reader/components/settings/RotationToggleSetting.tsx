@@ -2,11 +2,10 @@ import { FormControlLabel, Stack, Switch, Typography } from "@mui/material";
 import React from "react";
 
 import { IsMobileApp } from "../../../../shared/utils/MobileUtils";
-import { useReaderColorScheme } from "../ThemeProvider";
+import { useReaderTheme } from "../ThemeProvider";
 
 export const RotationToggleSetting: React.FC = (): React.ReactElement | null => {
-  const { readerRotationEnabled, setReaderRotationEnabled } =
-    useReaderColorScheme();
+  const { readerRotationEnabled, setReaderRotationEnabled } = useReaderTheme();
 
   if (!IsMobileApp()) {
     return null;

@@ -1,29 +1,27 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+
 import { ResponsiveDrawer } from "../../../shared/components/base/ResponsiveDrawer";
-import {
-  BookContent,
-  BookTocItem,
-} from "../utils/BookContentModels";
+import type { Chapter } from "../utils/Document";
 import TableOfContents from "./TableOfContents";
 
 interface SidebarProps {
-  bookId: string | undefined;
-  content: BookContent;
+  returnUrl: string;
+  chapters: Chapter[];
   isCompactLayout: boolean;
   sidebarOpen: boolean;
   closeSidebar: () => void;
-  onTocItemSelect?: (item: BookTocItem) => void;
+  onTocItemSelect?: (item: Chapter) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  bookId,
-  content,
+  returnUrl,
+  chapters,
   isCompactLayout,
   sidebarOpen,
   closeSidebar,
   onTocItemSelect: onTocItemSelectBase,
 }) => {
-  const onTocItemSelect = (item: BookTocItem) => {
+  const onTocItemSelect = (item: Chapter): void => {
     closeSidebar();
     onTocItemSelectBase?.(item);
   };
@@ -32,14 +30,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <ResponsiveDrawer
       open={sidebarOpen}
       onClose={closeSidebar}
-      actionLink={`/library/books/${bookId}`}
+      actionLink={returnUrl}
       actionText="Back to Library"
       actionIcon={<ArrowBackIcon />}
       disableMobileTopInset
       mobileOverride={isCompactLayout}
     >
       <TableOfContents
-        items={content?.navigation.tableOfContents ?? []}
+        items={chapters}
         onSelectItem={onTocItemSelect}
       />
     </ResponsiveDrawer>

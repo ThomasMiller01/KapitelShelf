@@ -1,4 +1,4 @@
-﻿// <copyright file="MapperReaderTests.cs" company="KapitelShelf">
+// <copyright file="MapperReaderTests.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -57,7 +57,9 @@ public class MapperReaderTests
             Assert.That(dto.BookId, Is.EqualTo(model.BookId));
             Assert.That(dto.UserId, Is.EqualTo(model.UserId));
             Assert.That(dto.CurrentSection, Is.EqualTo(model.CurrentSection));
+#pragma warning disable CS0618 // Verify the legacy page is still returned.
             Assert.That(dto.CurrentPage, Is.EqualTo(model.CurrentPage));
+#pragma warning restore CS0618
         });
     }
 }

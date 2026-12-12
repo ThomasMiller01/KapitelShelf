@@ -2,13 +2,11 @@ import { Avatar, IconButton, Stack, Typography } from "@mui/material";
 import React from "react";
 
 import { ScrollableList } from "../../../../shared/components/base/ScrollableList";
-import {
-  READER_CONTENT_FONT_OPTIONS,
-  useReaderColorScheme,
-} from "../ThemeProvider";
+import { READER_CONTENT_FONT_OPTIONS } from "../../utils/SettingsConfiguration";
+import { useReaderTheme } from "../ThemeProvider";
 
 export const FontFamilySelector: React.FC = (): React.ReactElement => {
-  const { contentFont, setContentFont } = useReaderColorScheme();
+  const { contentFont, setContentFont } = useReaderTheme();
 
   return (
     <Stack spacing={1.5}>

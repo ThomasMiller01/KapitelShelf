@@ -1,4 +1,4 @@
-﻿// <copyright file="BooksLogicTests.cs" company="KapitelShelf">
+// <copyright file="BooksLogicTests.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -494,6 +494,7 @@ public class BooksLogicTests
         }
     }
 
+#pragma warning disable CS0618 // Exercise the legacy CurrentPage API field.
     /// <summary>
     /// Tests MarkBookAsReading creates a reading entry and returns its location.
     /// </summary>
@@ -587,9 +588,10 @@ public class BooksLogicTests
             LastReadAt = oldTime,
             CurrentSection = 2,
             CurrentPage = 7,
+            ContentOffset = 120,
         };
         var readingLocation = currentSection.HasValue
-            ? new ReadingLocationDTO { CurrentSection = currentSection.Value, CurrentPage = currentPage!.Value }
+            ? new ReadingLocationDTO { CurrentSection = currentSection.Value, CurrentPage = currentPage!.Value, ContentOffset = 400 }
             : null;
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
@@ -613,10 +615,12 @@ public class BooksLogicTests
             Assert.That(saved.LastReadAt, Is.GreaterThan(oldTime));
             Assert.That(saved.CurrentSection, Is.EqualTo(currentSection ?? 2));
             Assert.That(saved.CurrentPage, Is.EqualTo(currentPage ?? 7));
+            Assert.That(saved.ContentOffset, Is.EqualTo(readingLocation is null ? 120 : 400));
             Assert.That(result!.BookId, Is.EqualTo(book.Id));
             Assert.That(result.UserId, Is.EqualTo(user.Id));
             Assert.That(result.CurrentSection, Is.EqualTo(currentSection ?? 2));
             Assert.That(result.CurrentPage, Is.EqualTo(currentPage ?? 7));
+            Assert.That(result.ContentOffset, Is.EqualTo(saved.ContentOffset));
         });
     }
 
@@ -697,6 +701,8 @@ public class BooksLogicTests
             Assert.That(result.UserId, Is.EqualTo(user2.Id));
         });
     }
+
+#pragma warning restore CS0618
 
     /// <summary>
     /// Tests MarkBookAsReading returns null for an empty book id without accessing the database.

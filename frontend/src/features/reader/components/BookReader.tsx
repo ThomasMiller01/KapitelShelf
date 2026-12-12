@@ -1,162 +1,204 @@
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import { Box, styled } from "@mui/material";
-import { type ReactElement, useEffect, useState } from "react";
+import { Box } from "@mui/material";
+import { styled } from "@mui/material/styles";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSnackbar } from "notistack";
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate } from "react-router-dom";
 
 import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
-import { DRAWER_WIDTH } from "../../../shared/components/base/ResponsiveDrawer";
-import {
-  IsMobileApp,
-  MOBILE_APP_BOTTOM_INSET,
-} from "../../../shared/utils/MobileUtils";
-import { useMarkReadingBook } from "../hooks/api/useMarkReadingBook";
-import { useReaderOrientation } from "../hooks/device/useReaderOrientation";
-import { useReaderCompactLayout } from "../hooks/layout/useReaderCompactLayout";
-import { usePersistReadingPosition } from "../hooks/usePersistReadingPosition";
-import { useReadBook } from "../hooks/useReadBook";
-import { useReadBookPagination } from "../hooks/useReadBookPagination";
-import { Content } from "./Content";
-import { Sidebar } from "./Sidebar";
-import { Toolbar } from "./Toolbar";
+import { useApi } from "../../../shared/contexts/ApiProvider";
+import { useUserProfile } from "../../../shared/hooks/useUserProfile";
+import type { BookLocation, ReadingDocument } from "../utils/Document";
+import { openBook } from "../utils/OpenBook/ReadBook";
+import { ReadingView } from "./ReadingView";
+import { ReaderThemeProvider } from "./ThemeProvider";
 
-const ContentWrapper = styled("div", {
-  shouldForwardProp: (prop) => prop !== "open" && prop !== "isCompactLayout",
-})<{ open: boolean; isCompactLayout: boolean }>(
-  ({ theme, open, isCompactLayout }) => ({
-    display: "flex",
-    flexDirection: "column",
-    flexGrow: 1,
-    minWidth: 0,
-    width: "100%",
-    height: `calc(100vh - ${IsMobileApp() ? MOBILE_APP_BOTTOM_INSET : "0px"})`,
-    transition: theme.transitions.create("margin", {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.leavingScreen,
-    }),
-    marginLeft: isCompactLayout ? 0 : `-${DRAWER_WIDTH}px`,
-    ...(open && !isCompactLayout && { marginLeft: 0 }),
-  }),
-);
+const FeedbackWrapper = styled(Box)(({ theme }) => ({
+  minHeight: "90vh",
+  width: "100vw",
+  display: "flex",
+  padding: "20px",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  backgroundColor: (theme.vars ?? theme).palette.background.default,
+}));
 
-interface BookDetailsProps {
-  book: BookDTO;
-}
+type LoadedBook =
+  | { document: ReadingDocument; startAt: BookLocation }
+  | { error: string };
 
-const BookReader = ({ book }: BookDetailsProps): ReactElement => {
-  const bookId = book.id!;
-  const { isCompactLayout } = useReaderCompactLayout();
-  const { content, isLoading, error } = useReadBook(book);
-  useReaderOrientation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [controlsVisible, setControlsVisible] = useState(false);
-  const [totalPages, setTotalPages] = useState(1);
-  const {
-    applyInitialPosition,
-    hasExplicitLocation,
-    section,
-    page,
-    nextSection,
-    prevSection,
-    setLocation,
-    setSection,
-    setPage,
-  } = useReadBookPagination();
+const BookReader = ({
+  book,
+}: {
+  book: BookDTO & { id: string };
+}): ReactElement => {
+  const { clients } = useApi();
+  const { profile } = useUserProfile();
+  const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
-  const { data } = useMarkReadingBook(bookId);
-  usePersistReadingPosition(bookId, section, page);
+
+  const queryClient = useQueryClient();
+  const [loaded, setLoaded] = useState<LoadedBook>();
+  const [attempt, setAttempt] = useState(0);
+  const writes = useRef(Promise.resolve());
+
+  const userId = profile?.id;
+  const bookId = book.id;
+  const returnUrl = "/library/books/" + bookId;
+  const fileName =
+    book.location?.fileInfo?.fileName ??
+    book.location?.fileInfo?.filePath ??
+    "";
+  const extension = fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase();
 
   useEffect(() => {
-    if (!content || !data || hasExplicitLocation) {
-      return;
-    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    let opened: ReadingDocument | undefined;
+    setLoaded(undefined);
 
-    const maxSectionIndex = Math.max(content.sections.length - 1, 0);
-    const restoredSection = Math.min(
-      Math.max(data.currentSection ?? 0, 0),
-      maxSectionIndex,
-    );
-    const restoredPage = Math.max(data.currentPage ?? 0, 0);
+    const load = async (): Promise<void> => {
+      try {
+        const [file, progress] = await Promise.all([
+          clients.books.booksBookIdFileGet(bookId, {
+            responseType: "blob",
+            signal,
+          }),
+          userId
+            ? clients.books.booksBookIdReadingPut(bookId, userId, undefined, {
+                signal,
+                // The generated client serializes an omitted body as an empty location.
+                transformRequest: (): string => "null",
+              })
+            : undefined,
+        ]);
 
-    applyInitialPosition(restoredSection, restoredPage);
-  }, [applyInitialPosition, content, data, hasExplicitLocation]);
+        if (signal.aborted) {
+          return;
+        }
 
-  if (isLoading) {
+        const document = await openBook(
+          file.data as unknown as Blob,
+          extension,
+        );
+
+        if (signal.aborted) {
+          document.dispose?.();
+          return;
+        }
+
+        opened = document;
+        const savedSection = progress?.data.currentSection ?? 0;
+        const contentOffset = progress?.data.contentOffset;
+        const section =
+          (contentOffset === undefined || contentOffset === null) &&
+          savedSection > 0
+            ? await document.resolveLegacySection?.(savedSection)
+            : savedSection;
+
+        if (signal.aborted) {
+          return;
+        }
+
+        setLoaded({
+          document,
+          startAt:
+            section !== undefined &&
+            section >= 0 &&
+            section < document.sections.length
+              ? { section, offset: contentOffset ?? 0 }
+              : { section: 0, offset: 0 },
+        });
+
+        void queryClient.invalidateQueries({
+          queryKey: ["last-read-books", userId],
+        });
+      } catch (error) {
+        if (!signal.aborted) {
+          setLoaded({
+            error:
+              error instanceof Error
+                ? error.message
+                : "The book could not be opened.",
+          });
+        }
+      }
+    };
+
+    void load();
+    return (): void => {
+      controller.abort();
+      opened?.dispose?.();
+    };
+  }, [attempt, bookId, clients.books, extension, queryClient, userId]);
+
+  const save = useCallback(
+    ({ section, offset }: BookLocation): void => {
+      if (!userId) {
+        return;
+      }
+
+      writes.current = writes.current
+        .then(async () => {
+          await clients.books.booksBookIdReadingPut(bookId, userId, {
+            currentSection: section,
+            contentOffset: offset,
+          });
+        })
+        .catch(() => {
+          enqueueSnackbar("Couldn't save your reading position.", {
+            variant: "error",
+            preventDuplicate: true,
+          });
+        });
+    },
+    [bookId, clients.books, enqueueSnackbar, userId],
+  );
+
+  if (!loaded) {
     return (
-      <Box width="100%" justifyContent="center">
-        <LoadingCard
-          useLogo
-          delayed
-          itemName="Book"
-          loadingText="Parsing"
-          showRandomFacts
-        />
-      </Box>
+      <FeedbackWrapper>
+        <LoadingCard useLogo itemName="Book" />
+      </FeedbackWrapper>
     );
   }
 
-  if (error || !content) {
+  if ("error" in loaded) {
     return (
-      <Box width="100%" justifyContent="center">
+      <FeedbackWrapper>
         <RequestErrorCard
           itemName="book"
-          actionText="parse"
-          subtitle={error}
-          secondAction={() => navigate(`/library/books/${bookId}`)}
-          secondActionText="Back to Library"
-          secondActionIcon={<ArrowBackIcon />}
+          subtitle={loaded.error}
+          onRetry={() => setAttempt((value) => value + 1)}
+          secondAction={() => navigate(returnUrl)}
+          secondActionText="Back to book"
         />
-      </Box>
+      </FeedbackWrapper>
     );
   }
 
   return (
-    <>
-      {controlsVisible && <Toolbar
-        content={content}
-        isCompactLayout={isCompactLayout}
-        sidebarOpen={sidebarOpen}
-        openSidebar={() => setSidebarOpen(true)}
-      />}
-      <Sidebar
-        bookId={bookId}
-        content={content}
-        isCompactLayout={isCompactLayout}
-        sidebarOpen={sidebarOpen}
-        closeSidebar={() => setSidebarOpen(false)}
-        onTocItemSelect={(item) => setSection(item.sectionIndex ?? 0)}
+    <ReaderThemeProvider>
+      <ReadingView
+        title={book.title ?? "Book"}
+        subtitle={[book.author?.firstName, book.author?.lastName]
+          .filter(Boolean)
+          .join(" ")}
+        returnUrl={returnUrl}
+        book={loaded.document}
+        startAt={loaded.startAt}
+        onSave={save}
       />
-      <ContentWrapper open={sidebarOpen} isCompactLayout={isCompactLayout}>
-        <Content
-          content={content}
-          isCompactLayout={isCompactLayout}
-          controlsVisible={controlsVisible}
-          onToggleControls={() => setControlsVisible((visible) => !visible)}
-          currentSection={section}
-          currentPage={page}
-          savedPage={data?.currentPage}
-          savedSection={data?.currentSection}
-          setLocation={setLocation}
-          setCurrentPage={setPage}
-          setTotalPages={setTotalPages}
-          totalPages={totalPages}
-          nextSection={nextSection}
-          prevSection={prevSection}
-        />
-      </ContentWrapper>
-
-      {/* Bottom padding for mobile */}
-      {IsMobileApp() && (
-        <Box
-          height={MOBILE_APP_BOTTOM_INSET}
-          width="100%"
-          bgcolor="background.paper"
-          position="absolute"
-          bottom={0}
-        />
-      )}
-    </>
+    </ReaderThemeProvider>
   );
 };
 

@@ -2,10 +2,7 @@ import { type ReactElement } from "react";
 import { useParams } from "react-router-dom";
 
 import { useBookById } from "../../features/book";
-import BookReader, {
-  ReaderThemeProvider,
-  useReaderStatusBar,
-} from "../../features/reader";
+import BookReader, { useReaderStatusBar } from "../../features/reader";
 import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
 
@@ -21,15 +18,11 @@ const ReadBookPage = (): ReactElement => {
     return <LoadingCard useLogo delayed itemName="Book" showRandomFacts />;
   }
 
-  if (isError || book === undefined || book === null) {
+  if (isError || !book?.id) {
     return <RequestErrorCard itemName="book" onRetry={refetch} />;
   }
 
-  return (
-    <ReaderThemeProvider>
-      <BookReader book={book} />
-    </ReaderThemeProvider>
-  );
+  return <BookReader book={{ ...book, id: book.id }} />;
 };
 
 export default ReadBookPage;

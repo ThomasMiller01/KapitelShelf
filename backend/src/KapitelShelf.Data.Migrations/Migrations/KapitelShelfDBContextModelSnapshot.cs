@@ -836,6 +836,9 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.Property<Guid>("BookId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("ContentOffset")
+                        .HasColumnType("integer");
+
                     b.Property<int>("CurrentPage")
                         .HasColumnType("integer");
 
