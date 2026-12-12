@@ -22,7 +22,7 @@ interface PageControls {
 
 export const useReaderPageControls = (
   navigation: PageNavigation,
-  toggleControls: () => void,
+  toggleControls?: () => void,
 ): PageControls => {
   const {
     viewport,
@@ -105,7 +105,7 @@ export const useReaderPageControls = (
           (direction !== 0 || Math.abs(distance) >= 60) &&
           (forward ? canGoForward : canGoBack)
         ) {
-          turn(forward ? 1 : -1, true);
+          turn(forward ? 1 : -1);
         } else {
           settlePage();
         }
@@ -121,12 +121,13 @@ export const useReaderPageControls = (
       event.preventDefault();
       openLink(link.dataset.bookLink);
     } else if (!element?.closest("button, a, input, select, textarea")) {
-      toggleControls();
+      toggleControls?.();
     }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (
+      toggleControls &&
       event.target === event.currentTarget &&
       (event.key === "Enter" || event.key === " ")
     ) {

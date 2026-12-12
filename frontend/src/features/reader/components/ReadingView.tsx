@@ -52,6 +52,9 @@ const ReaderPage = styled(Box, {
   padding: theme.spacing(compact ? 1 : 2, 3),
   marginTop: "5px !important",
   touchAction: "pan-y",
+  "&:focus": {
+    outline: "none",
+  },
 }));
 
 const ReadingSurface = styled("div")({
@@ -165,7 +168,8 @@ export const ReadingView = ({
   const clock = useReaderClock();
   useReaderOrientation();
 
-  const [controlsVisible, setControlsVisible] = useState(false);
+  const [compactControlsVisible, setCompactControlsVisible] = useState(false);
+  const controlsVisible = !compact || compactControlsVisible;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pagination = useReaderPagination({
     book,
@@ -174,8 +178,9 @@ export const ReadingView = ({
     contentFontFamily,
     onSave,
   });
-  const { swipe, onClick, onKeyDown } = useReaderPageControls(pagination, () =>
-    setControlsVisible((visible) => !visible),
+  const { swipe, onClick, onKeyDown } = useReaderPageControls(
+    pagination,
+    compact ? (): void => setCompactControlsVisible((visible) => !visible) : undefined,
   );
   const { canGoBack, canGoForward, pageProgress, turn } = pagination;
   const caption = { fontSize: String(0.75 * fontScale) + "rem" };
@@ -268,7 +273,11 @@ export const ReadingView = ({
               {...swipe()}
               compact={compact}
               role="region"
-              aria-label="Reading page; press Enter or Space to toggle reader controls"
+              aria-label={
+                compact
+                  ? "Reading page; press Enter or Space to toggle reader controls"
+                  : "Reading page"
+              }
               tabIndex={0}
               onClick={onClick}
               onKeyDown={onKeyDown}

@@ -59,7 +59,7 @@ export interface ReaderPagination {
   pageProgress: PageProgress;
   savedPage: number;
   updateLayout: () => void;
-  turn: (direction: -1 | 1, animate?: boolean) => void;
+  turn: (direction: -1 | 1) => void;
   settlePage: () => void;
   openChapter: (chapter: Chapter) => void;
   openLink: (href: string) => void;
@@ -262,7 +262,7 @@ export const useReaderPagination = ({
     target.section < sectionCount - 1 || page < pageCount - 1;
 
   const turn = useCallback(
-    (direction: -1 | 1, animate = false): void => {
+    (direction: -1 | 1): void => {
       if (current?.target !== target) {
         return;
       }
@@ -270,9 +270,7 @@ export const useReaderPagination = ({
       const page = current.page + direction;
       if (page >= 0 && page < current.pageCount) {
         const next = { section: target.section, offset: 0, page, save: true };
-        if (animate) {
-          prepare(next);
-        }
+        prepare(next);
         setTarget(next);
         return;
       }
@@ -285,9 +283,7 @@ export const useReaderPagination = ({
           page: direction === 1 ? 0 : Number.MAX_SAFE_INTEGER,
           save: true,
         };
-        if (animate) {
-          prepare(next, { page: current.page, direction });
-        }
+        prepare(next, { page: current.page, direction });
         setTarget(next);
       }
     },

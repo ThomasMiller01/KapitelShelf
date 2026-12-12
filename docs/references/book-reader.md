@@ -33,10 +33,10 @@ If a local file is better handled by another app, **Download** remains available
 
 ## Move Through the Book
 
-Click or tap the reading page to show the toolbar and timeline. Click or tap the page again to hide them. With keyboard focus on the reading page, press Enter or Space to toggle them.
+The toolbar and timeline stay visible on desktop. On mobile, tap the reading page to show or hide them. With keyboard focus on the mobile reading page, press Enter or Space to toggle them.
 
-- On desktop, use the arrows beside the page or the left and right arrow keys.
-- On mobile web or Android, swipe left to go forward or swipe right to go back. You can also tap the left or right edge of the page.
+- On desktop, use the arrows beside the page or the left and right arrow keys to slide to the adjacent page.
+- On mobile web or Android, swipe left or tap the right edge to slide forward. Swipe right or tap the left edge to slide back.
 - Drag the timeline to move through the book. Its **Saved** marker shows where you opened the book. Page counts are estimates based on the reading layout.
 
 ## Table of Contents
