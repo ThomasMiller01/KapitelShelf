@@ -2,6 +2,30 @@ apiVersion: v1
 entries:
   KapitelShelf:
   - apiVersion: v2
+    appVersion: 0.5.1
+    created: "2026-12-12T14:01:33.283405624Z"
+    dependencies:
+    - condition: global.deployOllama
+      name: ollama
+      repository: https://helm.otwld.com
+      version: 1.48.0
+    - condition: global.deployPostgresql
+      name: postgresql
+      repository: https://charts.bitnami.com/bitnami
+      version: 16.6.6
+    description: KapitelShelf helm chart for deploying the KapitelShelf application
+      stack, including optional PostgreSQL database support. Provides a flexible setup
+      for both self-contained and external database configurations.
+    digest: 36bffb50c5a95054a66d3c7d8f65720634d41affdd095d44e18abd98c779ad70
+    home: https://github.com/ThomasMiller01/KapitelShelf
+    name: KapitelShelf
+    sources:
+    - https://github.com/ThomasMiller01/KapitelShelf/tree/main/helm/kapitelshelf
+    type: application
+    urls:
+    - https://thomasmiller01.github.io/KapitelShelf/helm/KapitelShelf-0.5.1.tgz
+    version: 0.5.1
+  - apiVersion: v2
     appVersion: 0.5.0
     created: "2026-12-12T10:28:13.248508866Z"
     dependencies:
@@ -73,4 +97,4 @@ entries:
     urls:
     - https://thomasmiller01.github.io/KapitelShelf/helm/KapitelShelf-0.3.5.tgz
     version: 0.3.5
-generated: "2026-12-12T10:28:13.240956433Z"
+generated: "2026-12-12T14:01:33.276058875Z"
