@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.4.0...v0.5.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* [Frontend, Backend] rewrite the book reader (#412)
+* [Helm] make minimal bundled database default instead of bitnami helm subchart (#408)
+
+### Code Refactoring
+
+* [Frontend, Backend] rewrite the book reader ([#412](https://github.com/ThomasMiller01/KapitelShelf/issues/412)) ([85df2dc](https://github.com/ThomasMiller01/KapitelShelf/commit/85df2dc0b36d779a6960003837e7b241c22180f4))
+* [Helm] make minimal bundled database default instead of bitnami helm subchart ([#408](https://github.com/ThomasMiller01/KapitelShelf/issues/408)) ([f3ccb10](https://github.com/ThomasMiller01/KapitelShelf/commit/f3ccb1082826b9655f70ee39ab5a2457a2deb0c3))
+
 ## 0.4.0 (2026-11-01)
 
 
