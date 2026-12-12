@@ -1,6 +1,7 @@
 import { useDrag } from "@use-gesture/react";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 
+import { readingPageWidth } from "../utils/SectionPagination";
 import type { ReaderPagination } from "./useReaderPagination";
 
 type PageNavigation = Pick<
@@ -86,11 +87,11 @@ export const useReaderPageControls = (
         dragStart.current = frame.scrollLeft;
       }
       if (active && dragStart.current !== null) {
-        const scale =
-          frame.getBoundingClientRect().width / frame.clientWidth || 1;
+        const width = readingPageWidth(frame);
+        const scale = frame.getBoundingClientRect().width / width || 1;
         const travel = Math.max(
-          canGoForward ? -frame.clientWidth : 0,
-          Math.min(canGoBack ? frame.clientWidth : 0, distance / scale),
+          canGoForward ? -width : 0,
+          Math.min(canGoBack ? width : 0, distance / scale),
         );
         const requested = dragStart.current - travel;
         frame.scrollLeft = requested;

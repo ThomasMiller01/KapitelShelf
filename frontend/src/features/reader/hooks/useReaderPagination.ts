@@ -140,7 +140,7 @@ export const useReaderPagination = ({
 
     const measurement = measureSection(frame, text);
     const key = [
-      frame.clientWidth,
+      measurement.stride,
       frame.clientHeight,
       fontScale,
       contentFontFamily,

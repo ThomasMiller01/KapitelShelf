@@ -1,5 +1,9 @@
 export const READING_COLUMN_GAP = 15;
 
+// The layout width keeps fractional pixels and is independent of visual scaling.
+export const readingPageWidth = (viewport: HTMLElement): number =>
+  Number.parseFloat(getComputedStyle(viewport).width);
+
 interface ContentPart {
   node: Node;
   start: number;
@@ -14,7 +18,7 @@ interface SectionLayout {
 }
 
 export const measureSection = (viewport: HTMLElement, columns: HTMLElement): SectionLayout => {
-  const width = viewport.clientWidth;
+  const width = readingPageWidth(viewport);
   const stride = width + READING_COLUMN_GAP;
   const pageCount = Math.max(1, Math.round((columns.scrollWidth - width) / stride) + 1);
   const { parts, length } = contentParts(columns);

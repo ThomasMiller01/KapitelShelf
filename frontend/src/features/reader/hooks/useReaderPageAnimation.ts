@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 
-import { READING_COLUMN_GAP } from "../utils/SectionPagination";
+import { READING_COLUMN_GAP, readingPageWidth } from "../utils/SectionPagination";
 
 interface SectionTurn {
   page: number;
@@ -59,7 +59,7 @@ export const useReaderPageAnimation = (
     const releasePosition = frame.scrollLeft - (Number.parseFloat(frame.style.translate) || 0);
     let outgoing: PendingAnimation["outgoing"];
     if (sectionTurn) {
-      const stride = frame.clientWidth + READING_COLUMN_GAP;
+      const stride = readingPageWidth(frame) + READING_COLUMN_GAP;
       outgoing = {
         viewport: frame.cloneNode(true) as HTMLDivElement,
         scrollLeft: sectionTurn.page * stride,
