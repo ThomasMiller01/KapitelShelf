@@ -11,7 +11,7 @@
     "mobile:sync": "npm run build && npx cap copy android && npx cap sync android && npm run mobile:sync:icon && node scripts/sync-version-to-mobile.cjs",
     "mobile:sync:icon": "npx @capacitor/assets generate --assetPath ./public/mobile --iconBackgroundColor \"#1E1E1E\"",
     "mobile:open:android": "npx cap open android",
-    "mobile:debug:android": "npm run mobile:sync && cd ./android && gradlew clean assembleDebug && echo \"✅ APK build -> ./frontend/android/app/outputs/apk/debug\""
+    "mobile:debug:android": "npm run mobile:sync && cd ./android && gradlew clean assembleDebug && echo \"✅ APK build -> ./frontend/android/app/build/outputs/apk/debug\""
   },
   "dependencies": {
     "@capacitor/android": "^8.0.1",
