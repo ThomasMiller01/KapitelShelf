@@ -16,6 +16,7 @@ import {
 } from "../utils/BookPageProgress";
 import type { BookLocation, Chapter, ReadingDocument } from "../utils/Document";
 import { measureSection, sectionLength } from "../utils/SectionPagination";
+import { useReaderPageAnimation } from "./useReaderPageAnimation";
 
 interface PageTarget extends BookLocation {
   fragment?: string;
@@ -50,6 +51,8 @@ interface ReaderPaginationOptions {
 export interface ReaderPagination {
   viewport: RefObject<HTMLDivElement | null>;
   columns: RefObject<HTMLDivElement | null>;
+  overlay: RefObject<HTMLDivElement | null>;
+  stopPageAnimation: () => void;
   content: string;
   canGoBack: boolean;
   canGoForward: boolean;
@@ -121,7 +124,8 @@ export const useReaderPagination = ({
   const viewport = useRef<HTMLDivElement>(null);
   const columns = useRef<HTMLDivElement>(null);
   const resolved = useRef<{ target: PageTarget; offset: number }>(null);
-  const animateTurn = useRef(false);
+  const { overlay, stop: stopPageAnimation, prepare, showPage } =
+    useReaderPageAnimation(viewport, columns);
   const lengths = useMemo(
     () => book.sections.map(sectionLength),
     [book.sections],
@@ -168,14 +172,7 @@ export const useReaderPagination = ({
     // The measured text ranges share the frame's current scroll position.
     const offsetToSave =
       isNewTarget && target.save ? measurement.startOfPage(page) : undefined;
-    const smooth =
-      animateTurn.current &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    frame.scrollTo({
-      left: page * measurement.stride,
-      behavior: smooth ? "smooth" : "instant",
-    });
-    animateTurn.current = false;
+    showPage(target, page * measurement.stride);
 
     setLayout((previous) => {
       const { current } = previous;
@@ -212,7 +209,7 @@ export const useReaderPagination = ({
     if (offsetToSave !== undefined) {
       onSave({ section: target.section, offset: offsetToSave });
     }
-  }, [contentFontFamily, fontScale, lengths, onSave, startAt, target]);
+  }, [contentFontFamily, fontScale, lengths, onSave, showPage, startAt, target]);
 
   useLayoutEffect(() => {
     const frame = viewport.current;
@@ -272,26 +269,33 @@ export const useReaderPagination = ({
 
       const page = current.page + direction;
       if (page >= 0 && page < current.pageCount) {
-        animateTurn.current = animate;
-        setTarget({ section: target.section, offset: 0, page, save: true });
+        const next = { section: target.section, offset: 0, page, save: true };
+        if (animate) {
+          prepare(next);
+        }
+        setTarget(next);
         return;
       }
 
       const section = target.section + direction;
       if (section >= 0 && section < sectionCount) {
-        setTarget({
+        const next = {
           section,
           offset: 0,
           page: direction === 1 ? 0 : Number.MAX_SAFE_INTEGER,
           save: true,
-        });
+        };
+        if (animate) {
+          prepare(next, { page: current.page, direction });
+        }
+        setTarget(next);
       }
     },
-    [current, sectionCount, target],
+    [current, prepare, sectionCount, target],
   );
 
   const settlePage = (): void => {
-    animateTurn.current = true;
+    prepare(target);
     updateLayout();
   };
 
@@ -346,6 +350,8 @@ export const useReaderPagination = ({
   return {
     viewport,
     columns,
+    overlay,
+    stopPageAnimation,
     content: book.sections[target.section],
     canGoBack,
     canGoForward,

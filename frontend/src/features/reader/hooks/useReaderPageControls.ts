@@ -6,11 +6,11 @@ import type { ReaderPagination } from "./useReaderPagination";
 type PageNavigation = Pick<
   ReaderPagination,
   | "viewport"
-  | "columns"
   | "canGoBack"
   | "canGoForward"
   | "turn"
   | "settlePage"
+  | "stopPageAnimation"
   | "openLink"
 >;
 
@@ -26,11 +26,11 @@ export const useReaderPageControls = (
 ): PageControls => {
   const {
     viewport,
-    columns,
     canGoBack,
     canGoForward,
     turn,
     settlePage,
+    stopPageAnimation,
     openLink,
   } = navigation;
   const dragStart = useRef<number | null>(null);
@@ -77,12 +77,12 @@ export const useReaderPageControls = (
       swipe: [direction],
     }) => {
       const frame = viewport.current;
-      const text = columns.current;
-      if (!frame || !text) {
+      if (!frame) {
         return;
       }
 
       if (first) {
+        stopPageAnimation();
         dragStart.current = frame.scrollLeft;
       }
       if (active && dragStart.current !== null) {
@@ -94,11 +94,10 @@ export const useReaderPageControls = (
         );
         const requested = dragStart.current - travel;
         frame.scrollLeft = requested;
-        text.style.translate = String(frame.scrollLeft - requested) + "px";
+        frame.style.translate = String(frame.scrollLeft - requested) + "px";
       }
       if (last) {
         dragStart.current = null;
-        text.style.translate = "";
         const forward = (direction || distance) < 0;
         if (
           !canceled &&

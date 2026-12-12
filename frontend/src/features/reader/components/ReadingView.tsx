@@ -54,6 +54,19 @@ const ReaderPage = styled(Box, {
   touchAction: "pan-y",
 }));
 
+const ReadingSurface = styled("div")({
+  position: "relative",
+  height: "100%",
+  overflow: "hidden",
+});
+
+const ReadingOverlay = styled("div")({
+  position: "absolute",
+  inset: 0,
+  overflow: "hidden",
+  pointerEvents: "none",
+});
+
 const ReadingViewport = styled("div")({
   height: "100%",
   overflow: "hidden",
@@ -276,21 +289,24 @@ export const ReadingView = ({
                   />
                 </>
               )}
-              <ReadingViewport
-                className="reading-viewport"
-                ref={pagination.viewport}
-              >
-                <ReadingColumns
-                  className="reading-columns"
-                  ref={pagination.columns}
-                  style={{
-                    fontSize: String(fontScale) + "rem",
-                    fontFamily: contentFontFamily,
-                  }}
-                  onLoadCapture={pagination.updateLayout}
-                  dangerouslySetInnerHTML={{ __html: pagination.content }}
-                />
-              </ReadingViewport>
+              <ReadingSurface>
+                <ReadingViewport
+                  className="reading-viewport"
+                  ref={pagination.viewport}
+                >
+                  <ReadingColumns
+                    className="reading-columns"
+                    ref={pagination.columns}
+                    style={{
+                      fontSize: String(fontScale) + "rem",
+                      fontFamily: contentFontFamily,
+                    }}
+                    onLoadCapture={pagination.updateLayout}
+                    dangerouslySetInnerHTML={{ __html: pagination.content }}
+                  />
+                </ReadingViewport>
+                <ReadingOverlay ref={pagination.overlay} aria-hidden="true" />
+              </ReadingSurface>
             </ReaderPage>
 
             {/* Bottom Details */}
