@@ -33,13 +33,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       actionLink={returnUrl}
       actionText="Back to Library"
       actionIcon={<ArrowBackIcon />}
-      disableMobileTopInset
       mobileOverride={isCompactLayout}
     >
-      <TableOfContents
-        items={chapters}
-        onSelectItem={onTocItemSelect}
-      />
+      <TableOfContents items={chapters} onSelectItem={onTocItemSelect} />
     </ResponsiveDrawer>
   );
 };
