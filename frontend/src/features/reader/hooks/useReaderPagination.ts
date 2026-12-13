@@ -42,6 +42,7 @@ interface PaginationLayout {
 
 interface ReaderPaginationOptions {
   book: ReadingDocument;
+  bookPageCount?: number;
   startAt: BookLocation;
   fontScale: number;
   contentFontFamily: string;
@@ -104,6 +105,7 @@ const locationFromUrl = (
 
 export const useReaderPagination = ({
   book,
+  bookPageCount,
   startAt,
   fontScale,
   contentFontFamily,
@@ -333,6 +335,7 @@ export const useReaderPagination = ({
     unitsPerPage,
     target.section,
     page,
+    bookPageCount,
   );
   const savedPages =
     measuredPages[startAt.section] ??

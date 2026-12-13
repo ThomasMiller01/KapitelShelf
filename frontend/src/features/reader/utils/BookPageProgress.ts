@@ -18,6 +18,7 @@ export const bookPageProgress = (
   unitsPerPage: number,
   section: number,
   page: number,
+  bookPageCount?: number,
 ): PageProgress => {
   const starts: number[] = [];
   let total = 0;
@@ -28,11 +29,28 @@ export const bookPageProgress = (
     return pages;
   });
 
+  const absoluteTotalPages =
+    bookPageCount !== undefined && Number.isInteger(bookPageCount) && bookPageCount > 0
+      ? bookPageCount
+      : total;
+  const getLayoutPage = (section: number, page: number): number =>
+    starts[section] + Math.max(0, Math.min(page, sectionPages[section] - 1));
+
+  // Map both scales from their first page to their last page.
   const getAbsolutePage = (section: number, page: number): number =>
-    starts[section] + Math.max(0, Math.min(page, sectionPages[section] - 1)) + 1;
+    1 + Math.round(
+      (getLayoutPage(section, page) * (absoluteTotalPages - 1)) /
+        Math.max(1, total - 1),
+    );
 
   const getLocation = (absolutePage: number): PageDestination => {
-    const page = Math.max(0, Math.min(Math.round(absolutePage) - 1, total - 1));
+    const index = Math.max(
+      0,
+      Math.min(Math.round(absolutePage) - 1, absoluteTotalPages - 1),
+    );
+    const page = Math.round(
+      (index * (total - 1)) / Math.max(1, absoluteTotalPages - 1),
+    );
     let section = starts.length - 1;
     while (starts[section] > page) { section--; }
     return { section, page: page - starts[section], pages: sectionPages[section] };
@@ -41,8 +59,8 @@ export const bookPageProgress = (
   const absoluteCurrentPage = getAbsolutePage(section, page);
   return {
     absoluteCurrentPage,
-    absoluteTotalPages: total,
-    progressPercent: Math.round(100 * absoluteCurrentPage / total),
+    absoluteTotalPages,
+    progressPercent: Math.round(100 * (getLayoutPage(section, page) + 1) / total),
     getAbsolutePage,
     getLocation,
   };

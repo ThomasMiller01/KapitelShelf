@@ -195,6 +195,7 @@ const BookReader = ({
           .join(" ")}
         returnUrl={returnUrl}
         book={loaded.document}
+        bookPageCount={book.pageNumber ?? undefined}
         startAt={loaded.startAt}
         onSave={save}
       />
