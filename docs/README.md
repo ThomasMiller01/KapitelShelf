@@ -23,3 +23,7 @@ Welcome to KapitelShelf!
 
 - [GitHub Discussions](https://github.com/ThomasMiller01/KapitelShelf/discussions/categories/general)
 - [Issue Tracker](https://github.com/ThomasMiller01/KapitelShelf/issues)
+
+## Credits
+
+- [Third-party services and software](./third-party.md)
