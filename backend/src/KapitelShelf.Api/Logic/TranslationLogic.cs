@@ -10,7 +10,7 @@ using KapitelShelf.Api.Settings;
 namespace KapitelShelf.Api.Logic;
 
 /// <summary>
-/// Translates text with the configured LibreTranslate instance.
+/// Looks up translations and definitions with the configured providers.
 /// </summary>
 /// <param name="settings">The KapitelShelf settings.</param>
 /// <param name="httpClientFactory">The HTTP client factory.</param>
@@ -23,7 +23,7 @@ public class TranslationLogic(KapitelShelfSettings settings, IHttpClientFactory 
     /// <returns>The supported languages, or an empty list when translation is disabled.</returns>
     public async Task<(HttpStatusCode Status, TranslationLanguage[]? Languages)> GetLanguagesAsync(CancellationToken cancellationToken)
     {
-        if (this.GetEndpoint("languages") is not { } endpoint)
+        if (GetEndpoint(settings.Translation.BaseUrl, "languages") is not { } endpoint)
         {
             return (HttpStatusCode.OK, []);
         }
@@ -48,7 +48,7 @@ public class TranslationLogic(KapitelShelfSettings settings, IHttpClientFactory 
     /// <returns>The translated text.</returns>
     public async Task<(HttpStatusCode Status, TranslationResult? Translation)> TranslateAsync(TranslationRequest? request, CancellationToken cancellationToken)
     {
-        if (this.GetEndpoint("translate") is not { } endpoint)
+        if (GetEndpoint(settings.Translation.BaseUrl, "translate") is not { } endpoint)
         {
             return (HttpStatusCode.ServiceUnavailable, null);
         }
@@ -90,13 +90,96 @@ public class TranslationLogic(KapitelShelfSettings settings, IHttpClientFactory 
         }
     }
 
+    /// <summary>
+    /// Gets the editions installed on the self-hosted dictionary service.
+    /// </summary>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The installed editions and lookup status.</returns>
+    public async Task<(HttpStatusCode Status, string[]? Languages)> GetMeaningLanguagesAsync(CancellationToken cancellationToken)
+    {
+        if (GetEndpoint(settings.Translation.DictionaryBaseUrl, "v1/editions") is not { } endpoint)
+        {
+            return (HttpStatusCode.OK, []);
+        }
+
+        try
+        {
+            using var client = httpClientFactory.CreateClient("Dictionary");
+            var result = await client.GetFromJsonAsync<DictionaryEditions>(endpoint, cancellationToken);
+            return result?.Editions is { } editions ? (HttpStatusCode.OK, editions) : (HttpStatusCode.BadGateway, null);
+        }
+        catch (Exception exception) when (IsProviderFailure(exception, cancellationToken))
+        {
+            return (HttpStatusCode.ServiceUnavailable, null);
+        }
+    }
+
+    /// <summary>
+    /// Gets definitions for a selected word.
+    /// </summary>
+    /// <param name="request">The selected word and dictionary edition.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The matching definitions and lookup status.</returns>
+    public async Task<(HttpStatusCode Status, WordMeaning[]? Meanings)> GetMeaningAsync(MeaningRequest? request, CancellationToken cancellationToken)
+    {
+        var word = request?.Word?.Trim();
+        if (string.IsNullOrWhiteSpace(word) || word.Length > 100 || word.Any(char.IsWhiteSpace) ||
+            !word.Any(char.IsLetter) || string.IsNullOrWhiteSpace(request?.Language))
+        {
+            return (HttpStatusCode.BadRequest, null);
+        }
+
+        var edition = Uri.EscapeDataString(request.Language);
+        var language = edition == "simple" ? "en" : edition;
+        var path = $"v1/{edition}/word/{Uri.EscapeDataString(word)}/definitions?lang={language}";
+        if (GetEndpoint(settings.Translation.DictionaryBaseUrl, path) is not { } endpoint)
+        {
+            return (HttpStatusCode.ServiceUnavailable, null);
+        }
+
+        try
+        {
+            using var client = httpClientFactory.CreateClient("Dictionary");
+            using var response = await client.GetAsync(endpoint, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return response.StatusCode switch
+                {
+                    HttpStatusCode.NotFound => (HttpStatusCode.OK, []),
+                    HttpStatusCode.TooManyRequests => (HttpStatusCode.TooManyRequests, null),
+                    _ => (HttpStatusCode.BadGateway, null),
+                };
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<DictionaryResponse>(cancellationToken);
+            if (result?.Definitions is not { } definitions)
+            {
+                return (HttpStatusCode.BadGateway, null);
+            }
+
+            var meanings = definitions
+                .SelectMany(entry => (entry.Senses ?? [])
+                    .SelectMany(sense => sense.Glosses ?? [])
+                    .Where(gloss => !string.IsNullOrWhiteSpace(gloss))
+                    .Select(gloss => new WordMeaning(entry.Pos, gloss)))
+                .DistinctBy(meaning => (meaning.PartOfSpeech, meaning.Definition))
+                .Take(3)
+                .ToArray();
+            return (HttpStatusCode.OK, meanings);
+        }
+        catch (Exception exception) when (IsProviderFailure(exception, cancellationToken))
+        {
+            return (HttpStatusCode.ServiceUnavailable, null);
+        }
+    }
+
     private static bool IsProviderFailure(Exception exception, CancellationToken cancellationToken) =>
         exception is HttpRequestException or JsonException ||
         (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested);
 
-    private Uri? GetEndpoint(string path)
+    private static Uri? GetEndpoint(string? baseUrl, string path)
     {
-        var url = settings.Translation.BaseUrl?.TrimEnd('/');
+        var url = baseUrl?.TrimEnd('/');
         return Uri.TryCreate(url + "/" + path, UriKind.Absolute, out var endpoint) &&
             endpoint.Scheme is "http" or "https" ? endpoint : null;
     }

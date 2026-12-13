@@ -769,6 +769,25 @@ export type LocationTypeDTO = typeof LocationTypeDTO[keyof typeof LocationTypeDT
 
 
 /**
+ * A dictionary lookup request.
+ * @export
+ * @interface MeaningRequest
+ */
+export interface MeaningRequest {
+    /**
+     * Gets or sets the selected word.
+     * @type {string}
+     * @memberof MeaningRequest
+     */
+    'word': string;
+    /**
+     * Gets or sets the dictionary edition code.
+     * @type {string}
+     * @memberof MeaningRequest
+     */
+    'language': string;
+}
+/**
  * The metadata DTO class.
  * @export
  * @interface MetadataDTO
@@ -1587,6 +1606,25 @@ export interface WatchlistDTO {
      * @memberof WatchlistDTO
      */
     'items'?: Array<BookDTO> | null;
+}
+/**
+ * A dictionary definition.
+ * @export
+ * @interface WordMeaning
+ */
+export interface WordMeaning {
+    /**
+     * Gets the part of speech, if supplied.
+     * @type {string}
+     * @memberof WordMeaning
+     */
+    'partOfSpeech'?: string | null;
+    /**
+     * Gets the definition text.
+     * @type {string}
+     * @memberof WordMeaning
+     */
+    'definition'?: string | null;
 }
 
 /**
@@ -7615,6 +7653,70 @@ export const TranslationApiAxiosParamCreator = function (configuration?: Configu
     return {
         /**
          * 
+         * @summary Gets the dictionary editions available for word lookup.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        translateMeaningLanguagesGet: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/translate/meaning/languages`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Looks up definitions for a selected word.
+         * @param {MeaningRequest} [meaningRequest] The selected word and dictionary edition.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        translateMeaningPost: async (meaningRequest?: MeaningRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/translate/meaning`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(meaningRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Gets the languages supported by the configured provider.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -7689,6 +7791,31 @@ export const TranslationApiFp = function(configuration?: Configuration) {
     return {
         /**
          * 
+         * @summary Gets the dictionary editions available for word lookup.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async translateMeaningLanguagesGet(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<string>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.translateMeaningLanguagesGet(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['TranslationApi.translateMeaningLanguagesGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Looks up definitions for a selected word.
+         * @param {MeaningRequest} [meaningRequest] The selected word and dictionary edition.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async translateMeaningPost(meaningRequest?: MeaningRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<WordMeaning>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.translateMeaningPost(meaningRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['TranslationApi.translateMeaningPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Gets the languages supported by the configured provider.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -7724,6 +7851,25 @@ export const TranslationApiFactory = function (configuration?: Configuration, ba
     return {
         /**
          * 
+         * @summary Gets the dictionary editions available for word lookup.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        translateMeaningLanguagesGet(options?: RawAxiosRequestConfig): AxiosPromise<Array<string>> {
+            return localVarFp.translateMeaningLanguagesGet(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Looks up definitions for a selected word.
+         * @param {MeaningRequest} [meaningRequest] The selected word and dictionary edition.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        translateMeaningPost(meaningRequest?: MeaningRequest, options?: RawAxiosRequestConfig): AxiosPromise<Array<WordMeaning>> {
+            return localVarFp.translateMeaningPost(meaningRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Gets the languages supported by the configured provider.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -7751,6 +7897,29 @@ export const TranslationApiFactory = function (configuration?: Configuration, ba
  * @extends {BaseAPI}
  */
 export class TranslationApi extends BaseAPI {
+    /**
+     * 
+     * @summary Gets the dictionary editions available for word lookup.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof TranslationApi
+     */
+    public translateMeaningLanguagesGet(options?: RawAxiosRequestConfig) {
+        return TranslationApiFp(this.configuration).translateMeaningLanguagesGet(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Looks up definitions for a selected word.
+     * @param {MeaningRequest} [meaningRequest] The selected word and dictionary edition.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof TranslationApi
+     */
+    public translateMeaningPost(meaningRequest?: MeaningRequest, options?: RawAxiosRequestConfig) {
+        return TranslationApiFp(this.configuration).translateMeaningPost(meaningRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
     /**
      * 
      * @summary Gets the languages supported by the configured provider.

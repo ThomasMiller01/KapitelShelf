@@ -3,6 +3,7 @@ import { styled } from "@mui/material/styles";
 import { type ReactElement, useState } from "react";
 
 import { DRAWER_WIDTH } from "../../../shared/components/base/ResponsiveDrawer";
+import { useMeaningLanguages } from "../../../shared/hooks/api/useDictionaryLanguages";
 import { useTranslationLanguages } from "../../../shared/hooks/api/useTranslationLanguages";
 import {
   IsMobileApp,
@@ -133,8 +134,11 @@ export const ReadingView = ({
     onSave,
   });
   const { data: languages } = useTranslationLanguages();
-  const translationEnabled = Boolean(languages?.length);
-  const selection = useReaderSelection(pagination.columns, translationEnabled);
+  const { data: dictionaryLanguages } = useMeaningLanguages();
+  const lookupEnabled = Boolean(
+    languages?.length || dictionaryLanguages?.length,
+  );
+  const selection = useReaderSelection(pagination.columns, lookupEnabled);
 
   const { swipe, onClick, onKeyDown } = useReaderPageControls(
     pagination,
@@ -321,10 +325,11 @@ export const ReadingView = ({
         </Stack>
       </ContentWrapper>
 
-      {translationEnabled && selection.translationText && (
+      {lookupEnabled && selection.translationText && (
         <TranslationDialog
           text={selection.translationText}
           languages={languages ?? []}
+          dictionaryLanguages={dictionaryLanguages ?? []}
           bookLanguage={book.language}
           onClose={() => {
             selection.closeTranslation();

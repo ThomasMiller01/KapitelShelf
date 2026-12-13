@@ -16,7 +16,7 @@ export const TranslationSettings: React.FC = () => {
 
   const { data: languages } = useTranslationLanguages();
 
-  const translationConfigured = languages?.length ?? 0 > 0;
+  const translationConfigured = (languages?.length ?? 0) > 0;
 
   return (
     <Paper sx={{ my: 2, py: 1.2, px: 2 }}>
@@ -72,16 +72,20 @@ export const TranslationSettings: React.FC = () => {
           </Typography>
           <Grid container spacing={1}>
             {languages &&
-              languages.map((language) => (
-                <Grid key={language.code}>
-                  <Chip
-                    label={language.name}
-                    variant="filled"
-                    color="secondary"
-                    size="small"
-                  />
-                </Grid>
-              ))}
+              languages
+                .sort((a, b) =>
+                  a.name > b.name ? 1 : b.name > a.name ? -1 : 0,
+                )
+                .map((language) => (
+                  <Grid key={language.code}>
+                    <Chip
+                      label={language.name}
+                      variant="filled"
+                      color="secondary"
+                      size="small"
+                    />
+                  </Grid>
+                ))}
           </Grid>
         </>
       )}

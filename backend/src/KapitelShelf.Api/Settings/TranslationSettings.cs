@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace KapitelShelf.Api.Settings;
 
 /// <summary>
-/// Settings for the LibreTranslate provider.
+/// Settings for the translation and dictionary providers.
 /// </summary>
 public class TranslationSettings
 {
@@ -15,6 +15,11 @@ public class TranslationSettings
     /// Gets or sets the base URL of the LibreTranslate instance.
     /// </summary>
     public string? BaseUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the base URL of the self-hosted WiktApi instance.
+    /// </summary>
+    public string? DictionaryBaseUrl { get; set; }
 
     /// <summary>
     /// Gets or sets the optional LibreTranslate API key.
