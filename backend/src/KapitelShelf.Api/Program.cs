@@ -105,6 +105,7 @@ builder.Services.AddSingleton<IAuthorsLogic, AuthorsLogic>();
 builder.Services.AddSingleton<ICategoriesLogic, CategoriesLogic>();
 builder.Services.AddSingleton<ITagsLogic, TagsLogic>();
 builder.Services.AddSingleton<IAiManager, AiManager>();
+builder.Services.AddSingleton<TranslationLogic>();
 
 builder.Services.AddSingleton<IBookStorage, BookStorage>();
 builder.Services.AddSingleton<ICloudStorage, CloudStorage>();

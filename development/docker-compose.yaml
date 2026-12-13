@@ -35,6 +35,19 @@ services:
     ports:
       - "11434:11434"
 
+  libretranslate:
+    image: libretranslate/libretranslate:v1.10.0
+    container_name: libretranslate
+    restart: unless-stopped
+    environment:
+      LT_LOAD_ONLY: "en,de,ru"
+      LT_UPDATE_MODELS: "true"
+    volumes:
+      - libretranslate_data:/home/libretranslate/.local
+    ports:
+      - "127.0.0.1:5000:5000"
+
 volumes:
   postgres_data:
   ollama_data:
+  libretranslate_data:

@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.4",
   "info": {
-    "title": "KapitelShelf.Api, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null",
+    "title": "KapitelShelf.Api, Version=0.5.1.0, Culture=neutral, PublicKeyToken=null",
     "version": "1.0"
   },
   "paths": {
@@ -3392,6 +3392,95 @@
         }
       }
     },
+    "/translation/languages": {
+      "get": {
+        "tags": [
+          "Translation"
+        ],
+        "summary": "Gets the languages supported by the configured provider.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TranslationLanguage"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TranslationLanguage"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TranslationLanguage"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/translation": {
+      "post": {
+        "tags": [
+          "Translation"
+        ],
+        "summary": "Translates text.",
+        "requestBody": {
+          "description": "The text and language pair.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/users": {
       "get": {
         "tags": [
@@ -4588,6 +4677,18 @@
         "additionalProperties": false,
         "description": "The create dto for a user."
       },
+      "DetectedLanguage": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "Gets the detected language code.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Information about the automatically detected source language."
+      },
       "FileInfoDTO": {
         "type": "object",
         "properties": {
@@ -5225,6 +5326,78 @@
         "type": "integer",
         "description": "The task state enum.",
         "format": "int32"
+      },
+      "TranslationLanguage": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Gets the language code.",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "description": "Gets the display name.",
+            "nullable": true
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Gets the supported target codes.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A language offered by LibreTranslate."
+      },
+      "TranslationRequest": {
+        "required": [
+          "source",
+          "target",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "maxLength": 250,
+            "minLength": 0,
+            "type": "string",
+            "description": "Gets the text to translate."
+          },
+          "source": {
+            "maxLength": 32,
+            "minLength": 0,
+            "pattern": "^(auto|[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*)$",
+            "type": "string",
+            "description": "Gets the source language code or auto."
+          },
+          "target": {
+            "maxLength": 32,
+            "minLength": 0,
+            "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$",
+            "type": "string",
+            "description": "Gets the target language code."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The selected text and language pair."
+      },
+      "TranslationResult": {
+        "type": "object",
+        "properties": {
+          "translatedText": {
+            "type": "string",
+            "description": "Gets the translated text.",
+            "nullable": true
+          },
+          "detectedLanguage": {
+            "$ref": "#/components/schemas/DetectedLanguage"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The translation returned by the provider."
       },
       "UserBookMetadataDTO": {
         "type": "object",

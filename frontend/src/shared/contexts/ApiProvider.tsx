@@ -13,6 +13,7 @@ import {
   SettingsApi,
   TagsApi,
   TasksApi,
+  TranslationApi,
   UsersApi,
   VersionApi,
   WatchlistApi,
@@ -36,6 +37,7 @@ export interface ApiClients {
   authors: AuthorsApi;
   categories: CategoriesApi;
   tags: TagsApi;
+  translation: TranslationApi;
 }
 
 interface ApiContextData {
@@ -83,6 +85,7 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       authors: new AuthorsApi(config),
       categories: new CategoriesApi(config),
       tags: new TagsApi(config),
+      translation: new TranslationApi(config),
     };
   }, [basePath]);
 

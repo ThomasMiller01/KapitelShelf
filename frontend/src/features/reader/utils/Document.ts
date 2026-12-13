@@ -13,6 +13,7 @@ export interface Chapter {
 export interface ReadingDocument {
   sections: string[];
   chapters: Chapter[];
+  language?: string;
   resolveLink?: (
     section: number,
     href: string,

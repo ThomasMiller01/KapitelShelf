@@ -3,6 +3,7 @@ import { styled } from "@mui/material/styles";
 import { type ReactElement, useState } from "react";
 
 import { DRAWER_WIDTH } from "../../../shared/components/base/ResponsiveDrawer";
+import { useTranslationLanguages } from "../../../shared/hooks/api/useTranslationLanguages";
 import {
   IsMobileApp,
   MOBILE_APP_BOTTOM_INSET,
@@ -13,6 +14,7 @@ import { useReaderOrientation } from "../hooks/device/useReaderOrientation";
 import { useReaderCompactLayout } from "../hooks/useReaderCompactLayout";
 import { useReaderPageControls } from "../hooks/useReaderPageControls";
 import { useReaderPagination } from "../hooks/useReaderPagination";
+import { useReaderSelection } from "../hooks/useReaderSelection";
 import { ReaderContentStyles } from "../styles/ReaderContent";
 import type { BookLocation, ReadingDocument } from "../utils/Document";
 import { READING_COLUMN_GAP } from "../utils/SectionPagination";
@@ -22,6 +24,7 @@ import { PaginationButton } from "./PaginationButton";
 import { Sidebar } from "./Sidebar";
 import { useReaderTheme } from "./ThemeProvider";
 import { Toolbar } from "./Toolbar";
+import { TranslationDialog } from "./translation/TranslationDialog";
 
 const ContentWrapper = styled("div", {
   shouldForwardProp: (prop) => prop !== "open" && prop !== "compact",
@@ -129,6 +132,10 @@ export const ReadingView = ({
     contentFontFamily,
     onSave,
   });
+  const { data: languages } = useTranslationLanguages();
+  const translationEnabled = Boolean(languages?.length);
+  const selection = useReaderSelection(pagination.columns, translationEnabled);
+
   const { swipe, onClick, onKeyDown } = useReaderPageControls(
     pagination,
     compact
@@ -313,6 +320,22 @@ export const ReadingView = ({
           )}
         </Stack>
       </ContentWrapper>
+
+      {translationEnabled && selection.translationText && (
+        <TranslationDialog
+          text={selection.translationText}
+          languages={languages ?? []}
+          bookLanguage={book.language}
+          onClose={() => {
+            selection.closeTranslation();
+            window.requestAnimationFrame(() => {
+              pagination.viewport.current
+                ?.closest<HTMLElement>('[role="region"]')
+                ?.focus({ preventScroll: true });
+            });
+          }}
+        />
+      )}
 
       {IsMobileApp() && (
         <Box

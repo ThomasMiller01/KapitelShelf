@@ -83,6 +83,7 @@ export const readEpub = async (file: Blob): Promise<ReadingDocument> => {
 
     return {
       sections,
+      language: book.metadata?.language?.length === 1 ? book.metadata.language[0] : undefined,
       chapters: readOutline(
         book.toc as Parameters<typeof readOutline>[0],
         (path) =>
