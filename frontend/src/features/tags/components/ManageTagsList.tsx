@@ -1,12 +1,12 @@
 import AddLinkIcon from "@mui/icons-material/AddLink";
 import { GridColDef } from "@mui/x-data-grid";
 import { useState } from "react";
+import { TagDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { ManageItemsTable } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
-import { TagDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import { useDeleteTagsBulk } from "../hooks/api/useDeleteTagsBulk";
 import { useMergeTagsBulk } from "../hooks/api/useMergeTagsBulk";
 import { useTagsListQuery } from "../hooks/api/useTagsListQuery";
@@ -67,7 +67,7 @@ export const ManageTagsList = () => {
   };
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Tags" showRandomFacts />;
+    return <LoadingCard delayed itemName="Tags" showRandomFacts />;
   }
 
   if (isError) {

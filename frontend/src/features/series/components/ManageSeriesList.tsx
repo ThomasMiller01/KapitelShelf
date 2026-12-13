@@ -2,6 +2,7 @@ import AddLinkIcon from "@mui/icons-material/AddLink";
 import { Rating } from "@mui/material";
 import { GridColDef } from "@mui/x-data-grid";
 import { useState } from "react";
+import { SeriesDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
@@ -10,13 +11,12 @@ import {
   ManageItemsTable,
 } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
-import { SeriesDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
+import { FormatTime } from "../../../shared/utils/TimeUtils";
 import { useDeleteSeriesBulk } from "../hooks/api/useDeleteSeriesBulk";
 import { useMergeSeriesBulk } from "../hooks/api/useMergeSeriesBulk";
 import { useSeriesListSimpleQuery } from "../hooks/api/useSeriesListSimpleQuery";
 import { useUpdateSeries } from "../hooks/api/useUpdateSeries";
 import { normalizeSeries } from "../utils/SeriesUtils";
-import { FormatTime } from "../../../shared/utils/TimeUtils";
 
 export const columns: GridColDef<SeriesDTO>[] = [
   {
@@ -115,7 +115,7 @@ export const ManageSeriesList = () => {
   };
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Series" showRandomFacts />;
+    return <LoadingCard delayed itemName="Series" showRandomFacts />;
   }
 
   if (isError) {

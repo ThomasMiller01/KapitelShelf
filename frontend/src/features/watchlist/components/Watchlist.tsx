@@ -1,27 +1,33 @@
 import { Box, Divider, Grid, Paper, Stack, Typography } from "@mui/material";
 
+import type { WatchlistDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { NoItemsFoundCard } from "../../../shared/components/base/feedback/NoItemsFoundCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
-import { WatchlistDetails } from "./WatchlistDetails";
 import { useMobile } from "../../../shared/hooks/useMobile";
-import type { WatchlistDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import { useWatchlist } from "../hooks/api/useWatchlist";
 import { SplitByReleaseWindow } from "../utils/WatchlistUtils";
+import { WatchlistDetails } from "./WatchlistDetails";
 
 const Watchlist: React.FC = () => {
   const { data, isLoading, isError, refetch } = useWatchlist();
 
   if (isLoading) {
-    return <LoadingCard delayed itemName="Watchlist" small />;
+    return <LoadingCard useImage delayed itemName="Watchlist" small />;
   }
 
   if (isError) {
-    return <RequestErrorCard itemName="Watchlist" onRetry={refetch} />;
+    return <RequestErrorCard useImage itemName="Watchlist" onRetry={refetch} />;
   }
 
   if (data === undefined || data === null || data.length === 0) {
-    return <NoItemsFoundCard itemName="Series on your Watchlist" extraSmall />;
+    return (
+      <NoItemsFoundCard
+        useImage
+        itemName="Series on your Watchlist"
+        extraSmall
+      />
+    );
   }
 
   const { arrivingSoon, comingUp, later } = SplitByReleaseWindow(data);

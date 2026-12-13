@@ -9,11 +9,11 @@ import {
   useSeriesById,
   useUpdateSeries,
 } from "../../features/series";
+import type { SeriesDTO } from "../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
 import ItemAppBar from "../../shared/components/base/ItemAppBar";
 import { useMobile } from "../../shared/hooks/useMobile";
-import type { SeriesDTO } from "../../lib/api/KapitelShelf.Api/api";
 
 const EditingBadge = styled(Chip, {
   shouldForwardProp: (prop) => prop !== "isMobile",
@@ -33,12 +33,14 @@ const EditSeriesDetailPage = (): ReactElement => {
 
   if (isLoading) {
     return (
-      <LoadingCard useLogo delayed itemName="Series to edit" showRandomFacts />
+      <LoadingCard useImage delayed itemName="Series to edit" showRandomFacts />
     );
   }
 
   if (isError || series === undefined || series === null) {
-    return <RequestErrorCard itemName="series to edit" onRetry={refetch} />;
+    return (
+      <RequestErrorCard useImage itemName="series to edit" onRetry={refetch} />
+    );
   }
 
   const onUpdate = async (series: SeriesDTO): Promise<void> => {

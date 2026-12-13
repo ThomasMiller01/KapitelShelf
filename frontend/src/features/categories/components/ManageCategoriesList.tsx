@@ -1,12 +1,12 @@
 import AddLinkIcon from "@mui/icons-material/AddLink";
 import { GridColDef } from "@mui/x-data-grid";
 import { useState } from "react";
+import { CategoryDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { ManageItemsTable } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
-import { CategoryDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import { useCategoriesListQuery } from "../hooks/api/useCategoriesListQuery";
 import { useDeleteCategoriesBulk } from "../hooks/api/useDeleteCategoriesBulk";
 import { useMergeCategoriesBulk } from "../hooks/api/useMergeCategoriesBulk";
@@ -70,9 +70,7 @@ export const ManageCategoriesList = () => {
   };
 
   if (isLoading) {
-    return (
-      <LoadingCard useLogo delayed itemName="Categories" showRandomFacts />
-    );
+    return <LoadingCard delayed itemName="Categories" showRandomFacts />;
   }
 
   if (isError) {

@@ -44,12 +44,14 @@ const NotificationDetailPage = (): ReactElement => {
 
   if (isLoading) {
     return (
-      <LoadingCard useLogo delayed itemName="Notification" showRandomFacts />
+      <LoadingCard useImage delayed itemName="Notification" showRandomFacts />
     );
   }
 
   if (isError || notification === undefined || notification === null) {
-    return <RequestErrorCard itemName="notification" onRetry={refetch} />;
+    return (
+      <RequestErrorCard useImage itemName="notification" onRetry={refetch} />
+    );
   }
 
   return (

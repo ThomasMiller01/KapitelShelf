@@ -3,11 +3,11 @@ import type { ReactElement } from "react";
 import InfiniteScroll from "react-infinite-scroll-component";
 import { useNavigate } from "react-router-dom";
 
+import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { NoItemsFoundCard } from "../../../shared/components/base/feedback/NoItemsFoundCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import BookCard from "../../../shared/components/BookCard";
-import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { useSeriesBookList } from "../hooks/api/useSeriesBookList";
 
 interface SeriesBooksListProps {
@@ -21,18 +21,18 @@ const SeriesBooksList = ({ seriesId }: SeriesBooksListProps): ReactElement => {
     useSeriesBookList(seriesId);
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Books" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Books" showRandomFacts />;
   }
 
   if (isError) {
-    return <RequestErrorCard itemName="books" onRetry={refetch} />;
+    return <RequestErrorCard useImage itemName="books" onRetry={refetch} />;
   }
 
   if (data?.pages[0].totalCount === 0) {
     return (
       <NoItemsFoundCard
         itemName="Books"
-        useLogo
+        useImage
         onCreate={() => navigate("/library/books/create")}
       />
     );

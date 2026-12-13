@@ -28,6 +28,7 @@ import {
   useRemoveSeriesFromWatchlist,
   useSeriesOnWatchlist,
 } from "../../features/watchlist";
+import type { SeriesDTO } from "../../lib/api/KapitelShelf.Api/api";
 import ConfirmDialog from "../../shared/components/base/feedback/ConfirmDialog";
 import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
@@ -35,7 +36,6 @@ import { IconButtonWithTooltip } from "../../shared/components/base/IconButtonWi
 import ItemAppBar from "../../shared/components/base/ItemAppBar";
 import { useMobile } from "../../shared/hooks/useMobile";
 import { useNotification } from "../../shared/hooks/useNotification";
-import type { SeriesDTO } from "../../lib/api/KapitelShelf.Api/api";
 
 const SeriesDetailPage = (): ReactElement => {
   const { seriesId } = useParams<{ seriesId: string }>();
@@ -79,11 +79,11 @@ const SeriesDetailPage = (): ReactElement => {
   };
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Series" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Series" showRandomFacts />;
   }
 
   if (isError) {
-    return <RequestErrorCard itemName="series" onRetry={refetch} />;
+    return <RequestErrorCard useImage itemName="series" onRetry={refetch} />;
   }
 
   return (

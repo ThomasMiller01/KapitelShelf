@@ -2,11 +2,11 @@ import { Box, Stack, Typography } from "@mui/material";
 import { type ReactElement, useState } from "react";
 
 import { TaskList, TaskStateIcon, useTasksList } from "../../features/tasks";
+import type { TaskDTO } from "../../lib/api/KapitelShelf.Api/api";
+import { TaskState } from "../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
 import { HiddenFilter } from "../../shared/components/base/HiddenFilter";
-import type { TaskDTO } from "../../lib/api/KapitelShelf.Api/api";
-import { TaskState } from "../../lib/api/KapitelShelf.Api/api";
 
 export const TasksPage = (): ReactElement => {
   const { data: tasks, isLoading, isError, refetch } = useTasksList();
@@ -14,11 +14,11 @@ export const TasksPage = (): ReactElement => {
   const [filteredTasks, setFilteredTasks] = useState<TaskDTO[]>(tasks ?? []);
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Tasks" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Tasks" showRandomFacts />;
   }
 
   if (isError) {
-    return <RequestErrorCard itemName="Tasks" onRetry={refetch} />;
+    return <RequestErrorCard useImage itemName="Tasks" onRetry={refetch} />;
   }
 
   return (

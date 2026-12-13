@@ -1,7 +1,10 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
 import type { ReactElement } from "react";
 
+import errorImage from "../../../../assets/error.png";
+
 interface RequestErrorCardProps {
+  useImage?: boolean;
   itemName: string;
   actionText?: string;
   subtitle?: string;
@@ -13,6 +16,7 @@ interface RequestErrorCardProps {
 }
 
 export const RequestErrorCard = ({
+  useImage = false,
   itemName,
   actionText = "load",
   subtitle = "Please check your internet connection or try again later.",
@@ -32,6 +36,14 @@ export const RequestErrorCard = ({
       py: small ? 1 : 10,
     }}
   >
+    {useImage && (
+      <img
+        src={errorImage}
+        alt="Error"
+        width={140}
+        style={{ marginBottom: "10px" }}
+      />
+    )}
     <Typography variant="h5" color="error" gutterBottom>
       Failed to {actionText} {itemName}.
     </Typography>

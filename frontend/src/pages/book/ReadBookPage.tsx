@@ -15,11 +15,11 @@ const ReadBookPage = (): ReactElement => {
   useReaderStatusBar();
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Book" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Book" showRandomFacts />;
   }
 
   if (isError || !book?.id) {
-    return <RequestErrorCard itemName="book" onRetry={refetch} />;
+    return <RequestErrorCard useImage itemName="book" onRetry={refetch} />;
   }
 
   return <BookReader book={{ ...book, id: book.id }} />;

@@ -1,5 +1,10 @@
 import { Chip, Rating, Stack } from "@mui/material";
 import { GridColDef } from "@mui/x-data-grid";
+import {
+  BookDTO,
+  CategoryDTO,
+  TagDTO,
+} from "../../../lib/api/KapitelShelf.Api/index.ts";
 import { AutoComplete } from "../../../shared/components/base/AutoComplete";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
@@ -11,13 +16,12 @@ import {
 } from "../../../shared/components/ManageItemsTable";
 import { ApiClients, useApi } from "../../../shared/contexts/ApiProvider";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
-import { BookDTO, CategoryDTO, TagDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
+import { FormatTime } from "../../../shared/utils/TimeUtils";
+import { LocationTypeToString } from "../../location/utils/LocationUtils";
 import { useBooksList } from "../hooks/api/useBooksList";
 import { useDeleteBooks } from "../hooks/api/useDeleteBooks";
 import { useUpdateBook } from "../hooks/api/useUpdateBook";
 import { normalizeBook } from "../utils/BookUtils";
-import { LocationTypeToString } from "../../location/utils/LocationUtils";
-import { FormatTime } from "../../../shared/utils/TimeUtils";
 
 const columns = (clients: ApiClients): GridColDef<BookDTO>[] => [
   {
@@ -304,7 +308,7 @@ export const ManageBooksList = () => {
   const { mutate: updateBook } = useUpdateBook();
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Books" showRandomFacts />;
+    return <LoadingCard delayed itemName="Books" showRandomFacts />;
   }
 
   if (isError) {

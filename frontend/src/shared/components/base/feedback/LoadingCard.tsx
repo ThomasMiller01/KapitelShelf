@@ -2,13 +2,15 @@ import { Box, Typography } from "@mui/material";
 import type { ReactElement } from "react";
 import { useEffect, useState } from "react";
 
+import loadingImage from "../../../../assets/loading.png";
+
 import BookFactsCard from "../../BookFactsCard";
 import { DotsProgress } from "./DotsProgress";
 
 const DEFAULT_DELAY = 1000;
 
 interface LoadingCardProps {
-  useLogo?: boolean;
+  useImage?: boolean;
   itemName?: string;
   delayed?: boolean;
   showRandomFacts?: boolean;
@@ -17,7 +19,7 @@ interface LoadingCardProps {
 }
 
 const LoadingCard = ({
-  useLogo = false,
+  useImage = false,
   itemName,
   delayed = false,
   showRandomFacts = false,
@@ -51,7 +53,7 @@ const LoadingCard = ({
         py: small ? 0 : 10,
       }}
     >
-      {useLogo && <img src="/logo.png" alt="KapitelShelf Logo" width={120} />}
+      {useImage && <img src={loadingImage} alt="Loading" width={80} />}
       <Typography
         variant="h5"
         mt={small ? 0 : 4}

@@ -167,7 +167,7 @@ const BookReader = ({
   if (!loaded) {
     return (
       <FeedbackWrapper>
-        <LoadingCard useLogo itemName="Book" />
+        <LoadingCard useImage itemName="Book" />
       </FeedbackWrapper>
     );
   }
@@ -177,6 +177,7 @@ const BookReader = ({
       <FeedbackWrapper>
         <RequestErrorCard
           itemName="book"
+          useImage
           subtitle={loaded.error}
           onRetry={() => setAttempt((value) => value + 1)}
           secondAction={() => navigate(returnUrl)}
