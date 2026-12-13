@@ -7,6 +7,7 @@ import {
   MobileSettings,
   useSettingsListPoller,
 } from "../../features/settings";
+import { TranslationSettings } from "../../features/settings/components/TranslationSettings";
 import { IsMobileApp } from "../../shared/utils/MobileUtils";
 
 export const SettingsPage = (): ReactElement => {
@@ -17,6 +18,7 @@ export const SettingsPage = (): ReactElement => {
       <Typography variant="h5">Settings</Typography>
       {IsMobileApp() && <MobileSettings />}
       <CloudStorageSettings settings={settings ?? []} />
+      <TranslationSettings />
       <AiSettings settings={settings ?? []} />
     </Box>
   );

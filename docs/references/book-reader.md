@@ -56,6 +56,12 @@ KapitelShelf keeps these preferences on the same browser or Android installation
 
 ![Reader Settings](../.attachments/references/book-reader/Reader_Settings.png)
 
+## Translate a Word
+
+Long-press a word on a touch screen or select a word on desktop to open the translation dialog. You can also select a short phrase of up to 250 characters.
+
+Choose the target language in the dialog. KapitelShelf remembers it on this browser or Android installation. If automatic source detection picks the wrong language, choose the source under **From**. Closing the dialog returns you to the same page.
+
 ## Resume Reading
 
 KapitelShelf saves your place as you read. Open the book again under the same profile to resume at the saved passage, including on another device. The passage stays visible when the page layout changes, such as when you increase the text size or use a narrower screen.

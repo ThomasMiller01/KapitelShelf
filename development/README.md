@@ -26,6 +26,12 @@ If you want to build and run the mobile app locally, you also need:
 
 ➡️ See [SetupForMobile.md](./SetupForMobile.md) for full setup and build instructions.
 
+## Reader translation
+
+The book reader translates selected text using LibreTranslate.
+
+The development stack includes English, German, and Russian. To add languages, edit `LT_LOAD_ONLY` in [docker-compose.yaml](./docker-compose.yaml), then run `npm run dev:run:docker-compose` again.
+
 ## Swagger
 
 Generate swagger json

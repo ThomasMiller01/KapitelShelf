@@ -28,6 +28,11 @@ http://localhost:{{ .Values.api.service.port }}
 {{- end -}}
 
 
+{{/* --- LibreTranslate Helpers --- */}}
+{{- define "kapitelshelf.libretranslate.name" -}}
+{{ include "kapitelshelf.name" . | trunc 48 | trimSuffix "-" }}-libretranslate
+{{- end -}}
+
 {{/* --- Database Helpers --- */}}
 {{- define "kapitelshelf.database.host" -}}
 {{- if and .Values.global.deployDatabase .Values.global.deployPostgresql -}} {{/* [DEPRECATED, remove check when removing postgres chart] */}}

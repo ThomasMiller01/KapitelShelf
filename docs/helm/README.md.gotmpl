@@ -75,6 +75,12 @@ To use the bundled Ollama subchart:
 
 > The **Ollama Server Url** in this case would be ``.
 
+### Configure Reader Translation
+
+Set `global.deployLibreTranslate=true` to deploy LibreTranslate for the book reader. The chart connects the KapitelShelf API to the internal service automatically. LibreTranslate is disabled by default.
+
+The bundled service downloads English, German, and Russian models by default and stores them on a persistent volume. Set `libretranslate.languages` to a comma-separated list to download other languages. Models already stored on the volume can remain available. The first download can take several minutes.
+
 ## Installing the Chart
 
 To install the chart with the release name `my-release`:

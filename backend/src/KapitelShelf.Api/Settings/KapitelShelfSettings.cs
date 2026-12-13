@@ -28,5 +28,10 @@ namespace KapitelShelf.Api.Settings
         /// Gets or sets the cloud storage settings.
         /// </summary>
         public CloudStorageSettings CloudStorage { get; set; } = null!;
+
+        /// <summary>
+        /// Gets or sets the translation settings.
+        /// </summary>
+        public TranslationSettings Translation { get; set; } = new();
     }
 }

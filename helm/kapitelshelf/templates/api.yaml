@@ -33,6 +33,10 @@ spec:
               value: {{ include "kapitelshelf.database.password" . | quote }}
             - name: KapitelShelf__Domain
               value: {{ include "kapitelshelf.api.host" . | quote }}
+            {{- if .Values.global.deployLibreTranslate }}
+            - name: KapitelShelf__Translation__BaseUrl
+              value: "http://{{ include "kapitelshelf.libretranslate.name" . }}:{{ .Values.libretranslate.service.port }}"
+            {{- end }}
           volumeMounts:
             - mountPath: /var/lib/kapitelshelf/data
               name: data

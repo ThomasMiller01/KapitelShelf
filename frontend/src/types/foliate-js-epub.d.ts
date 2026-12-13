@@ -17,7 +17,7 @@ declare module "foliate-js/epub.js"
     export interface FoliateBook
     {
         sections: FoliateSection[];
-        metadata?: unknown;
+        metadata?: { language?: string[] };
         toc?: unknown[];
         pageList?: unknown[];
         landmarks?: unknown[];
