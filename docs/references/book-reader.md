@@ -37,7 +37,7 @@ The toolbar and timeline stay visible on desktop. On mobile, tap the reading pag
 
 - On desktop, use the arrows beside the page or the left and right arrow keys to slide to the adjacent page.
 - On mobile web or Android, swipe left or tap the right edge to slide forward. Swipe right or tap the left edge to slide back.
-- Drag the timeline to move through the book. Its **Saved** marker shows where you opened the book. Page counts are estimates based on the reading layout.
+- Drag the timeline to move through the book. Its **Saved** marker shows where you opened the book. The reader uses the page count set in the book details and estimates the total from the reading layout when the field is empty.
 
 ## Table of Contents
 

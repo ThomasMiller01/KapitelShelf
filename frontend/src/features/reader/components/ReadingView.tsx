@@ -98,6 +98,7 @@ interface ReadingViewProps {
   subtitle?: string;
   returnUrl: string;
   book: ReadingDocument;
+  bookPageCount?: number;
   startAt: BookLocation;
   onSave: (location: BookLocation) => void;
 }
@@ -107,6 +108,7 @@ export const ReadingView = ({
   subtitle,
   returnUrl,
   book,
+  bookPageCount,
   startAt,
   onSave,
 }: ReadingViewProps): ReactElement => {
@@ -121,6 +123,7 @@ export const ReadingView = ({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pagination = useReaderPagination({
     book,
+    bookPageCount,
     startAt,
     fontScale,
     contentFontFamily,
