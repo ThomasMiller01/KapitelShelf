@@ -81,6 +81,12 @@ Set `global.deployLibreTranslate=true` to deploy LibreTranslate for the book rea
 
 The bundled service downloads English, German, and Russian models by default and stores them on a persistent volume. Set `libretranslate.languages` to a comma-separated list to download other languages. Models already stored on the volume can remain available. The first download can take several minutes.
 
+### Configure the Reader Dictionary
+
+Set `global.deployWiktApi=true` to deploy WiktApi with the server and importer images built from the upstream [WiktApi source](https://github.com/TheAlexLichter/wiktionary-api) for each KapitelShelf release. The chart uses images tagged with its app version. To use an existing self-hosted instance, leave bundled WiktApi disabled and set `wiktapi.externalBaseUrl`.
+
+The bundled deployment imports English, German, and Russian on first startup and reuses the database on its persistent volume. Set `wiktapi.editions` before the first import to choose other editions. Allow time and disk space for the initial download and import.
+
 ## Installing the Chart
 
 To install the chart with the release name `my-release`:

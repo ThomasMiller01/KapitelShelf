@@ -1,0 +1,96 @@
+{{- if .Values.global.deployWiktApi }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "kapitelshelf.wiktapi.name" . }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "kapitelshelf.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "kapitelshelf.wiktapi.name" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      component: wiktapi
+      release: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        component: wiktapi
+        release: {{ .Release.Name }}
+    spec:
+      initContainers:
+        - name: import-dictionaries
+          image: {{ printf "%s:%s" .Values.wiktapi.initImage.repository (default .Chart.AppVersion .Values.wiktapi.initImage.tag) | quote }}
+          imagePullPolicy: {{ .Values.wiktapi.initImage.pullPolicy }}
+          env:
+            - name: WIKTAPI_EDITIONS
+              value: {{ required "wiktapi.editions must list the Wiktionary editions to import" .Values.wiktapi.editions | quote }}
+          command:
+            - sh
+            - -ec
+            - |
+              if [ ! -s data/wiktionary.db ]; then
+                node scripts/download_kaikki.ts --editions "$WIKTAPI_EDITIONS"
+                node scripts/import_data.ts --fresh --output data/wiktionary.db.new
+                mv data/wiktionary.db.new data/wiktionary.db
+              fi
+          volumeMounts:
+            - name: dictionary
+              mountPath: /app/packages/api/data
+          resources: {{ toYaml .Values.wiktapi.initResources | nindent 12 }}
+      containers:
+        - name: wiktapi
+          image: {{ printf "%s:%s" .Values.wiktapi.image.repository (default .Chart.AppVersion .Values.wiktapi.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.wiktapi.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          volumeMounts:
+            - name: dictionary
+              mountPath: /data
+          resources: {{ toYaml .Values.wiktapi.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /v1/editions
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /v1/editions
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+  volumeClaimTemplates:
+    - metadata:
+        name: dictionary
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        {{- if .Values.wiktapi.persistence.storageClass }}
+        storageClassName: {{ .Values.wiktapi.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.wiktapi.persistence.size | quote }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kapitelshelf.wiktapi.name" . }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "kapitelshelf.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.wiktapi.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    component: wiktapi
+    release: {{ .Release.Name }}
+{{- end }}

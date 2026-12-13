@@ -1,6 +1,7 @@
 global:  
   namespace: my-namespace
   deployLibreTranslate: true
+  deployWiktApi: true
 
   storage:
     size: 20Gi
@@ -93,3 +94,9 @@ libretranslate:
       memory: 512Mi
     limits:
       memory: 1Gi
+
+wiktapi:
+  # To use an existing self-hosted instance, leave deployWiktApi off and set:
+  # externalBaseUrl: "http://wiktapi.example.internal:3000"
+
+  editions: "en,de,ru"
