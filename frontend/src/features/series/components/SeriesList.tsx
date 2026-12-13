@@ -17,7 +17,7 @@ const SeriesList = (): ReactElement => {
     useSeriesList();
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Series" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Series" showRandomFacts />;
   }
 
   if (isError) {

@@ -154,7 +154,7 @@ export const ConfigureOneDrive: React.FC<ConfigureOneDriveProps> = ({
   );
 
   if (initialLoading) {
-    return <LoadingCard itemName="Cloud Directories" useLogo delayed />;
+    return <LoadingCard itemName="Cloud Directories" useImage delayed />;
   }
 
   return (

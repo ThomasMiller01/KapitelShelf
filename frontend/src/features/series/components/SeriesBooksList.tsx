@@ -21,7 +21,7 @@ const SeriesBooksList = ({ seriesId }: SeriesBooksListProps): ReactElement => {
     useSeriesBookList(seriesId);
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Books" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Books" showRandomFacts />;
   }
 
   if (isError) {

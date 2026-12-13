@@ -21,7 +21,7 @@ export const ProfileList = (): ReactElement => {
   if (isLoading) {
     return (
       <Box padding="20px">
-        <LoadingCard useLogo delayed itemName="User Profiles" showRandomFacts />
+        <LoadingCard useImage delayed itemName="User Profiles" showRandomFacts />
       </Box>
     );
   }

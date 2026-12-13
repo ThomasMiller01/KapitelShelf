@@ -21,7 +21,7 @@ const SearchResults = ({ searchterm }: SearchResultsProps): ReactElement => {
     useBookSearch(searchterm);
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Books" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Books" showRandomFacts />;
   }
 
   if (isError) {

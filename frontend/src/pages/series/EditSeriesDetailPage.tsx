@@ -33,7 +33,7 @@ const EditSeriesDetailPage = (): ReactElement => {
 
   if (isLoading) {
     return (
-      <LoadingCard useLogo delayed itemName="Series to edit" showRandomFacts />
+      <LoadingCard useImage delayed itemName="Series to edit" showRandomFacts />
     );
   }
 

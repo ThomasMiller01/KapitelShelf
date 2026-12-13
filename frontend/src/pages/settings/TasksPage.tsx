@@ -14,7 +14,7 @@ export const TasksPage = (): ReactElement => {
   const [filteredTasks, setFilteredTasks] = useState<TaskDTO[]>(tasks ?? []);
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Tasks" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Tasks" showRandomFacts />;
   }
 
   if (isError) {

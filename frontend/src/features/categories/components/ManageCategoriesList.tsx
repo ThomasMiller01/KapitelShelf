@@ -71,7 +71,7 @@ export const ManageCategoriesList = () => {
 
   if (isLoading) {
     return (
-      <LoadingCard useLogo delayed itemName="Categories" showRandomFacts />
+      <LoadingCard useImage delayed itemName="Categories" showRandomFacts />
     );
   }
 

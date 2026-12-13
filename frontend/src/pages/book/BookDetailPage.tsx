@@ -30,7 +30,7 @@ const BookDetailPage = (): ReactElement => {
   };
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Book" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Book" showRandomFacts />;
   }
 
   if (isError || book === undefined || book === null) {

@@ -167,7 +167,7 @@ const BookReader = ({
   if (!loaded) {
     return (
       <FeedbackWrapper>
-        <LoadingCard useLogo itemName="Book" />
+        <LoadingCard useImage itemName="Book" />
       </FeedbackWrapper>
     );
   }

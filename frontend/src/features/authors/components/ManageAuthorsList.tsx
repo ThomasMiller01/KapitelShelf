@@ -77,7 +77,7 @@ export const ManageAuthorsList = () => {
   };
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Authors" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Authors" showRandomFacts />;
   }
 
   if (isError) {

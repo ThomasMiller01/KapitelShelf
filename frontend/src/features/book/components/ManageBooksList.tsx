@@ -304,7 +304,7 @@ export const ManageBooksList = () => {
   const { mutate: updateBook } = useUpdateBook();
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Books" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Books" showRandomFacts />;
   }
 
   if (isError) {

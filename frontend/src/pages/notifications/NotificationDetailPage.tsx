@@ -44,7 +44,7 @@ const NotificationDetailPage = (): ReactElement => {
 
   if (isLoading) {
     return (
-      <LoadingCard useLogo delayed itemName="Notification" showRandomFacts />
+      <LoadingCard useImage delayed itemName="Notification" showRandomFacts />
     );
   }
 

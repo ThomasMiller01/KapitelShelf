@@ -37,7 +37,7 @@ const EditBookDetailPage = (): ReactElement => {
 
   if (isLoading) {
     return (
-      <LoadingCard useLogo delayed itemName="Book to edit" showRandomFacts />
+      <LoadingCard useImage delayed itemName="Book to edit" showRandomFacts />
     );
   }
 

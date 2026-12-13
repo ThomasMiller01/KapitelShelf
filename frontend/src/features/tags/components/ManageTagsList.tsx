@@ -67,7 +67,7 @@ export const ManageTagsList = () => {
   };
 
   if (isLoading) {
-    return <LoadingCard useLogo delayed itemName="Tags" showRandomFacts />;
+    return <LoadingCard useImage delayed itemName="Tags" showRandomFacts />;
   }
 
   if (isError) {
