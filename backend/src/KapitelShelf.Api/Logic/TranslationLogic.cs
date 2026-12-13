@@ -129,16 +129,51 @@ public class TranslationLogic(KapitelShelfSettings settings, IHttpClientFactory 
             return (HttpStatusCode.BadRequest, null);
         }
 
-        var edition = Uri.EscapeDataString(request.Language);
-        var language = edition == "simple" ? "en" : edition;
-        var path = $"v1/{edition}/word/{Uri.EscapeDataString(word)}/definitions?lang={language}";
-        if (GetEndpoint(settings.Translation.DictionaryBaseUrl, path) is not { } endpoint)
+        if (GetEndpoint(settings.Translation.DictionaryBaseUrl, "v1/editions") is null)
         {
             return (HttpStatusCode.ServiceUnavailable, null);
         }
 
         try
         {
+            var editionCode = request.Language;
+            if (editionCode == "auto")
+            {
+                var (status, editions) = await this.GetMeaningLanguagesAsync(cancellationToken);
+                if (editions is null)
+                {
+                    return (status, null);
+                }
+
+                if (editions.Length == 0)
+                {
+                    return (HttpStatusCode.OK, []);
+                }
+
+                if (GetEndpoint(settings.Translation.BaseUrl, "detect") is { } detectEndpoint)
+                {
+                    var detected = await this.DetectLanguageAsync(detectEndpoint, word, cancellationToken);
+                    editionCode = editions.FirstOrDefault(code => string.Equals(code, detected, StringComparison.OrdinalIgnoreCase))
+                        ?? editions.FirstOrDefault(code => string.Equals(code, detected?.Split('-')[0], StringComparison.OrdinalIgnoreCase));
+                    if (editionCode is null)
+                    {
+                        return (HttpStatusCode.OK, []);
+                    }
+                }
+                else
+                {
+                    editionCode = editions.Contains("en") ? "en" : editions[0];
+                }
+            }
+
+            var edition = Uri.EscapeDataString(editionCode);
+            var language = edition == "simple" ? "en" : edition;
+            var path = $"v1/{edition}/word/{Uri.EscapeDataString(word)}/definitions?lang={language}";
+            if (GetEndpoint(settings.Translation.DictionaryBaseUrl, path) is not { } endpoint)
+            {
+                return (HttpStatusCode.ServiceUnavailable, null);
+            }
+
             using var client = httpClientFactory.CreateClient("Dictionary");
             using var response = await client.GetAsync(endpoint, cancellationToken);
             if (!response.IsSuccessStatusCode)
@@ -182,6 +217,21 @@ public class TranslationLogic(KapitelShelfSettings settings, IHttpClientFactory 
         var url = baseUrl?.TrimEnd('/');
         return Uri.TryCreate(url + "/" + path, UriKind.Absolute, out var endpoint) &&
             endpoint.Scheme is "http" or "https" ? endpoint : null;
+    }
+
+    private async Task<string?> DetectLanguageAsync(Uri endpoint, string word, CancellationToken cancellationToken)
+    {
+        using var client = this.CreateClient();
+        var payload = new
+        {
+            q = word,
+            api_key = settings.Translation.ApiKey ?? string.Empty,
+        };
+        using var response = await client.PostAsJsonAsync(endpoint, payload, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var candidates = await response.Content.ReadFromJsonAsync<LanguageDetection[]>(cancellationToken);
+        return candidates?.Where(candidate => !string.IsNullOrWhiteSpace(candidate.Language))
+            .MaxBy(candidate => candidate.Confidence)?.Language;
     }
 
     private HttpClient CreateClient()

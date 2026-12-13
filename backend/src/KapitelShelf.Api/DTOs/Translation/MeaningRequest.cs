@@ -19,10 +19,10 @@ public sealed class MeaningRequest
     public string Word { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the dictionary edition code.
+    /// Gets or sets the dictionary edition code, or auto for language detection.
     /// </summary>
     [Required]
-    [RegularExpression("^(simple|[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*)$")]
+    [RegularExpression("^(auto|simple|[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*)$")]
     [StringLength(32)]
     public string Language { get; set; } = string.Empty;
 }

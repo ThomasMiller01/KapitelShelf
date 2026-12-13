@@ -2,13 +2,11 @@ import {
   Alert,
   Button,
   LinearProgress,
-  MenuItem,
   Paper,
   Stack,
-  TextField,
   Typography,
 } from "@mui/material";
-import { type ReactElement, useState } from "react";
+import { type ReactElement } from "react";
 
 import { useReaderMeaning } from "../../hooks/api/useReaderMeaning";
 
@@ -23,18 +21,12 @@ export const DictionarySection = ({
   languages,
   bookLanguage,
 }: DictionarySectionProps): ReactElement => {
-  const [preferredLanguage, setPreferredLanguage] = useState(() => {
-    const bookCode = bookLanguage?.trim().toLowerCase();
-    return (
-      languages.find((code) => code.toLowerCase() === bookCode) ??
-      languages.find(
-        (code) => code.toLowerCase() === bookCode?.split("-")[0],
-      ) ??
-      "en"
-    );
-  });
+  const bookCode = bookLanguage?.trim().toLowerCase();
   const language =
-    languages.find((code) => code === preferredLanguage) ?? languages[0] ?? "";
+    languages.find((code) => code.toLowerCase() === bookCode) ??
+    languages.find((code) => code.toLowerCase() === bookCode?.split("-")[0]) ??
+    "auto";
+
   const selectedWord = text.trim().replace(/^\p{P}+|\p{P}+$/gu, "");
   const word =
     selectedWord.length <= 100 &&
@@ -42,11 +34,21 @@ export const DictionarySection = ({
       ? selectedWord
       : "";
   const meaning = useReaderMeaning({ word, language });
-  const names = new Intl.DisplayNames(undefined, { type: "language" });
 
   return (
-    <Paper sx={{ bgcolor: "background.default", p: { xs: 1.5, sm: 2 } }}>
-      <Stack spacing={1.5}>
+    <Paper
+      sx={{
+        bgcolor: "background.default",
+        px: 1,
+        py: 0.5,
+      }}
+    >
+      <Stack
+        spacing={1.5}
+        sx={{
+          p: { xs: 0.5, sm: 1 },
+        }}
+      >
         <Stack
           direction="row"
           spacing={2}
@@ -56,21 +58,6 @@ export const DictionarySection = ({
           <Typography component="h2" variant="subtitle1" fontWeight="bold">
             Dictionary
           </Typography>
-          {word && (
-            <TextField
-              select
-              size="small"
-              value={language}
-              onChange={(event) => setPreferredLanguage(event.target.value)}
-              sx={{ minWidth: 140 }}
-            >
-              {languages.map((code) => (
-                <MenuItem key={code} value={code}>
-                  {code === "simple" ? "Simple English" : names.of(code)}
-                </MenuItem>
-              ))}
-            </TextField>
-          )}
         </Stack>
         {!word && (
           <Typography variant="body2" color="text.secondary">
@@ -98,7 +85,7 @@ export const DictionarySection = ({
         )}
         {meaning.data?.length === 0 && (
           <Typography variant="body2" color="text.secondary">
-            No definition found in this dictionary.
+            No definition found. Try choosing a dictionary language.
           </Typography>
         )}
         {Boolean(meaning.data?.length) && (

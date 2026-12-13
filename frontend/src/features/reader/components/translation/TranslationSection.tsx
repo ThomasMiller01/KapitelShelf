@@ -206,6 +206,10 @@ export const TranslationSection = ({
           {translation.data.translatedText}
         </Typography>
       )}
+
+      <Typography variant="caption" color="text.secondary">
+        Translation from LibreTranslate
+      </Typography>
     </TranslationSectionWrapper>
   );
 };
@@ -214,7 +218,7 @@ const TranslationSectionWrapper: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   return (
-    <Paper sx={{ bgcolor: "background.default", p: 1, pt: 0.5 }}>
+    <Paper sx={{ bgcolor: "background.default", px: 1, py: 0.5 }}>
       <Stack
         spacing={1}
         sx={{

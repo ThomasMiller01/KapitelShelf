@@ -781,7 +781,7 @@ export interface MeaningRequest {
      */
     'word': string;
     /**
-     * Gets or sets the dictionary edition code.
+     * Gets or sets the dictionary edition code, or auto for language detection.
      * @type {string}
      * @memberof MeaningRequest
      */

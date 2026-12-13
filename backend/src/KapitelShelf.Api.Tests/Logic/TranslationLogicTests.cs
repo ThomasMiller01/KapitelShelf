@@ -275,7 +275,66 @@ public class TranslationLogicTests
         factory.DidNotReceiveWithAnyArgs().CreateClient(default!);
     }
 
-    private static TranslationLogic CreateLogic(MockHttpMessageHandler provider, string? apiKey = null, string? dictionaryBaseUrl = null)
+    /// <summary>
+    /// Verifies detection selects the highest-confidence language and only queries an installed edition.
+    /// </summary>
+    /// <param name="detectedLanguage">The highest-confidence language code.</param>
+    /// <param name="expectedCount">The number of returned definitions.</param>
+    /// <returns>A task.</returns>
+    [TestCase("de-DE", 1)]
+    [TestCase("ru", 0)]
+    public async Task GetMeaningAsync_AutoDetectsOnlyInstalledEditions(string detectedLanguage, int expectedCount)
+    {
+        using var provider = new MockHttpMessageHandler();
+        provider.Expect(HttpMethod.Get, ProviderUrl + "/v1/editions")
+            .Respond("application/json", """{"editions":["en","de"]}""");
+        provider.Expect(HttpMethod.Post, ProviderUrl + "/detect")
+            .WithContent("""{"q":"ging","api_key":"test-key"}""")
+            .Respond("application/json", $$"""[{"language":"en","confidence":10},{"language":"{{detectedLanguage}}","confidence":90}]""");
+        if (expectedCount > 0)
+        {
+            provider.Expect(HttpMethod.Get, ProviderUrl + "/v1/de/word/ging/definitions")
+                .WithQueryString("lang", "de")
+                .Respond("application/json", """{"definitions":[{"pos":"verb","senses":[{"glosses":["Vergangenheitsform von gehen"]}]}]}""");
+        }
+
+        var (status, meanings) = await CreateLogic(provider, "test-key", ProviderUrl)
+            .GetMeaningAsync(new MeaningRequest { Word = "ging", Language = "auto" }, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(meanings, Has.Length.EqualTo(expectedCount));
+        });
+        provider.VerifyNoOutstandingExpectation();
+    }
+
+    /// <summary>
+    /// Verifies that auto mode can use the default dictionary without a translation provider.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task GetMeaningAsync_AutoUsesDefaultEditionWithoutLibreTranslate()
+    {
+        using var provider = new MockHttpMessageHandler();
+        provider.Expect(HttpMethod.Get, ProviderUrl + "/v1/editions")
+            .Respond("application/json", """{"editions":["de","en"]}""");
+        provider.Expect(HttpMethod.Get, ProviderUrl + "/v1/en/word/book/definitions")
+            .WithQueryString("lang", "en")
+            .Respond("application/json", """{"definitions":[{"pos":"noun","senses":[{"glosses":["A bound set of pages"]}]}]}""");
+
+        var (status, meanings) = await CreateLogic(provider, dictionaryBaseUrl: ProviderUrl, translationBaseUrl: null)
+            .GetMeaningAsync(new MeaningRequest { Word = "book", Language = "auto" }, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(status, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(meanings?.Single().Definition, Is.EqualTo("A bound set of pages"));
+        });
+        provider.VerifyNoOutstandingExpectation();
+    }
+
+    private static TranslationLogic CreateLogic(MockHttpMessageHandler provider, string? apiKey = null, string? dictionaryBaseUrl = null, string? translationBaseUrl = ProviderUrl + "/")
     {
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(provider, disposeHandler: false));
@@ -283,7 +342,7 @@ public class TranslationLogicTests
         {
             Translation = new TranslationSettings
             {
-                BaseUrl = ProviderUrl + "/",
+                BaseUrl = translationBaseUrl,
                 ApiKey = apiKey,
                 DictionaryBaseUrl = dictionaryBaseUrl,
             },

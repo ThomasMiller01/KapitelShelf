@@ -4931,9 +4931,9 @@
           "language": {
             "maxLength": 32,
             "minLength": 0,
-            "pattern": "^(simple|[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*)$",
+            "pattern": "^(auto|simple|[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*)$",
             "type": "string",
-            "description": "Gets or sets the dictionary edition code."
+            "description": "Gets or sets the dictionary edition code, or auto for language detection."
           }
         },
         "additionalProperties": false,
