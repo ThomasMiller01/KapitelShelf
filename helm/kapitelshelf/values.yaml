@@ -10,6 +10,10 @@ global:
   # @section -- Global Values
   deployOllama: false
 
+  # -- Whether to deploy bundled LibreTranslate for book reader translations
+  # @section -- Global Values
+  deployLibreTranslate: false
+
   # -- [DEPRECATED] Whether to deploy a bundled PostgreSQL instance using the Bitnami PostgreSQL subchart.<br />
   # Set to `false` if you want KapitelShelf to connect to your own external PostgreSQL database
   # @section -- Global Values
@@ -172,6 +176,47 @@ database:
     # @section -- Database Values
     limits:
       memory: 2Gi
+
+libretranslate:
+  image:
+    # -- Docker image repository
+    # @section -- LibreTranslate Values
+    repository: libretranslate/libretranslate
+    # -- Docker image tag
+    # @section -- LibreTranslate Values
+    tag: "v1.10.0"
+    # -- Docker image pull policy
+    # @section -- LibreTranslate Values
+    pullPolicy: IfNotPresent
+
+  service:
+    # -- Port of the internal LibreTranslate service
+    # @section -- LibreTranslate Values
+    port: 5000
+
+  # -- Comma-separated language codes for model downloads. An empty string loads all available models.
+  # @section -- LibreTranslate Values
+  languages: "en,de,ru"
+
+  persistence:
+    # -- Size of the LibreTranslate model storage
+    # @section -- LibreTranslate Values
+    size: 10Gi
+    # -- Storage class for LibreTranslate models. Uses the cluster default if unset.
+    # @section -- LibreTranslate Values
+    storageClass:
+
+  resources:
+    # -- LibreTranslate resource requests
+    # @section -- LibreTranslate Values
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    # -- LibreTranslate resource limits
+    # @section -- LibreTranslate Values
+    limits:
+      cpu: "1"
+      memory: 1Gi
 
 ollama:
   gpu:

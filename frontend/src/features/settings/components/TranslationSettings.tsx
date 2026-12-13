@@ -23,7 +23,7 @@ export const TranslationSettings: React.FC = () => {
       <Stack direction="row" spacing={2} alignItems="center">
         <Typography variant="h6">Translations</Typography>
         <Chip
-          label={translationConfigured ? "Configured" : "Not Configured"}
+          label={translationConfigured ? "Available" : "Not Available"}
           color={translationConfigured ? "success" : "error"}
           size="small"
         />

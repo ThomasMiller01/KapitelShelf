@@ -1,5 +1,6 @@
 global:  
   namespace: my-namespace
+  deployLibreTranslate: true
 
   storage:
     size: 20Gi
@@ -80,3 +81,15 @@ database:
   resources:
     limits:
       memory: 2Gi
+
+libretranslate:
+  languages: "en,de,ru"
+
+  persistence:
+    size: 10Gi
+
+  resources:
+    requests:
+      memory: 512Mi
+    limits:
+      memory: 1Gi

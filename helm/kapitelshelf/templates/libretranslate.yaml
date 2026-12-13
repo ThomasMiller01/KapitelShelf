@@ -1,0 +1,90 @@
+{{- if .Values.global.deployLibreTranslate }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "kapitelshelf.libretranslate.name" . }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "kapitelshelf.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "kapitelshelf.libretranslate.name" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      component: libretranslate
+      release: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        component: libretranslate
+        release: {{ .Release.Name }}
+    spec:
+      securityContext:
+        fsGroup: 1032
+      containers:
+        - name: libretranslate
+          image: {{ printf "%s:%s" .Values.libretranslate.image.repository .Values.libretranslate.image.tag | quote }}
+          imagePullPolicy: {{ .Values.libretranslate.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 5000
+          env:
+            {{- if .Values.libretranslate.languages }}
+            - name: LT_LOAD_ONLY
+              value: {{ .Values.libretranslate.languages | quote }}
+            {{- end }}
+            - name: LT_UPDATE_MODELS
+              value: "true"
+          volumeMounts:
+            - name: models
+              mountPath: /home/libretranslate/.local
+          resources: {{ toYaml .Values.libretranslate.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+  volumeClaimTemplates:
+    - metadata:
+        name: models
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        {{- if .Values.libretranslate.persistence.storageClass }}
+        storageClassName: {{ .Values.libretranslate.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.libretranslate.persistence.size | quote }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kapitelshelf.libretranslate.name" . }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "kapitelshelf.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.libretranslate.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    component: libretranslate
+    release: {{ .Release.Name }}
+{{- end }}
