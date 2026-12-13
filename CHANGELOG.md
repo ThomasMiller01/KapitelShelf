@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.2](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.5.1...v0.5.2) (2026-12-13)
+
+
+### Features
+
+* [Frontend, Backend, Helm] add dictionary lookup when selecting a word ([#425](https://github.com/ThomasMiller01/KapitelShelf/issues/425)) ([848f0f9](https://github.com/ThomasMiller01/KapitelShelf/commit/848f0f9dfbc1d61d4bad0f66bd1ea1ca3fa7f8de))
+* [Frontend, Backend, Helm] add translator to book reader ([#423](https://github.com/ThomasMiller01/KapitelShelf/issues/423)) ([e8a60a1](https://github.com/ThomasMiller01/KapitelShelf/commit/e8a60a1a0434dd29c8e503dedde7ada6c46d3ed7))
+* [Frontend] add proper images for loading, not found and error feedback ([#422](https://github.com/ThomasMiller01/KapitelShelf/issues/422)) ([11c11a4](https://github.com/ThomasMiller01/KapitelShelf/commit/11c11a4b517341aacf8b19fb33baceeb62f2fb39))
+
+
+### Bug Fixes
+
+* [Frontend] increase top margin in the "settings" view to not let the camera bumb hide content ([#421](https://github.com/ThomasMiller01/KapitelShelf/issues/421)) ([aa47f3c](https://github.com/ThomasMiller01/KapitelShelf/commit/aa47f3cd0dba38263601251c7f79c6f5cf5e5092))
+* [Frontend] use the book's page count as the reader maximum when it is set ([#420](https://github.com/ThomasMiller01/KapitelShelf/issues/420)) ([a443d27](https://github.com/ThomasMiller01/KapitelShelf/commit/a443d27ba833087eb26896631fddd74c09717ac5))
+
 ## [0.5.1](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.5.0...v0.5.1) (2026-12-12)
 
 
