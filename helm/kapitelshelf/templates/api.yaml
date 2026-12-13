@@ -37,6 +37,13 @@ spec:
             - name: KapitelShelf__Translation__BaseUrl
               value: "http://{{ include "kapitelshelf.libretranslate.name" . }}:{{ .Values.libretranslate.service.port }}"
             {{- end }}
+            {{- if .Values.global.deployWiktApi }}
+            - name: KapitelShelf__Translation__DictionaryBaseUrl
+              value: "http://{{ include "kapitelshelf.wiktapi.name" . }}:{{ .Values.wiktapi.service.port }}"
+            {{- else if .Values.wiktapi.externalBaseUrl }}
+            - name: KapitelShelf__Translation__DictionaryBaseUrl
+              value: {{ .Values.wiktapi.externalBaseUrl | quote }}
+            {{- end }}
           volumeMounts:
             - mountPath: /var/lib/kapitelshelf/data
               name: data

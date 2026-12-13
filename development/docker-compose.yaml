@@ -47,7 +47,36 @@ services:
     ports:
       - "127.0.0.1:5000:5000"
 
+  wiktapi-init:
+    build:
+      context: &wiktapi-source https://github.com/TheAlexLichter/wiktionary-api.git#886100d7fbddb1af4e50f5df414ed04f6522c7e7
+      target: worker
+    volumes:
+      - wiktapi_data:/app/packages/api/data
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -s data/wiktionary.db ]; then
+          node scripts/download_kaikki.ts --editions en,de,ru
+          node scripts/import_data.ts --fresh --output data/wiktionary.db.new
+          mv data/wiktionary.db.new data/wiktionary.db
+        fi
+
+  wiktapi:
+    build:
+      context: *wiktapi-source
+    restart: unless-stopped
+    depends_on:
+      wiktapi-init:
+        condition: service_completed_successfully
+    volumes:
+      - wiktapi_data:/data
+    ports:
+      - "127.0.0.1:3000:3000"
+
 volumes:
   postgres_data:
   ollama_data:
   libretranslate_data:
+  wiktapi_data:

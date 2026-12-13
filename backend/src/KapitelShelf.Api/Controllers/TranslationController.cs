@@ -41,4 +41,29 @@ public class TranslationController(TranslationLogic logic) : ControllerBase
         var (status, translation) = await logic.TranslateAsync(request, cancellationToken);
         return translation is null ? StatusCode((int)status) : Ok(translation);
     }
+
+    /// <summary>
+    /// Gets the dictionary editions available for word lookup.
+    /// </summary>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The installed dictionary edition codes.</returns>
+    [HttpGet("/translate/meaning/languages")]
+    public async Task<ActionResult<string[]>> GetMeaningLanguages(CancellationToken cancellationToken)
+    {
+        var (status, languages) = await logic.GetMeaningLanguagesAsync(cancellationToken);
+        return languages is null ? StatusCode((int)status) : Ok(languages);
+    }
+
+    /// <summary>
+    /// Looks up definitions for a selected word.
+    /// </summary>
+    /// <param name="request">The selected word and dictionary edition.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The definitions for the selected word.</returns>
+    [HttpPost("/translate/meaning")]
+    public async Task<ActionResult<WordMeaning[]>> GetMeaning(MeaningRequest request, CancellationToken cancellationToken)
+    {
+        var (status, meanings) = await logic.GetMeaningAsync(request, cancellationToken);
+        return meanings is null ? StatusCode((int)status) : Ok(meanings);
+    }
 }

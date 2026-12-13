@@ -26,11 +26,13 @@ If you want to build and run the mobile app locally, you also need:
 
 ➡️ See [SetupForMobile.md](./SetupForMobile.md) for full setup and build instructions.
 
-## Reader translation
+## Reader translation and dictionary
 
 The book reader translates selected text using LibreTranslate.
 
 The development stack includes English, German, and Russian. To add languages, edit `LT_LOAD_ONLY` in [docker-compose.yaml](./docker-compose.yaml), then run `npm run dev:run:docker-compose` again.
+
+The reader uses local WiktApi for word definitions. On first startup, `wiktapi-init` downloads and imports the English, German, and Russian Wiktionary editions before WiktApi starts. This takes time and several gigabytes of disk space. The database is kept in the `wiktapi_data` volume for subsequent starts.
 
 ## Swagger
 

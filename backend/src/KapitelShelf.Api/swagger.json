@@ -3481,6 +3481,104 @@
         }
       }
     },
+    "/translate/meaning/languages": {
+      "get": {
+        "tags": [
+          "Translation"
+        ],
+        "summary": "Gets the dictionary editions available for word lookup.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/translate/meaning": {
+      "post": {
+        "tags": [
+          "Translation"
+        ],
+        "summary": "Looks up definitions for a selected word.",
+        "requestBody": {
+          "description": "The selected word and dictionary edition.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeaningRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeaningRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeaningRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WordMeaning"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WordMeaning"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WordMeaning"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/users": {
       "get": {
         "tags": [
@@ -4817,6 +4915,30 @@
         "description": "The location type enum.",
         "format": "int32"
       },
+      "MeaningRequest": {
+        "required": [
+          "language",
+          "word"
+        ],
+        "type": "object",
+        "properties": {
+          "word": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "Gets or sets the selected word."
+          },
+          "language": {
+            "maxLength": 32,
+            "minLength": 0,
+            "pattern": "^(auto|simple|[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*)$",
+            "type": "string",
+            "description": "Gets or sets the dictionary edition code, or auto for language detection."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A dictionary lookup request."
+      },
       "MetadataDTO": {
         "type": "object",
         "properties": {
@@ -5521,6 +5643,23 @@
         },
         "additionalProperties": false,
         "description": "The watchlist dto."
+      },
+      "WordMeaning": {
+        "type": "object",
+        "properties": {
+          "partOfSpeech": {
+            "type": "string",
+            "description": "Gets the part of speech, if supplied.",
+            "nullable": true
+          },
+          "definition": {
+            "type": "string",
+            "description": "Gets the definition text.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A dictionary definition."
       }
     }
   }

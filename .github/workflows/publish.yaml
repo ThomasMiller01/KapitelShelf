@@ -89,6 +89,11 @@ jobs:
           - image: kapitelshelf-api
             context: backend/src
             dockerfile: backend/src/KapitelShelf.Api/Dockerfile
+          - image: kapitelshelf-wiktapi
+            context: https://github.com/TheAlexLichter/wiktionary-api.git#886100d7fbddb1af4e50f5df414ed04f6522c7e7
+          - image: kapitelshelf-wiktapi-init
+            context: https://github.com/TheAlexLichter/wiktionary-api.git#886100d7fbddb1af4e50f5df414ed04f6522c7e7
+            target: worker
     steps:
       - uses: actions/checkout@v4
         with:
@@ -99,6 +104,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
           platforms: linux/amd64
           tags: ${{ matrix.image }}:${{ needs.prepare.outputs.version }}
           labels: |
@@ -190,6 +196,8 @@ jobs:
           npm run build:helm
           helm lint helm/kapitelshelf
           helm template kapitelshelf helm/kapitelshelf > "$RUNNER_TEMP/chart.yaml"
+          helm lint helm/kapitelshelf --set global.deployWiktApi=true
+          helm template kapitelshelf helm/kapitelshelf --set global.deployWiktApi=true > "$RUNNER_TEMP/chart-wiktapi.yaml"
       - uses: actions/upload-artifact@v4
         with:
           name: release-helm
@@ -261,7 +269,7 @@ jobs:
           gh release upload "v$VERSION" "artifacts/KapitelShelf-$VERSION.apk" "artifacts/KapitelShelf-$VERSION.tgz" artifacts/SHA256SUMS --clobber
       - name: Publish exact image versions to both registries
         run: |
-          for COMPONENT in frontend api; do
+          for COMPONENT in frontend api wiktapi wiktapi-init; do
             IMAGE="kapitelshelf-$COMPONENT"
             docker load --input "artifacts/$IMAGE.tar"
             for REGISTRY in docker.io ghcr.io; do
@@ -291,7 +299,7 @@ jobs:
           MAJOR_MINOR=${VERSION%.*}
           ALIASES="latest $MAJOR_MINOR"
           if [[ "$MAJOR" != "0" ]]; then ALIASES="$ALIASES $MAJOR"; fi
-          for COMPONENT in frontend api; do
+          for COMPONENT in frontend api wiktapi wiktapi-init; do
             IMAGE="kapitelshelf-$COMPONENT"
             for REGISTRY in docker.io ghcr.io; do
               for TAG in $ALIASES; do

@@ -42,11 +42,17 @@ function extractNotes(changelog, version) {
 function helmImageTagNodes(contents) {
   const document = YAML.parseDocument(contents);
   if (document.errors.length) throw new Error(`Invalid Helm values: ${document.errors[0].message}`);
-  return ["frontend", "api"].map((component) => {
-    const node = document.getIn([component, "image", "tag"], true);
+  const paths = [
+    ["frontend", "image", "tag"],
+    ["api", "image", "tag"],
+    ["wiktapi", "image", "tag"],
+    ["wiktapi", "initImage", "tag"],
+  ];
+  return paths.map((path) => {
+    const node = document.getIn(path, true);
     if (!YAML.isScalar(node) || !node.range || node.anchor ||
         [YAML.Scalar.BLOCK_FOLDED, YAML.Scalar.BLOCK_LITERAL].includes(node.type)) {
-      throw new Error(`Helm ${component}.image.tag must be a plain or quoted, unanchored scalar`);
+      throw new Error(`Helm ${path.join(".")} must be a plain or quoted, unanchored scalar`);
     }
     return node;
   });
@@ -57,7 +63,7 @@ function readHelmImageTags(contents) {
 }
 
 function updateHelmImageTags(contents, version) {
-  // Replace only the two scalar values, retaining comments, formatting, and unrelated settings.
+  // Replace only the versioned image tags, retaining comments and formatting.
   const nodes = helmImageTagNodes(contents).sort((a, b) => b.range[0] - a.range[0]);
   for (const node of nodes) {
     const value = node.type === YAML.Scalar.QUOTE_SINGLE ? `'${version}'`

@@ -33,6 +33,11 @@ http://localhost:{{ .Values.api.service.port }}
 {{ include "kapitelshelf.name" . | trunc 48 | trimSuffix "-" }}-libretranslate
 {{- end -}}
 
+{{/* --- WiktApi Helpers --- */}}
+{{- define "kapitelshelf.wiktapi.name" -}}
+{{ include "kapitelshelf.name" . | trunc 55 | trimSuffix "-" }}-wiktapi
+{{- end -}}
+
 {{/* --- Database Helpers --- */}}
 {{- define "kapitelshelf.database.host" -}}
 {{- if and .Values.global.deployDatabase .Values.global.deployPostgresql -}} {{/* [DEPRECATED, remove check when removing postgres chart] */}}

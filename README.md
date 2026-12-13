@@ -41,6 +41,7 @@ See the [Quickstart Guide](docs/quickstart.md) for an introduction to using Kapi
 - [Helm Chart](helm/kapitelshelf/README.md)
 - [Examples](examples/README.md)
 - [References](docs/references.md)
+- [Third-party services and software](docs/third-party.md)
 - [FAQ](docs/faq.md)
 
 ## Development
@@ -71,6 +72,9 @@ See [LICENSE](./LICENSE) for more information.
 ## Credits
 
 ❤️ Special thanks to [Leonie Tröster](https://leonie-troester.de/) for drawing the wonderful images featured in KapitelShelf.
+
+Thanks to the teams behind rclone, LibreTranslate, WiktApi, and Ollama.
+See [Third-party services and software](./docs/third-party.md) for details on what features they made possible.
 
 ## Fun Fact
 

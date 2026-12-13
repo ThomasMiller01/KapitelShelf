@@ -46,6 +46,9 @@ Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 builder.Services.AddControllers();
 
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("Dictionary", client => client.Timeout = TimeSpan.FromSeconds(15))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+    .RemoveAllLoggers();
 
 // swagger
 builder.Services.AddOpenApi();
