@@ -19,44 +19,43 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   sidebarOpen,
   openSidebar,
 }) => (
-    <ResponsiveDrawerAppBar
-      open={sidebarOpen}
-      toggle={openSidebar}
-      disableMobileTopInset
-      mobileOverride={isCompactLayout}
-    >
-      <Stack direction="row" alignItems="center" flex={1} minWidth={0}>
-        <Stack
-          direction={isCompactLayout ? "row" : { sm: "column", md: "row" }}
-          spacing={1}
-          alignItems={
-            isCompactLayout ? "center" : { sm: "stretch", md: "baseline" }
-          }
-          flex={1}
+  <ResponsiveDrawerAppBar
+    open={sidebarOpen}
+    toggle={openSidebar}
+    mobileOverride={isCompactLayout}
+  >
+    <Stack direction="row" alignItems="center" flex={1} minWidth={0}>
+      <Stack
+        direction={isCompactLayout ? "row" : { sm: "column", md: "row" }}
+        spacing={1}
+        alignItems={
+          isCompactLayout ? "center" : { sm: "stretch", md: "baseline" }
+        }
+        flex={1}
+        minWidth={0}
+        overflow="hidden"
+      >
+        <Typography
+          variant="h6"
+          noWrap
+          component="div"
+          pr={isCompactLayout ? 0 : 1}
           minWidth={0}
-          overflow="hidden"
+          color="textPrimary"
+          textAlign="left"
         >
-          <Typography
-            variant="h6"
-            noWrap
-            component="div"
-            pr={isCompactLayout ? 0 : 1}
-            minWidth={0}
-            color="textPrimary"
-            textAlign="left"
-          >
-            {title}
-          </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            noWrap
-            component="div"
-          >
-            {subtitle}
-          </Typography>
-        </Stack>
-        <Settings />
+          {title}
+        </Typography>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          noWrap
+          component="div"
+        >
+          {subtitle}
+        </Typography>
       </Stack>
-    </ResponsiveDrawerAppBar>
-  );
+      <Settings />
+    </Stack>
+  </ResponsiveDrawerAppBar>
+);
