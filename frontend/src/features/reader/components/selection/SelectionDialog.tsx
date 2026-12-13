@@ -19,7 +19,7 @@ const Puller = styled("div")(({ theme }) => ({
   left: "calc(50% - 15px)",
 }));
 
-interface TranslationDialogProps {
+interface SelectionDialogProps {
   text: string;
   languages: ReaderTranslationLanguage[];
   dictionaryLanguages: string[];
@@ -27,13 +27,13 @@ interface TranslationDialogProps {
   onClose: () => void;
 }
 
-export const TranslationDialog = ({
+export const SelectionDialog = ({
   text,
   languages,
   dictionaryLanguages,
   bookLanguage,
   onClose,
-}: TranslationDialogProps): ReactElement => (
+}: SelectionDialogProps): ReactElement => (
   <SwipeableDrawer
     open
     onOpen={() => {}}

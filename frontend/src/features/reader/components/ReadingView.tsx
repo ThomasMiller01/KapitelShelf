@@ -22,10 +22,10 @@ import { READING_COLUMN_GAP } from "../utils/SectionPagination";
 import { BatteryStatus } from "./BatteryStatus";
 import { BottomControls } from "./BottomControls";
 import { PaginationButton } from "./PaginationButton";
+import { SelectionDialog } from "./selection/SelectionDialog";
 import { Sidebar } from "./Sidebar";
 import { useReaderTheme } from "./ThemeProvider";
 import { Toolbar } from "./Toolbar";
-import { TranslationDialog } from "./translation/TranslationDialog";
 
 const ContentWrapper = styled("div", {
   shouldForwardProp: (prop) => prop !== "open" && prop !== "compact",
@@ -326,7 +326,7 @@ export const ReadingView = ({
       </ContentWrapper>
 
       {lookupEnabled && selection.translationText && (
-        <TranslationDialog
+        <SelectionDialog
           text={selection.translationText}
           languages={languages ?? []}
           dictionaryLanguages={dictionaryLanguages ?? []}
