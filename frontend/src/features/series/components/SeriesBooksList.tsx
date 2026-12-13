@@ -32,7 +32,7 @@ const SeriesBooksList = ({ seriesId }: SeriesBooksListProps): ReactElement => {
     return (
       <NoItemsFoundCard
         itemName="Books"
-        useLogo
+        useImage
         onCreate={() => navigate("/library/books/create")}
       />
     );

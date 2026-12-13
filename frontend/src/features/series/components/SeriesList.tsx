@@ -28,7 +28,7 @@ const SeriesList = (): ReactElement => {
     return (
       <NoItemsFoundCard
         itemName="Series"
-        useLogo
+        useImage
         onCreate={() => navigate("/library/books/create")}
       />
     );

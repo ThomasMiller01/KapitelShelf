@@ -35,7 +35,7 @@ const SearchResults = ({ searchterm }: SearchResultsProps): ReactElement => {
     return (
       <NoItemsFoundCard
         itemName="Books"
-        useLogo
+        useImage
         onCreate={() => navigate("/library/books/create")}
       />
     );

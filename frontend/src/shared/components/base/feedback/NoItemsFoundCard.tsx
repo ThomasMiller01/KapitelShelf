@@ -1,10 +1,11 @@
 import { Box, Button, Typography } from "@mui/material";
 import type { ReactElement } from "react";
+import notfoundImage from "../../../../assets/notfound.png";
 
 type WORDING_TYPES = "creatable" | "normal";
 interface NoItemsFoundCardProps {
   itemName: string;
-  useLogo?: boolean;
+  useImage?: boolean;
   onCreate?: () => void;
   small?: boolean;
   extraSmall?: boolean;
@@ -13,7 +14,7 @@ interface NoItemsFoundCardProps {
 
 export const NoItemsFoundCard = ({
   itemName,
-  useLogo = false,
+  useImage = false,
   onCreate,
   small = false,
   extraSmall = false,
@@ -29,7 +30,9 @@ export const NoItemsFoundCard = ({
       py: extraSmall ? 2 : 10,
     }}
   >
-    {useLogo && <img src="/logo.png" alt="KapitelShelf Logo" width={120} />}
+    {useImage && (
+      <img src={notfoundImage} alt="KapitelShelf Logo" width={150} />
+    )}
     <Typography
       variant={extraSmall ? "body1" : small ? "h6" : "h5"}
       my={small || extraSmall ? 0 : 4}

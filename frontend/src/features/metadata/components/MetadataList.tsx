@@ -149,7 +149,7 @@ const MetadataList = ({
     !amazonLoading &&
     !googleLoading
   ) {
-    return <NoItemsFoundCard itemName="Metadata" useLogo />;
+    return <NoItemsFoundCard itemName="Metadata" useImage />;
   }
 
   return (
