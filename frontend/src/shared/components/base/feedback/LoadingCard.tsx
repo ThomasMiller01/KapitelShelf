@@ -53,7 +53,7 @@ const LoadingCard = ({
         py: small ? 0 : 10,
       }}
     >
-      {useImage && <img src={loadingImage} alt="KapitelShelf Logo" width={80} />}
+      {useImage && <img src={loadingImage} alt="Loading" width={80} />}
       <Typography
         variant="h5"
         mt={small ? 0 : 4}

@@ -30,9 +30,7 @@ export const NoItemsFoundCard = ({
       py: extraSmall ? 2 : 10,
     }}
   >
-    {useImage && (
-      <img src={notfoundImage} alt="KapitelShelf Logo" width={150} />
-    )}
+    {useImage && <img src={notfoundImage} alt="Not Found" width={150} />}
     <Typography
       variant={extraSmall ? "body1" : small ? "h6" : "h5"}
       my={small || extraSmall ? 0 : 4}

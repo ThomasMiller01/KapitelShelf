@@ -19,7 +19,7 @@ const ReadBookPage = (): ReactElement => {
   }
 
   if (isError || !book?.id) {
-    return <RequestErrorCard itemName="book" onRetry={refetch} />;
+    return <RequestErrorCard useImage itemName="book" onRetry={refetch} />;
   }
 
   return <BookReader book={{ ...book, id: book.id }} />;

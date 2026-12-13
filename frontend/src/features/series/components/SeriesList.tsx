@@ -3,12 +3,12 @@ import type { ReactElement } from "react";
 import InfiniteScroll from "react-infinite-scroll-component";
 import { useNavigate } from "react-router-dom";
 
+import type { SeriesDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { NoItemsFoundCard } from "../../../shared/components/base/feedback/NoItemsFoundCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
-import SeriesCard from "./SeriesCard";
-import type { SeriesDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { useSeriesList } from "../hooks/api/useSeriesList";
+import SeriesCard from "./SeriesCard";
 
 const SeriesList = (): ReactElement => {
   const navigate = useNavigate();
@@ -21,7 +21,7 @@ const SeriesList = (): ReactElement => {
   }
 
   if (isError) {
-    return <RequestErrorCard itemName="series" onRetry={refetch} />;
+    return <RequestErrorCard useImage itemName="series" onRetry={refetch} />;
   }
 
   if (data?.pages[0].totalCount === 0) {

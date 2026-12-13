@@ -11,11 +11,11 @@ import {
   useUploadCover,
   useUploadFile,
 } from "../../features/book";
+import type { BookDTO } from "../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
 import ItemAppBar from "../../shared/components/base/ItemAppBar";
 import { useMobile } from "../../shared/hooks/useMobile";
-import type { BookDTO } from "../../lib/api/KapitelShelf.Api/api";
 
 const EditingBadge = styled(Chip, {
   shouldForwardProp: (prop) => prop !== "isMobile",
@@ -42,7 +42,9 @@ const EditBookDetailPage = (): ReactElement => {
   }
 
   if (isError || book === undefined || book === null) {
-    return <RequestErrorCard itemName="book to edit" onRetry={refetch} />;
+    return (
+      <RequestErrorCard useImage itemName="book to edit" onRetry={refetch} />
+    );
   }
 
   const onUpdate = async (

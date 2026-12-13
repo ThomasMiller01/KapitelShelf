@@ -34,7 +34,7 @@ const BookDetailPage = (): ReactElement => {
   }
 
   if (isError || book === undefined || book === null) {
-    return <RequestErrorCard itemName="book" onRetry={refetch} />;
+    return <RequestErrorCard useImage itemName="book" onRetry={refetch} />;
   }
 
   return (

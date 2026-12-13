@@ -7,10 +7,13 @@ import { useNavigate } from "react-router-dom";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
-import UserProfileCard from "./UserProfileCard";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
+import {
+  ClearMobileApiBaseUrl,
+  IsMobileApp,
+} from "../../../shared/utils/MobileUtils";
 import { useUsersList } from "../hooks/api/useUsersList";
-import { ClearMobileApiBaseUrl, IsMobileApp } from "../../../shared/utils/MobileUtils";
+import UserProfileCard from "./UserProfileCard";
 
 export const ProfileList = (): ReactElement => {
   const { setProfile } = useUserProfile();
@@ -21,7 +24,12 @@ export const ProfileList = (): ReactElement => {
   if (isLoading) {
     return (
       <Box padding="20px">
-        <LoadingCard useImage delayed itemName="User Profiles" showRandomFacts />
+        <LoadingCard
+          useImage
+          delayed
+          itemName="User Profiles"
+          showRandomFacts
+        />
       </Box>
     );
   }
@@ -36,6 +44,7 @@ export const ProfileList = (): ReactElement => {
       <Box padding="20px">
         <RequestErrorCard
           itemName="User Profiles"
+          useImage
           onRetry={refetch}
           secondAction={IsMobileApp() ? changeMobileApiUrl : null}
           secondActionText={IsMobileApp() ? "Change API URL" : null}

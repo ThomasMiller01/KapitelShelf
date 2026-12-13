@@ -49,7 +49,9 @@ const NotificationDetailPage = (): ReactElement => {
   }
 
   if (isError || notification === undefined || notification === null) {
-    return <RequestErrorCard itemName="notification" onRetry={refetch} />;
+    return (
+      <RequestErrorCard useImage itemName="notification" onRetry={refetch} />
+    );
   }
 
   return (

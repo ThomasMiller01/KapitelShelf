@@ -1,12 +1,12 @@
 import AddLinkIcon from "@mui/icons-material/AddLink";
 import { GridColDef } from "@mui/x-data-grid";
 import { useState } from "react";
+import { AuthorDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { ManageItemsTable } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
-import { AuthorDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import { useAuthorsListQuery } from "../hooks/api/useAuthorsListQuery";
 import { useDeleteAuthorsBulk } from "../hooks/api/useDeleteAuthorsBulk";
 import { useMergeAuthorsBulk } from "../hooks/api/useMergeAuthorsBulk";
@@ -77,7 +77,7 @@ export const ManageAuthorsList = () => {
   };
 
   if (isLoading) {
-    return <LoadingCard useImage delayed itemName="Authors" showRandomFacts />;
+    return <LoadingCard delayed itemName="Authors" showRandomFacts />;
   }
 
   if (isError) {
