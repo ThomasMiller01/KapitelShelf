@@ -31,6 +31,9 @@ services:
       KapitelShelf__Database__Username: kapitelshelf
       KapitelShelf__Database__Password: kapitelshelf
       KapitelShelf__Domain: http://localhost:5261
+      # Uncomment the URL for each reader service you enable below.
+      # KapitelShelf__Translation__BaseUrl: http://libretranslate:5000
+      # KapitelShelf__Translation__DictionaryBaseUrl: http://wiktapi:3000
     ports:
       - "5261:5261"
     volumes:
@@ -67,6 +70,44 @@ services:
   #   ports:
   #     - "11434:11434"
 
+  # ----- Translations & Dictionary -----
+  # libretranslate:
+  #   image: libretranslate/libretranslate:v1.10.0
+  #   restart: unless-stopped
+  #   environment:
+  #     LT_LOAD_ONLY: "en,de,ru"
+  #     LT_UPDATE_MODELS: "true"
+  #   volumes:
+  #     - libretranslate_data:/home/libretranslate/.local
+  #
+  # wiktapi-init:
+  #   image: thomasmiller01/kapitelshelf-wiktapi-init:latest
+  #   environment:
+  #     WIKTAPI_EDITIONS: "en,de,ru"
+  #   volumes:
+  #     - wiktapi_data:/app/packages/api/data
+  #   command:
+  #     - sh
+  #     - -ec
+  #     - |
+  #       if [ ! -s data/wiktionary.db ]; then
+  #         node scripts/download_kaikki.ts --editions "$${WIKTAPI_EDITIONS}"
+  #         node scripts/import_data.ts --fresh --output data/wiktionary.db.new
+  #         mv data/wiktionary.db.new data/wiktionary.db
+  #       fi
+  #
+  # wiktapi:
+  #   image: thomasmiller01/kapitelshelf-wiktapi:latest
+  #   restart: unless-stopped
+  #   depends_on:
+  #     wiktapi-init:
+  #       condition: service_completed_successfully
+  #   volumes:
+  #     - wiktapi_data:/data
+
 volumes:
   kapitelshelf_data:
   postgres_data:
+  # ollama_data:
+  # libretranslate_data:
+  # wiktapi_data:

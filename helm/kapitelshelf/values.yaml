@@ -252,12 +252,12 @@ libretranslate:
     # @section -- LibreTranslate Values
     requests:
       cpu: 100m
-      memory: 256Mi
+      memory: 1Gi
     # -- LibreTranslate resource limits
     # @section -- LibreTranslate Values
     limits:
       cpu: "1"
-      memory: 512Mi
+      memory: 2Gi
 
 wiktapi:
   # -- (string) Base URL of an existing self-hosted WiktApi instance. Used when bundled WiktApi is disabled.
@@ -308,24 +308,24 @@ wiktapi:
     # @section -- WiktApi Values
     requests:
       cpu: 100m
-      memory: 256Mi
+      memory: 1Gi
     # -- WiktApi server resource limits
     # @section -- WiktApi Values
     limits:
       cpu: "500m"
-      memory: 512Mi
+      memory: 2Gi
 
   initResources:
     # -- Dictionary importer resource requests
     # @section -- WiktApi Values
     requests:
       cpu: 500m
-      memory: 512Mi
+      memory: 1Gi
     # -- Dictionary importer resource limits
     # @section -- WiktApi Values
     limits:
       cpu: "1"
-      memory: 1Gi
+      memory: 2Gi
 
 # [DEPRECATED] The bitnami postgresql chart is deprecated and will be removed in a future release.
 postgresql:  
