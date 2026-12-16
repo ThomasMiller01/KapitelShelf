@@ -31,6 +31,8 @@ spec:
             - -ec
             - |
               if [ ! -s data/wiktionary.db ]; then
+                # This init container is the only importer on this volume.
+                rm -f data/database-maintenance.lock
                 node scripts/download_kaikki.ts --editions "$WIKTAPI_EDITIONS"
                 node scripts/import_data.ts --fresh --output data/wiktionary.db.new
                 mv data/wiktionary.db.new data/wiktionary.db
