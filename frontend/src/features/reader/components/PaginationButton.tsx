@@ -21,6 +21,7 @@ export const PaginationButton: React.FC<PaginationButtonProps> = ({
   return (
     <IconButton
       aria-label={direction === "prev" ? "Previous page" : "Next page"}
+      data-reader-edge={isCompactLayout ? direction : undefined}
       onClick={onClick}
       disabled={disabled}
       size="large"
@@ -42,7 +43,7 @@ export const PaginationButton: React.FC<PaginationButtonProps> = ({
           left: direction === "prev" ? 5 : "auto",
           right: direction === "next" ? 5 : "auto",
           zIndex: 1,
-          touchAction: "pan-y",
+          pointerEvents: "none",
         }),
       }}
     >

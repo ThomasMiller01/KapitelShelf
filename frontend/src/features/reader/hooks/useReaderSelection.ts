@@ -1,22 +1,23 @@
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 const SELECTION_SETTLE_MS = 180;
 
 interface ReaderSelection {
   translationText: string;
   closeTranslation: () => void;
+  restoreSelection: () => void;
 }
 
-const readReaderSelection = (content: HTMLElement | null): string => {
+const readReaderSelection = (content: HTMLElement | null): Range | null => {
   const selection = content?.ownerDocument.getSelection();
   if (!content || !selection?.rangeCount || selection.isCollapsed) {
-    return "";
+    return null;
   }
 
   const range = selection.getRangeAt(0);
   return content.contains(range.startContainer) && content.contains(range.endContainer)
-    ? selection.toString().trim()
-    : "";
+    ? range
+    : null;
 };
 
 export const useReaderSelection = (
@@ -24,6 +25,7 @@ export const useReaderSelection = (
   enabled: boolean,
 ): ReaderSelection => {
   const [translationText, setTranslationText] = useState("");
+  const openedRange = useRef<Range | null>(null);
 
   useEffect(() => {
     const content = columns.current;
@@ -41,8 +43,20 @@ export const useReaderSelection = (
         return;
       }
       timer = window.setTimeout(() => {
-        const text = readReaderSelection(content);
+        const range = readReaderSelection(content);
+        const previous = openedRange.current;
+        if (
+          !range ||
+          (previous &&
+            content.contains(previous.commonAncestorContainer) &&
+            range.compareBoundaryPoints(Range.START_TO_START, previous) === 0 &&
+            range.compareBoundaryPoints(Range.END_TO_END, previous) === 0)
+        ) {
+          return;
+        }
+        const text = range.toString().trim();
         if (text) {
+          openedRange.current = range.cloneRange();
           setTranslationText(text);
         }
       }, SELECTION_SETTLE_MS);
@@ -50,6 +64,9 @@ export const useReaderSelection = (
 
     const startSelection = (event: PointerEvent): void => {
       if (event.isPrimary && event.button === 0) {
+        if (!readReaderSelection(content)) {
+          openedRange.current = null;
+        }
         activePointer = event.pointerId;
         window.clearTimeout(timer);
       }
@@ -78,12 +95,19 @@ export const useReaderSelection = (
 
   return {
     translationText,
-    closeTranslation: (): void => {
-      const selection = columns.current?.ownerDocument.getSelection();
-      if (readReaderSelection(columns.current)) {
-        selection?.removeAllRanges();
+    closeTranslation: (): void => setTranslationText(""),
+    restoreSelection: (): void => {
+      const content = columns.current;
+      const range = openedRange.current;
+      const selection = content?.ownerDocument.getSelection();
+      if (
+        selection?.isCollapsed &&
+        range &&
+        !range.collapsed &&
+        content?.contains(range.commonAncestorContainer)
+      ) {
+        selection.addRange(range.cloneRange());
       }
-      setTranslationText("");
     },
   };
 };

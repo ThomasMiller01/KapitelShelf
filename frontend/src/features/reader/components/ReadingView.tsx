@@ -140,7 +140,7 @@ export const ReadingView = ({
   );
   const selection = useReaderSelection(pagination.columns, lookupEnabled);
 
-  const { swipe, onClick, onKeyDown } = useReaderPageControls(
+  const { swipe, onPointerDownCapture, onClick, onKeyDown } = useReaderPageControls(
     pagination,
     compact
       ? (): void => setCompactControlsVisible((visible) => !visible)
@@ -243,6 +243,7 @@ export const ReadingView = ({
                   : "Reading page"
               }
               tabIndex={0}
+              onPointerDownCapture={onPointerDownCapture}
               onClick={onClick}
               onKeyDown={onKeyDown}
             >
@@ -337,6 +338,7 @@ export const ReadingView = ({
               pagination.viewport.current
                 ?.closest<HTMLElement>('[role="region"]')
                 ?.focus({ preventScroll: true });
+              selection.restoreSelection();
             });
           }}
         />
