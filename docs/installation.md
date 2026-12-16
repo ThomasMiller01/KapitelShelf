@@ -7,6 +7,10 @@ Installation methods:
 - [Docker (Standalone)](#docker-standalone)
 - [Mobile (Android)](#mobile-android)
 
+Features disabled by default:
+
+- [Enable Translations and Dictionary Lookup](#enable-translations-and-dictionary-lookup)
+
 > ⚠️ KapitelShelf relies on a PostgreSQL database, but the docker images **do not** include a database server - you must configure your own PostgreSQL connection via environment variables.
 
 > ℹ️ If you'd prefer not to install and manage PostgreSQL yourself, either the below helm chart or the docker-compose file will automatically set up and configure a PostgreSQL instance for you.
@@ -78,6 +82,44 @@ docker run -d \
 | `KapitelShelf__Database__Username` | `kapitelshelf`               | `KapitelShelf.Database.Username` |
 | `KapitelShelf__Database__Password` | `kapitelshelf`               | `KapitelShelf.Database.Password` |
 | `KapitelShelf__Domain`             | `https://localhost:5261`     | `KapitelShelf.Domain`            |
+
+## Enable Translations and Dictionary Lookup
+
+Translations use LibreTranslate. Word definitions use a self-hosted WiktApi service with Wiktionary data. The person managing your KapitelShelf server can enable either feature independently.
+
+> [!IMPORTANT]
+> Self-hosting these services can use substantial CPU, RAM, and disk space, especially while LibreTranslate downloads models and WiktApi downloads and imports dictionary editions. By default, Helm allocates 10 GiB for translation models and 50 GiB for dictionary data and import files. Enable only the services you need and start with the languages you use.
+
+### Helm
+
+1. In your Helm values file, set `global.deployLibreTranslate: true` for translations, `global.deployWiktApi: true` for dictionary lookup, or both. Both settings default to `false`.
+2. The bundled services default to English, German, and Russian. Set `libretranslate.languages` to a comma-separated list of language codes for model downloads. Set `wiktapi.editions` to a comma-separated list of Wiktionary edition codes before the first import.
+3. Apply the values when installing or upgrading your Helm release. The chart connects the KapitelShelf API to the bundled services automatically. Allow time for the initial model download and dictionary import.
+
+To use an existing self-hosted WiktApi service, keep `global.deployWiktApi` set to `false` and set `wiktapi.externalBaseUrl` to the service's base URL.
+
+### Docker Compose
+
+1. In the [example Compose file](../examples/docker-compose/docker-compose.yaml), uncomment the `libretranslate` service for translations or both `wiktapi-init` and `wiktapi` for dictionary lookup. You can enable both features.
+2. Uncomment the matching URL under `services.api.environment` and the matching volume under `volumes`. The example defaults to English, German, and Russian. Set `LT_LOAD_ONLY` for translation models and `WIKTAPI_EDITIONS` before the first dictionary import.
+3. Run `docker compose up -d` from the directory containing the Compose file. Allow time for the translation models to download and for the dictionary import to finish.
+
+### Standalone Docker or Existing Services
+
+1. Run LibreTranslate with the models you need and/or WiktApi with the Wiktionary editions you need. Use persistent storage for downloaded models and imported dictionary data.
+2. Set the applicable environment variables on the **KapitelShelf API** container. In Docker Compose, add them under `services.api.environment`. With standalone Docker, pass them with `-e` when creating the API container.
+
+   | Environment variable                           | Value                                                              |
+   | ---------------------------------------------- | ------------------------------------------------------------------ |
+   | `KapitelShelf__Translation__BaseUrl`           | LibreTranslate base URL, for example `http://libretranslate:5000`. |
+   | `KapitelShelf__Translation__ApiKey`            | LibreTranslate API key, if your service requires one.              |
+   | `KapitelShelf__Translation__DictionaryBaseUrl` | WiktApi base URL, for example `http://wiktapi:3000`.               |
+
+3. Use URLs reachable from the API container. The example hostnames work when the services share a Docker network with the API container and use those service names. Recreate the API container with the new configuration. If only the API configuration changed in Compose, run `docker compose up -d api`.
+
+### Check Availability
+
+Open **Settings** in KapitelShelf. The **Translations** and **Dictionary** sections show **Available** and list their languages once the API can retrieve them. If a service still shows **Not Available** after startup, check that its models or editions are ready and that the KapitelShelf API can reach its configured URL. Under **Translations**, use **Preferred Target** to set your preferred translation language.
 
 ## Mobile (Android)
 

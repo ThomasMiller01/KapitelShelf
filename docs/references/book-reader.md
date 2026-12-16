@@ -56,11 +56,14 @@ KapitelShelf keeps these preferences on the same browser or Android installation
 
 ![Reader Settings](../.attachments/references/book-reader/Reader_Settings.png)
 
-## Translate a Word
+## Translate Text or Look Up a Word
 
-Long-press a word on a touch screen or select a word on desktop to open the translation dialog. You can also select a short phrase of up to 250 characters.
+Long-press a word on a touch screen or select text on desktop to open the reader's selection dialog.
 
-Choose the target language in the dialog. KapitelShelf remembers it on this browser or Android installation. If automatic source detection picks the wrong language, choose the source under **From**. Closing the dialog returns you to the same page.
+For server setup, see [Enable Translations and Dictionary Lookup](../installation.md#enable-translations-and-dictionary-lookup).
+
+- To translate, select a word or a phrase of up to 250 characters and choose the target language. KapitelShelf remembers the dialog's target language on this browser or Android installation. If automatic source detection picks the wrong language, choose the source under **From**.
+- To look up a definition, select a single word and read the results under **Dictionary**. Definitions depend on the imported Wiktionary editions and their entries.
 
 ## Resume Reading
 
