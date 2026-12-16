@@ -100,7 +100,7 @@ export const useReaderPageAnimation = (
     }
 
     const options = {
-      duration: Math.max(90, Math.min(280, 280 * Math.abs(remaining) / frame.clientWidth)),
+      duration: Math.max(30, Math.min(90, 90 * Math.abs(remaining) / frame.clientWidth)),
       easing: "cubic-bezier(0.2, 0.65, 0.25, 1)",
     };
     // Moving the viewport keeps its scroll range stable when a section enters from the side.
