@@ -1,5 +1,11 @@
 import { useDrag } from "@use-gesture/react";
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  useEffect,
+  useRef,
+} from "react";
 
 import { readingPageWidth } from "../utils/SectionPagination";
 import type { ReaderPagination } from "./useReaderPagination";
@@ -17,9 +23,12 @@ type PageNavigation = Pick<
 
 interface PageControls {
   swipe: ReturnType<typeof useDrag>;
+  onPointerDownCapture: (event: PointerEvent<HTMLDivElement>) => void;
   onClick: (event: MouseEvent<HTMLDivElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 }
+
+const EDGE_TAP_MAX_MS = 500;
 
 export const useReaderPageControls = (
   navigation: PageNavigation,
@@ -35,6 +44,26 @@ export const useReaderPageControls = (
     openLink,
   } = navigation;
   const dragStart = useRef<number | null>(null);
+  const pointerPress = useRef<{ time: number; hadSelection: boolean } | null>(
+    null,
+  );
+
+  const hasSelection = (): boolean => {
+    const frame = viewport.current;
+    const selection = frame?.ownerDocument.getSelection();
+    return Boolean(
+      selection &&
+        !selection.isCollapsed &&
+        frame?.contains(selection.anchorNode),
+    );
+  };
+
+  const onPointerDownCapture = (event: PointerEvent<HTMLDivElement>): void => {
+    pointerPress.current =
+      event.isPrimary && event.button === 0
+        ? { time: event.timeStamp, hadSelection: hasSelection() }
+        : null;
+  };
 
   useEffect(() => {
     const keyDown = (event: globalThis.KeyboardEvent): void => {
@@ -83,6 +112,9 @@ export const useReaderPageControls = (
       }
 
       if (first) {
+        if (pointerPress.current?.hadSelection || hasSelection()) {
+          return;
+        }
         stopPageAnimation();
         dragStart.current = frame.scrollLeft;
       }
@@ -97,7 +129,7 @@ export const useReaderPageControls = (
         frame.scrollLeft = requested;
         frame.style.translate = String(frame.scrollLeft - requested) + "px";
       }
-      if (last) {
+      if (last && dragStart.current !== null) {
         dragStart.current = null;
         const forward = (direction || distance) < 0;
         if (
@@ -117,11 +149,38 @@ export const useReaderPageControls = (
 
   const onClick = (event: MouseEvent<HTMLDivElement>): void => {
     const element = event.target instanceof Element ? event.target : null;
+    const press = pointerPress.current;
+    pointerPress.current = null;
+    if (event.detail > 0 && (press?.hadSelection || hasSelection())) {
+      return;
+    }
+
     const link = element?.closest<HTMLAnchorElement>("a");
     if (link?.dataset.bookLink) {
       event.preventDefault();
       openLink(link.dataset.bookLink);
     } else if (!element?.closest("button, a, input, select, textarea")) {
+      if (toggleControls && event.detail > 0) {
+        if (!press || event.timeStamp - press.time >= EDGE_TAP_MAX_MS) {
+          return;
+        }
+
+        // The edge buttons stay keyboard-accessible while text receives pointer input.
+        for (const button of event.currentTarget.querySelectorAll<HTMLButtonElement>(
+          "button[data-reader-edge]:enabled",
+        )) {
+          const bounds = button.getBoundingClientRect();
+          if (
+            event.clientX >= bounds.left &&
+            event.clientX < bounds.right &&
+            event.clientY >= bounds.top &&
+            event.clientY < bounds.bottom
+          ) {
+            button.click();
+            return;
+          }
+        }
+      }
       toggleControls?.();
     }
   };
@@ -137,5 +196,5 @@ export const useReaderPageControls = (
     }
   };
 
-  return { swipe, onClick, onKeyDown };
+  return { swipe, onPointerDownCapture, onClick, onKeyDown };
 };
