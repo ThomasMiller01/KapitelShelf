@@ -1,19 +1,19 @@
 import { Chip, Grid, Stack, Tooltip, Typography } from "@mui/material";
 import cronstrue from "cronstrue";
 
-import { useLiveTimeUntil } from "../../../shared/hooks/useLiveTimeUntil";
 import {
   FinishedReasonNullable,
   type TaskDTO,
   TaskState,
 } from "../../../lib/api/KapitelShelf.Api/api";
+import { CircularProgressWithLabel } from "../../../shared/components/base/feedback/CircularProgressWithLabel";
+import { Property } from "../../../shared/components/base/Property";
+import { useLiveTimeUntil } from "../../../shared/hooks/useLiveTimeUntil";
+import { FormatTime } from "../../../shared/utils/TimeUtils";
 import {
   GetTaskCategoryColor,
   GetTaskFinishedReasonString,
 } from "../utils/TaskUtils";
-import { FormatTime } from "../../../shared/utils/TimeUtils";
-import { CircularProgressWithLabel } from "../../../shared/components/base/feedback/CircularProgressWithLabel";
-import { Property } from "../../../shared/components/base/Property";
 import { TaskFinishedReasonIcon } from "./TaskFinishedReasonIcon";
 import { TaskTypeIcon } from "./TaskTypeIcon";
 
@@ -152,6 +152,18 @@ const FinishedReasonProperty: React.FC<FinishedReasonPropertyProps> = ({
 
     case FinishedReasonNullable.NUMBER_1:
       color = "error";
+      break;
+
+    case FinishedReasonNullable.NUMBER_3:
+      color = "warning";
+      break;
+
+    case FinishedReasonNullable.NUMBER_3:
+      color = "info";
+      break;
+
+    case FinishedReasonNullable.NUMBER_4:
+      color = "warning";
       break;
 
     default:

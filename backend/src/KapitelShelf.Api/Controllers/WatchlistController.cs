@@ -5,7 +5,9 @@
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.Watchlist;
 using KapitelShelf.Api.Logic.Interfaces;
+using KapitelShelf.Api.Tasks.Watchlist;
 using Microsoft.AspNetCore.Mvc;
+using Quartz;
 
 namespace KapitelShelf.Api.Controllers;
 
@@ -14,13 +16,48 @@ namespace KapitelShelf.Api.Controllers;
 /// </summary>
 /// <param name="logger">The logger.</param>
 /// <param name="logic">The watchlist logic.</param>
+/// <param name="schedulerFactory">The task scheduler factory.</param>
 [ApiController]
 [Route("watchlist")]
-public class WatchlistController(ILogger<WatchlistController> logger, IWatchlistLogic logic) : ControllerBase
+public class WatchlistController(
+    ILogger<WatchlistController> logger,
+    IWatchlistLogic logic,
+    ISchedulerFactory schedulerFactory) : ControllerBase
 {
     private readonly ILogger<WatchlistController> logger = logger;
 
     private readonly IWatchlistLogic logic = logic;
+
+    private readonly ISchedulerFactory schedulerFactory = schedulerFactory;
+
+    /// <summary>Queue one immediate watchlist refresh.</summary>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>Accepted, including when a refresh is already pending.</returns>
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
+    {
+        var scheduler = await this.schedulerFactory.GetScheduler(cancellationToken);
+        var running = await scheduler.GetCurrentlyExecutingJobs(cancellationToken);
+        if (!running.Any(job => job.Trigger.Key.Equals(UpdateWatchlists.ManualTrigger)))
+        {
+            var trigger = TriggerBuilder.Create()
+                .WithIdentity(UpdateWatchlists.ManualTrigger)
+                .ForJob(UpdateWatchlists.Key)
+                .StartNow()
+                .Build();
+
+            try
+            {
+                await scheduler.ScheduleJob(trigger, cancellationToken);
+            }
+            catch (ObjectAlreadyExistsException)
+            {
+                // Concurrent clicks share the same one-shot trigger.
+            }
+        }
+
+        return Accepted();
+    }
 
     /// <summary>
     /// Get the watchlists of a user.
@@ -82,6 +119,16 @@ public class WatchlistController(ILogger<WatchlistController> logger, IWatchlist
             if (seriesWatchlist is null)
             {
                 return NotFound();
+            }
+
+            try
+            {
+                var scheduler = await schedulerFactory.GetScheduler();
+                await UpdateWatchlists.Schedule(scheduler, seriesId: seriesId);
+            }
+            catch (Exception ex)
+            {
+                this.logger.LogError(ex, "Unable to queue the initial watchlist update for series {SeriesId}", seriesId);
             }
 
             return NoContent();

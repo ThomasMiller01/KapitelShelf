@@ -1,22 +1,26 @@
-﻿// <copyright file="IWatchlistScraper.cs" company="KapitelShelf">
+// <copyright file="IWatchlistScraper.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
-using KapitelShelf.Api.DTOs.Series;
-using KapitelShelf.Api.Logic.Interfaces.MetadataScraper;
-using KapitelShelf.Data.Models.Watchlists;
+using KapitelShelf.Api.DTOs.Watchlist;
 
 namespace KapitelShelf.Api.Logic.Interfaces.WatchlistScraper;
 
 /// <summary>
-/// The inferface for watchlist scrapers.
+/// A provider that can check a watched series.
 /// </summary>
-public interface IWatchlistScraper : IMetadataScraper
+public interface IWatchlistScraper
 {
     /// <summary>
-    /// Scrapes the next volume of a series.
+    /// Gets the display name and rate-limit key for the provider.
     /// </summary>
-    /// <param name="series">The series.</param>
-    /// <returns>A task representing the asynchronous operation, containing the scraped volumes.</returns>
-    Task<List<WatchlistResultModel>> Scrape(SeriesDTO series);
+    string Provider { get; }
+
+    /// <summary>Check the listing and fetch details only for unknown books.</summary>
+    /// <param name="source">A book in the series.</param>
+    /// <param name="seriesId">Cached provider series identifier.</param>
+    /// <param name="knownBooks">Owned or recently checked books.</param>
+    /// <param name="token">Task cancellation.</param>
+    /// <returns>Discovered books and any provider issue.</returns>
+    Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, CancellationToken token);
 }

@@ -30,30 +30,43 @@ public abstract class TaskBase(
     internal readonly INotificationsLogic Notifications = notifications;
 #pragma warning restore SA1401 // Fields should be private
 
+    /// <summary>Gets or sets a more specific name for a one-shot execution.</summary>
+    protected string? FinishedTaskName { get; set; }
+
+    /// <summary>Gets or sets details about the outcome shown in Finished Tasks.</summary>
+    protected string? FinishedTaskDescription { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether to show this run in Finished Tasks.</summary>
+    protected bool IncludeInHistory { get; set; } = true;
+
+    /// <summary>Gets or sets the outcome shown for a one-shot execution.</summary>
+    protected FinishedReason Outcome { get; set; }
+
     /// <inheritdoc/>
     public async Task Execute(IJobExecutionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        this.Outcome = FinishedReason.Completed;
         try
         {
             this.DataStore.SetProgress(JobKey(context), 0);
 
             await this.ExecuteTask(context);
-
-            this.DataStore.ClearData(JobKey(context));
         }
         catch (JobExecutionException)
         {
-            // rethrow job execution exception
+            this.Outcome = FinishedReason.Error;
             throw;
         }
         catch (OperationCanceledException)
         {
+            this.Outcome = FinishedReason.Canceled;
             this.Logger.LogWarning("Task '{JobKey}' was canceled", context?.JobDetail.Key.ToString());
         }
         catch (Exception ex)
         {
+            this.Outcome = FinishedReason.Error;
             _ = this.Notifications.AddNotification(
                     "TaskExecuteFailed",
                     titleArgs: [context.JobDetail.Key],
@@ -63,6 +76,27 @@ public abstract class TaskBase(
                     source: "Task Base");
 
             this.Logger.LogError(ex, "Error during task execution");
+        }
+        finally
+        {
+            this.DataStore.ClearData(JobKey(context));
+
+            // Keep one-shot runs in Finished Tasks after Quartz removes their triggers.
+            if (this.IncludeInHistory && context.Trigger is ISimpleTrigger { RepeatCount: 0 })
+            {
+                var job = context.JobDetail;
+                this.DataStore.AddFinishedTask(new TaskDTO
+                {
+                    Name = this.FinishedTaskName ?? job.Key.Name,
+                    TriggerName = context.Trigger.Key.Name,
+                    Category = job.Key.Group,
+                    Description = this.FinishedTaskDescription ?? job.Description,
+                    IsSingleExecution = true,
+                    State = TaskState.Finished,
+                    FinishedReason = this.Outcome,
+                    LastExecution = DateTimeOffset.UtcNow,
+                });
+            }
         }
     }
 

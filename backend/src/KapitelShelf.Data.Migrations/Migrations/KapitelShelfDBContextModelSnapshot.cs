@@ -1061,6 +1061,9 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.Property<DateTime>("LastChecked")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("ProviderSeriesId")
+                        .HasColumnType("text");
+
                     b.HasKey("SeriesId", "UserId");
 
                     b.HasIndex("UserId");
@@ -1089,6 +1092,9 @@ namespace KapitelShelf.Data.Migrations.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("DetailsCheckedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");

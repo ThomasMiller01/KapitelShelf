@@ -78,4 +78,9 @@ public class WatchlistResultModel
     /// Gets or sets the tags of the book.
     /// </summary>
     public List<string> Tags { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets when the provider details were last checked successfully.
+    /// </summary>
+    public DateTimeOffset? DetailsCheckedAt { get; set; }
 }

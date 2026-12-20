@@ -40,4 +40,7 @@ public class WatchlistModel
     /// Gets or sets the last time this series was checked.
     /// </summary>
     public DateTime LastChecked { get; set; }
+
+    /// <summary>Gets or sets the series identifier returned by the provider.</summary>
+    public string? ProviderSeriesId { get; set; }
 }

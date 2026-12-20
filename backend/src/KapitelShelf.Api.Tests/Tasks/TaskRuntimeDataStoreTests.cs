@@ -2,6 +2,7 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using KapitelShelf.Api.DTOs.Tasks;
 using KapitelShelf.Api.Tasks;
 
 namespace KapitelShelf.Api.Tests.Tasks;
@@ -19,6 +20,21 @@ public class TaskRuntimeDataStoreTests
     /// </summary>
     [SetUp]
     public void SetUp() => this.testee = new TaskRuntimeDataStore();
+
+    /// <summary>History stays bounded and expired runs are removed at cleanup.</summary>
+    [Test]
+    public void FinishedTasks_KeepOnlyRecentRuns()
+    {
+        var now = DateTimeOffset.UtcNow;
+        for (var days = 100; days >= 0; days--)
+        {
+            this.testee.AddFinishedTask(new TaskDTO { LastExecution = now.AddDays(-days) });
+        }
+
+        Assert.That(this.testee.GetFinishedTasks(), Has.Count.EqualTo(100));
+        this.testee.RemoveFinishedTasksBefore(now.AddDays(-7));
+        Assert.That(this.testee.GetFinishedTasks(), Has.Count.EqualTo(8));
+    }
 
     /// <summary>
     /// Tests SetProgress and GetProgress store and retrieve progress percentage.

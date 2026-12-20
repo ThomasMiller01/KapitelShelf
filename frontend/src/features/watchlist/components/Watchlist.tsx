@@ -16,7 +16,7 @@ const Watchlist: React.FC = () => {
     return <LoadingCard useImage delayed itemName="Watchlist" small />;
   }
 
-  if (isError) {
+  if (isError && data === undefined) {
     return <RequestErrorCard useImage itemName="Watchlist" onRetry={refetch} />;
   }
 

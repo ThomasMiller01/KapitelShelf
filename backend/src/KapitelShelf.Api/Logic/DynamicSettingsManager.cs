@@ -33,6 +33,9 @@ public class DynamicSettingsManager(IDbContextFactory<KapitelShelfDBContext> dbC
         // cloudstorage
         await this.AddIfNotExists(StaticConstants.DynamicSettingCloudStorageExperimentalBisync, false);
 
+        // watchlist
+        await this.AddIfNotExists(StaticConstants.DynamicSettingWatchlistAutomaticUpdates, false);
+
         // ai
         await this.AddIfNotExists(StaticConstants.DynamicSettingAiProvider, AiProvider.None.ToString());
         await this.AddIfNotExists(StaticConstants.DynamicSettingAiProviderConfigured, false);

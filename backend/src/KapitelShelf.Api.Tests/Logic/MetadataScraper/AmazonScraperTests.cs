@@ -46,7 +46,7 @@ public class AmazonScraperTests
     <span class='author'><a>Author Two</a></span>
     <div data-feature-name='bookDescription'><noscript>A detailed description of the book.</noscript></div>
     <img class='a-dynamic-image' src='https://images.amazon.com/cover.jpg' />
-    <div data-feature-name='seriesBulletWidget'>
+    <div data-feature-name='seriesBulletWidget_EbooksBooks'>
       <a href='/dp/B000SERIES'>Book 4 of 12: Test Series</a>
     </div>
     <div data-rpi-attribute-name='book_details-publication_date'>

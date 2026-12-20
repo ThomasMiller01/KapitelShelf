@@ -15,6 +15,11 @@ public class TaskDTO
     public string Name { get; set; } = null!;
 
     /// <summary>
+    /// Gets or sets the trigger responsible for this execution.
+    /// </summary>
+    public string? TriggerName { get; set; }
+
+    /// <summary>
     /// Gets or sets the category.
     /// </summary>
     public string Category { get; set; } = null!;

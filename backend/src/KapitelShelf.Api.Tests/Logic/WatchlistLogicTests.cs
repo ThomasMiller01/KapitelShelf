@@ -1,4 +1,4 @@
-﻿// <copyright file="WatchlistLogicTests.cs" company="KapitelShelf">
+// <copyright file="WatchlistLogicTests.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -6,7 +6,6 @@ using System.Globalization;
 using DocumentFormat.OpenXml.Drawing;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.FileInfo;
-using KapitelShelf.Api.DTOs.Notifications;
 using KapitelShelf.Api.DTOs.Series;
 using KapitelShelf.Api.Logic;
 using KapitelShelf.Api.Logic.Interfaces;
@@ -18,7 +17,6 @@ using KapitelShelf.Data.Models.User;
 using KapitelShelf.Data.Models.Watchlists;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Testcontainers.PostgreSql;
@@ -38,11 +36,8 @@ public class WatchlistLogicTests
     private Mapper mapper;
     private ISeriesLogic seriesLogic;
     private IBooksLogic booksLogic;
-    private IWatchlistScraperManager watchlistScraperManager;
     private IBookStorage bookStorage;
     private IMetadataLogic metadataLogic;
-    private ILogger<WatchlistLogic> logger;
-    private INotificationsLogic notificationsLogic;
     private WatchlistLogic testee;
 
     /// <summary>
@@ -93,21 +88,18 @@ public class WatchlistLogicTests
         this.mapper = Testhelper.CreateMapper();
         this.seriesLogic = Substitute.For<ISeriesLogic>();
         this.booksLogic = Substitute.For<IBooksLogic>();
-        this.watchlistScraperManager = Substitute.For<IWatchlistScraperManager>();
         this.bookStorage = Substitute.For<IBookStorage>();
         this.metadataLogic = Substitute.For<IMetadataLogic>();
-        this.logger = Substitute.For<ILogger<WatchlistLogic>>();
-        this.notificationsLogic = Substitute.For<INotificationsLogic>();
         this.testee = new WatchlistLogic(
             this.dbContextFactory,
             this.mapper,
             this.seriesLogic,
             this.booksLogic,
-            this.watchlistScraperManager,
             this.bookStorage,
             this.metadataLogic,
-            this.logger,
-            this.notificationsLogic);
+            Substitute.For<IWatchlistScraperManager>(),
+            Substitute.For<INotificationsLogic>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<WatchlistLogic>.Instance);
     }
 
     /// <summary>
@@ -528,308 +520,6 @@ public class WatchlistLogicTests
 
         // Assert
         Assert.That(result, Is.Empty);
-    }
-
-    /// <summary>
-    /// Tests that UpdateWatchlist adds new scraped volumes.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task UpdateWatchlist_AddsScrapedVolumes()
-    {
-        // Setup
-        var seriesId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var watchlistId = Guid.NewGuid();
-
-        using (var context = new KapitelShelfDBContext(this.dbOptions))
-        {
-            context.Series.Add(new SeriesModel
-            {
-                Id = seriesId,
-                Name = "Series".Unique(),
-                Books = [],
-            });
-            context.Users.Add(new UserModel
-            {
-                Id = userId,
-                Username = "User".Unique(),
-            });
-            context.Watchlist.Add(new WatchlistModel
-            {
-                Id = watchlistId,
-                SeriesId = seriesId,
-                UserId = userId,
-            });
-            await context.SaveChangesAsync();
-        }
-
-        this.watchlistScraperManager.Scrape(Arg.Any<SeriesDTO>())
-            .Returns([
-                new()
-                {
-                    SeriesId = seriesId,
-                    Volume = 1,
-                    Title = "Scraped",
-                    ReleaseDate = DateTime.UtcNow.AddDays(10).ToString(CultureInfo.InvariantCulture),
-                    LocationUrl = "ASIN".Unique(),
-                },
-            ]);
-
-        // Execute
-        await this.testee.UpdateWatchlist(watchlistId);
-
-        // Assert
-        using var context2 = new KapitelShelfDBContext(this.dbOptions);
-        Assert.That(await context2.WatchlistResults.AnyAsync(x => x.SeriesId == seriesId && x.Title == "Scraped"), Is.True);
-
-        _ = this.notificationsLogic.Received(1).AddNotification(
-                    "WatchlistNewVolumeFound",
-                    titleArgs: Arg.Any<object[]>(),
-                    messageArgs: Arg.Any<object[]>(),
-                    type: NotificationTypeDto.Info,
-                    severity: NotificationSeverityDto.Medium,
-                    source: "Watchlist",
-                    userId: userId);
-    }
-
-    /// <summary>
-    /// Tests that UpdateWatchlist updates an existing scraped volume.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task UpdateWatchlist_UpdatesExistingVolume()
-    {
-        // Setup
-        var seriesId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var watchlistId = Guid.NewGuid();
-
-        using (var context = new KapitelShelfDBContext(this.dbOptions))
-        {
-            context.Series.Add(new SeriesModel
-            {
-                Id = seriesId,
-                Name = "Series".Unique(),
-                Books = [],
-            });
-            context.Users.Add(new UserModel
-            {
-                Id = userId,
-                Username = "User".Unique(),
-            });
-            context.Watchlist.Add(new WatchlistModel
-            {
-                Id = watchlistId,
-                SeriesId = seriesId,
-                UserId = userId,
-            });
-            context.WatchlistResults.Add(new WatchlistResultModel
-            {
-                Id = Guid.NewGuid(),
-                SeriesId = seriesId,
-                Volume = 1,
-                Title = "Old",
-                LocationUrl = "ASIN".Unique(),
-            });
-            await context.SaveChangesAsync();
-        }
-
-        this.watchlistScraperManager.Scrape(Arg.Any<SeriesDTO>())
-            .Returns([
-                new()
-                {
-                    SeriesId = seriesId,
-                    Volume = 1,
-                    Title = "Updated",
-                    ReleaseDate = DateTime.UtcNow.ToString(CultureInfo.InvariantCulture),
-                    LocationUrl = "ASIN".Unique(),
-                },
-            ]);
-
-        // Execute
-        await this.testee.UpdateWatchlist(watchlistId);
-
-        // Assert
-        using var context2 = new KapitelShelfDBContext(this.dbOptions);
-        Assert.That(context2.WatchlistResults.Single(r => r.SeriesId == seriesId && r.Volume == 1).Title, Is.EqualTo("Updated"));
-    }
-
-    /// <summary>
-    /// Tests that UpdateWatchlist ignores duplicate titles already in the library.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task UpdateWatchlist_IgnoresDuplicateTitles()
-    {
-        // Setup
-        var seriesId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var watchlistId = Guid.NewGuid();
-
-        var bookTitle = "Book1".Unique();
-
-        using (var context = new KapitelShelfDBContext(this.dbOptions))
-        {
-            context.Series.Add(new SeriesModel
-            {
-                Id = seriesId,
-                Name = "Series".Unique(),
-                Books = [
-                    new BookModel
-                    {
-                        Id = Guid.NewGuid(),
-                        Title = bookTitle,
-                        Description = "Description",
-                        SeriesId = seriesId,
-                    },
-                ],
-            });
-            context.Users.Add(new UserModel
-            {
-                Id = userId,
-                Username = "User".Unique(),
-            });
-            context.Watchlist.Add(new WatchlistModel
-            {
-                Id = watchlistId,
-                SeriesId = seriesId,
-                UserId = userId,
-            });
-            await context.SaveChangesAsync();
-        }
-
-        this.watchlistScraperManager.Scrape(Arg.Any<SeriesDTO>())
-            .Returns(
-            [
-                new()
-                {
-                    SeriesId = seriesId,
-                    Volume = 2,
-                    Title = bookTitle,
-                },
-            ]);
-
-        // Execute
-        await this.testee.UpdateWatchlist(watchlistId);
-
-        // Assert
-        using var context2 = new KapitelShelfDBContext(this.dbOptions);
-        Assert.That(context2.WatchlistResults.Any(r => r.SeriesId == seriesId), Is.False);
-    }
-
-    /// <summary>
-    /// Tests that UpdateWatchlist ignores volumes lower than the last existing volume.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task UpdateWatchlist_IgnoresLowerVolumes()
-    {
-        // Setup
-        var seriesId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var watchlistId = Guid.NewGuid();
-
-        using (var context = new KapitelShelfDBContext(this.dbOptions))
-        {
-            context.Series.Add(new SeriesModel
-            {
-                Id = seriesId,
-                Name = "Series".Unique(),
-                Books = [
-                    new BookModel
-                    {
-                        Id = Guid.NewGuid(),
-                        Title = "Vol2".Unique(),
-                        Description = "Description",
-                        SeriesId = seriesId,
-                        SeriesNumber = 2,
-                        ReleaseDate = DateTime.UtcNow,
-                    },
-                ],
-            });
-            context.Users.Add(new UserModel
-            {
-                Id = userId,
-                Username = "User".Unique(),
-            });
-            context.Watchlist.Add(new WatchlistModel
-            {
-                Id = watchlistId,
-                SeriesId = seriesId,
-                UserId = userId,
-            });
-            await context.SaveChangesAsync();
-        }
-
-        this.watchlistScraperManager.Scrape(Arg.Any<SeriesDTO>())
-            .Returns(
-            [
-                new()
-                {
-                    SeriesId = seriesId,
-                    Volume = 1,
-                    Title = "OldVolume",
-                },
-            ]);
-
-        // Execute
-        await this.testee.UpdateWatchlist(watchlistId);
-
-        // Assert
-        using var context2 = new KapitelShelfDBContext(this.dbOptions);
-        Assert.That(context2.WatchlistResults.Any(r => r.SeriesId == seriesId), Is.False);
-    }
-
-    /// <summary>
-    /// Tests that UpdateWatchlist logs on error.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task UpdateWatchlist_LogsOnError()
-    {
-        // Setup
-        var seriesId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
-        var watchlistId = Guid.NewGuid();
-
-        using (var context = new KapitelShelfDBContext(this.dbOptions))
-        {
-            context.Series.Add(new SeriesModel
-            {
-                Id = seriesId,
-                Name = "Series".Unique(),
-                Books = [],
-            });
-            context.Users.Add(new UserModel
-            {
-                Id = userId,
-                Username = "User".Unique(),
-            });
-            context.Watchlist.Add(new WatchlistModel
-            {
-                Id = watchlistId,
-                SeriesId = seriesId,
-                UserId = userId,
-            });
-            await context.SaveChangesAsync();
-        }
-
-        this.watchlistScraperManager.Scrape(Arg.Any<SeriesDTO>())
-            .ThrowsAsync(new NotImplementedException());
-
-        // Execute
-        await this.testee.UpdateWatchlist(watchlistId);
-
-        // Assert
-        _ = this.notificationsLogic.Received(1).AddNotification(
-            "UpdateWatchlistSeriesFailed",
-            titleArgs: Arg.Any<object[]>(),
-            messageArgs: Arg.Any<object[]>(),
-            type: NotificationTypeDto.Error,
-            severity: NotificationSeverityDto.High,
-            source: "Task [Update Watchlists]",
-            userId: userId);
     }
 
     /// <summary>

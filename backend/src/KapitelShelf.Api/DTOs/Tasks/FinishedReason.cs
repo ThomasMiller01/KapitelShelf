@@ -18,4 +18,13 @@ public enum FinishedReason
     /// The task run into an error and could not be re-scheduled.
     /// </summary>
     Error = 1,
+
+    /// <summary>The task was canceled.</summary>
+    Canceled = 2,
+
+    /// <summary>The task was deferred.</summary>
+    Deferred = 3,
+
+    /// <summary>The task had no work to perform.</summary>
+    Skipped = 4,
 }

@@ -56,12 +56,18 @@ public class TasksLogic(Mapper mapper, ISchedulerFactory schedulerFactory, ITask
                     var isCronJob = trigger is ICronTrigger;
                     var state = this.mapper.TriggerStateToTaskState(triggerState);
 
+                    // The runtime store keeps one-shot results after Quartz removes their triggers.
+                    if (isSingleExecution && triggerState is TriggerState.Complete or TriggerState.None)
+                    {
+                        continue;
+                    }
+
                     // Check if this job is currently running
                     int? progress = null;
                     string? message = null;
                     bool? isCancelationRequested = null;
 
-                    var runningJobContext = executingJobs.FirstOrDefault(x => x.JobDetail.Key.Equals(jobKey));
+                    var runningJobContext = executingJobs.FirstOrDefault(x => x.Trigger.Key.Equals(trigger.Key));
                     if (runningJobContext is not null)
                     {
                         state = TaskState.Running;
@@ -73,6 +79,7 @@ public class TasksLogic(Mapper mapper, ISchedulerFactory schedulerFactory, ITask
                     tasks.Add(new TaskDTO
                     {
                         Name = jobKey.Name,
+                        TriggerName = trigger.Key.Name,
                         Category = category,
                         Description = jobDetail?.Description,
                         State = state,
@@ -94,11 +101,12 @@ public class TasksLogic(Mapper mapper, ISchedulerFactory schedulerFactory, ITask
         foreach (var jobContext in executingJobs)
         {
             var jobKey = jobContext.JobDetail.Key;
-            if (!tasks.Any(t => t.Name == jobKey.Name && t.Category == jobKey.Group))
+            if (!tasks.Any(t => t.State == TaskState.Running && t.Category == jobKey.Group && t.TriggerName == jobContext.Trigger.Key.Name))
             {
                 tasks.Add(new TaskDTO
                 {
                     Name = jobKey.Name,
+                    TriggerName = jobContext.Trigger.Key.Name,
                     Category = jobKey.Group,
                     Description = jobContext.JobDetail.Description,
                     State = TaskState.Running,
@@ -114,6 +122,7 @@ public class TasksLogic(Mapper mapper, ISchedulerFactory schedulerFactory, ITask
             }
         }
 
+        tasks.AddRange(this.dataStore.GetFinishedTasks());
         return tasks;
     }
 }

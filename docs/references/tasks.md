@@ -23,7 +23,7 @@ Each task exposes a shared set of details:
 | Description    | Additional context about what the task does.                                         |
 | Category       | Colour-coded category for quick recognition.                                         |
 | Next execution | Scheduled time for the next run.                                                     |
-| Last execution | When the task last completed.                                                        |
+| Last execution | When the task last started, or when a finished one-shot task ended.                                                        |
 
 Some tasks include extra information depending on their state or type.
 
@@ -40,7 +40,9 @@ Some tasks include extra information depending on their state or type.
 
 | Attribute       | Description                                                   |
 | --------------- | ------------------------------------------------------------- |
-| Finished Reason | Indicates whether the task completed successfully or errored. |
+| Finished Reason | Shows whether the task completed, failed, was canceled, was deferred or was skipped. |
+
+**Finished Tasks** keeps the 100 most recent one-shot runs in memory, newest first. Entries expire during the first cleanup after seven days. Restarting KapitelShelf clears this history. Recurring jobs return to **Scheduled Tasks** between runs.
 
 ### Type Cronjob
 

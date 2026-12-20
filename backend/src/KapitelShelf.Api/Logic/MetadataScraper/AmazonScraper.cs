@@ -39,16 +39,7 @@ public partial class AmazonScraper(HttpClient httpClient) : MetadataScraperBase,
     {
         var results = new List<MetadataDTO>();
 
-        // Setup headers
-        foreach (var header in Headers)
-        {
-            if (this.httpClient.DefaultRequestHeaders.Contains(header.Key))
-            {
-                this.httpClient.DefaultRequestHeaders.Remove(header.Key);
-            }
-
-            this.httpClient.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
-        }
+        SetHeaders(this.httpClient);
 
         // Scrape book list from amazon
         var bookListUrl = $"https://www.amazon.com/s?k={Uri.EscapeDataString(title)}&i=digital-text";
@@ -94,19 +85,19 @@ public partial class AmazonScraper(HttpClient httpClient) : MetadataScraperBase,
     /// <inheritdoc/>
     public async Task<MetadataDTO?> ScrapeFromAsin(string asin)
     {
-        // Setup headers
-        foreach (var header in Headers)
-        {
-            if (this.httpClient.DefaultRequestHeaders.Contains(header.Key))
-            {
-                this.httpClient.DefaultRequestHeaders.Remove(header.Key);
-            }
-
-            this.httpClient.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
-        }
+        SetHeaders(this.httpClient);
 
         // Parse book
         return await this.ParseBookLink($"/dp/{asin}");
+    }
+
+    internal static void SetHeaders(HttpClient client)
+    {
+        foreach (var header in Headers)
+        {
+            client.DefaultRequestHeaders.Remove(header.Key);
+            client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
+        }
     }
 
     internal async Task<MetadataDTO?> ParseBookLink(string bookLink)
@@ -117,53 +108,9 @@ public partial class AmazonScraper(HttpClient httpClient) : MetadataScraperBase,
             using var bookResponse = await ScrapeRetryPolicy.ExecuteAsync(() => this.httpClient.GetAsync(bookUrl));
             bookResponse.EnsureSuccessStatusCode();
 
-            var bookHtml = await bookResponse.Content.ReadAsStringAsync();
-            var bookDocument = new HtmlDocument();
-            bookDocument.LoadHtml(bookHtml);
-
-            ThrowWhenBlocked(bookHtml);
-
-            // Title
-            var titleNode = bookDocument.DocumentNode.SelectSingleNode("//span[@id='productTitle']");
-            var bookTitle = titleNode?.InnerText.Trim() ?? string.Empty;
-
-            // Authors
-            var authorNodes = bookDocument.DocumentNode.SelectNodes("//span[contains(@class, 'author')]");
-            var authors = authorNodes?
-                .Select(n => n.SelectSingleNode(".//a")?.InnerText.Trim())
-                .Where(x => !string.IsNullOrWhiteSpace(x) && x != "Follow")
-                .Distinct()
-                .ToList() ?? [];
-
-            // Description
-            string? description = ParseDescription(bookDocument);
-
-            // Cover image
-            var coverNode = bookDocument.DocumentNode.SelectSingleNode("//img[contains(@class, 'a-dynamic-image')]");
-            var coverUrl = coverNode?.GetAttributeValue("src", string.Empty);
-
-            // Series
-            (string? series, int? volume) = ParseSeries(bookDocument);
-
-            // Release Date
-            var releaseDate = ParseReleaseDate(bookDocument);
-
-            // Pages
-            var pages = ParsePages(bookDocument);
-
-            return new MetadataDTO
-            {
-                Title = bookTitle,
-                Authors = authors.Where(x => x != null).Select(x => x ?? string.Empty).ToList() ?? [],
-                Description = description,
-                CoverUrl = coverUrl,
-                Series = series,
-                Volume = volume,
-                ReleaseDate = releaseDate,
-                Pages = pages,
-                Categories = [],
-                Tags = [],
-            };
+            var html = await bookResponse.Content.ReadAsStringAsync();
+            ThrowWhenBlocked(html);
+            return ParseBookHtml(html);
         }
         catch (HttpRequestException ex) when (ex.Message == StaticConstants.MetadataScrapingBlockedKey)
         {
@@ -177,14 +124,58 @@ public partial class AmazonScraper(HttpClient httpClient) : MetadataScraperBase,
         }
     }
 
+    internal static MetadataDTO ParseBookHtml(string bookHtml)
+    {
+        var bookDocument = new HtmlDocument();
+        bookDocument.LoadHtml(bookHtml);
+
+        // Title
+        var titleNode = bookDocument.DocumentNode.SelectSingleNode("//span[@id='productTitle']");
+        var bookTitle = titleNode?.InnerText.Trim() ?? string.Empty;
+
+        // Authors
+        var authorNodes = bookDocument.DocumentNode.SelectNodes("//span[contains(@class, 'author')]");
+        var authors = authorNodes?
+            .Select(n => n.SelectSingleNode(".//a")?.InnerText.Trim())
+            .Where(x => !string.IsNullOrWhiteSpace(x) && x != "Follow" && !x.StartsWith("See updates", StringComparison.InvariantCulture))
+            .Distinct()
+            .ToList() ?? [];
+
+        // Description
+        string? description = ParseDescription(bookDocument);
+
+        // Cover image
+        var coverNode = bookDocument.DocumentNode.SelectSingleNode("//img[contains(@class, 'a-dynamic-image')]");
+        var coverUrl = coverNode?.GetAttributeValue("src", string.Empty);
+
+        // Series
+        (string? series, int? volume) = ParseSeries(bookDocument);
+
+        // Release Date
+        var releaseDate = ParseReleaseDate(bookDocument);
+
+        // Pages
+        var pages = ParsePages(bookDocument);
+
+        return new MetadataDTO
+        {
+            Title = bookTitle,
+            Authors = authors.Where(x => x != null).Select(x => x ?? string.Empty).ToList() ?? [],
+            Description = description,
+            CoverUrl = coverUrl,
+            Series = series,
+            Volume = volume,
+            ReleaseDate = releaseDate,
+            Pages = pages,
+            Categories = [],
+            Tags = [],
+        };
+    }
+
     internal static void ThrowWhenBlocked(string html)
     {
-        // Blocked by amazon, possibly due to bot detection
-        if (html.Contains("Sorry, we just need to make sure you're not a robot."))
-        {
-            throw new HttpRequestException(StaticConstants.MetadataScrapingBlockedKey);
-        }
-        else if (html.Contains("Click the button below to continue shopping"))
+        if (html.Contains("Sorry, we just need to make sure you're not a robot.") ||
+            html.Contains("Click the button below to continue shopping"))
         {
             throw new HttpRequestException(StaticConstants.MetadataScrapingBlockedKey);
         }
@@ -211,7 +202,7 @@ public partial class AmazonScraper(HttpClient httpClient) : MetadataScraperBase,
     private static (string? series, int? volume) ParseSeries(HtmlDocument document)
     {
         var seriesNode = document.DocumentNode
-                .SelectSingleNode("//div[@data-feature-name='seriesBulletWidget']")?
+                .SelectSingleNode("//div[@data-feature-name='seriesBulletWidget_EbooksBooks']")?
                 .SelectSingleNode(".//a[contains(@href, '/dp/')]");
 
         if (seriesNode is null)

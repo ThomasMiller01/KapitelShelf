@@ -2,6 +2,8 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using KapitelShelf.Api.DTOs.Tasks;
+
 namespace KapitelShelf.Api.Tasks;
 
 /// <summary>
@@ -9,6 +11,18 @@ namespace KapitelShelf.Api.Tasks;
 /// </summary>
 public interface ITaskRuntimeDataStore
 {
+    /// <summary>Record a finished one-shot task.</summary>
+    /// <param name="task">The completed execution.</param>
+    void AddFinishedTask(TaskDTO task);
+
+    /// <summary>Get recent one-shot executions.</summary>
+    /// <returns>Finished tasks, newest first.</returns>
+    IReadOnlyList<TaskDTO> GetFinishedTasks();
+
+    /// <summary>Remove expired executions.</summary>
+    /// <param name="before">The retention cutoff.</param>
+    void RemoveFinishedTasksBefore(DateTimeOffset before);
+
     /// <summary>
     /// Set the progress for a task.
     /// </summary>

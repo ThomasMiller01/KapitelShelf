@@ -1,239 +1,115 @@
-﻿// <copyright file="AmazonScraperTests.cs" company="KapitelShelf">
+// <copyright file="AmazonScraperTests.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
 using System.Net;
-using KapitelShelf.Api.DTOs.Location;
-using KapitelShelf.Api.DTOs.Series;
+using System.Net.Http.Headers;
+using KapitelShelf.Api.DTOs.Watchlist;
 using KapitelShelf.Api.Logic.WatchlistScraper;
-using KapitelShelf.Api.Mappings;
+using NSubstitute;
 using RichardSzalay.MockHttp;
 
 namespace KapitelShelf.Api.Tests.Logic.WatchlistScraper;
 
 /// <summary>
-/// Unit tests for the watchlist <see cref="AmazonScraper"/>.
+/// Tests request selection, partial results and cooldown handling for watchlist searches.
 /// </summary>
 [TestFixture]
 public class AmazonScraperTests
 {
-    private Mapper mapper = null!;
+    private const string BaseUrl = "https://www.amazon.com/dp/";
 
-    /// <summary>
-    /// setup for each test.
-    /// </summary>
-    [SetUp]
-    public void Setup() => this.mapper = Testhelper.CreateMapper();
-
-    /// <summary>
-    /// Tests that Scrape returns results when the series and ASINs are valid.
-    /// </summary>
-    /// <returns>A task.</returns>
+    /// <summary>Skip discovery, owned books, fresh results and duplicate links.</summary>
+    /// <returns>The test task.</returns>
     [Test]
-    public async Task Scrape_ReturnsResults_WhenSeriesValid()
+    public async Task Scrape_RequestsOnlyNewDetails()
     {
-        // Setup
-        var mockHttp = new MockHttpMessageHandler();
+        using var http = new MockHttpMessageHandler();
+        http.Expect(BaseUrl + "SERIES0000").Respond("text/html", Listing("NEWVOL0000", "ROOTBOOK00", "FRESH00000", "NEWVOL0000"));
+        http.Expect(BaseUrl + "NEWVOL0000").Respond("text/html", Book("New volume", 3));
 
-        // 1️⃣ Root book page → contains series ASIN
-        var rootHtml = @"<div id='cardContextDataContainer' data-series-asin='SERIESASIN'></div>";
-        mockHttp.When("https://www.amazon.com/dp/ROOTBOOK*")
-            .Respond("text/html", rootHtml);
+        var result = await CreateScraper(http).Scrape(
+            "ROOTBOOK00", "SERIES0000", [BaseUrl + "ROOTBOOK00", "FRESH00000"], CancellationToken.None);
 
-        // 2️⃣ Series page → contains volume ASIN links
-        var seriesHtml = @"
-<html><body>
-<a class='a-size-medium a-link-normal itemBookTitle' href='/dp/BOOK10ASIN'></a>
-<a class='a-size-medium a-link-normal itemBookTitle' href='/dp/BOOK20ASIN'></a>
-</body></html>";
-        mockHttp.When("https://www.amazon.com/dp/SERIESASIN*")
-            .Respond("text/html", seriesHtml);
-
-        // Fake book detail pages for each asin
-        var bookHtml = @"<html><body>
-<span id='productTitle'>Sample Title</span>
-<span class='author'><a>Sample Author</a></span>
-<div data-feature-name='bookDescription'><noscript>Sample Description</noscript></div>
-<img class='a-dynamic-image' src='https://images.amazon.com/sample.jpg' />
-
-<!-- series info -->
-<div data-feature-name='seriesBulletWidget'>
-  <a href='/dp/BOOK1'>Book 1 of 2: Sample Series</a>
-</div>
-
-<!-- release date -->
-<div data-rpi-attribute-name='book_details-publication_date'>
-  <div class='rpi-attribute-value'>January 1, 2024</div>
-</div>
-
-<!-- page count -->
-<div data-rpi-attribute-name='book_details-ebook_pages'>
-  <div class='rpi-attribute-value'>250 pages</div>
-</div>
-</body></html>";
-        mockHttp.When("https://www.amazon.com/dp/BOOK1*")
-            .Respond("text/html", bookHtml);
-        mockHttp.When("https://www.amazon.com/dp/BOOK2*")
-            .Respond("text/html", bookHtml);
-
-        var scraper = new AmazonScraper(mockHttp.ToHttpClient(), this.mapper)
-        {
-            WaitDelayMin = 1,
-            WaitDelayMax = 1,
-        };
-        var series = new SeriesDTO
-        {
-            Id = Guid.NewGuid(),
-            LastVolume = new()
-            {
-                SeriesNumber = 0,
-                Location = new LocationDTO
-                {
-                    Url = "ROOTBOOK",
-                    Type = LocationTypeDTO.Kindle,
-                },
-            },
-        };
-
-        // Execute
-        var results = await scraper.Scrape(series);
-
-        // Assert
-        Assert.That(results, Has.Count.EqualTo(2));
         Assert.Multiple(() =>
         {
-            Assert.That(results[0].Title, Is.EqualTo("Sample Title"));
-            Assert.That(results[0].Authors, Contains.Item("Sample Author"));
-            Assert.That(results[0].CoverUrl, Is.EqualTo("https://images.amazon.com/sample.jpg"));
-            Assert.That(results[0].SeriesId, Is.EqualTo(series.Id));
-            Assert.That(results[0].LocationType.ToString(), Is.EqualTo("Kindle"));
-            Assert.That(results[0].LocationUrl, Is.EqualTo("BOOK10ASIN"));
+            Assert.That(result.Volumes.Single().Volume, Is.EqualTo(3));
+            Assert.That(result.Issue, Is.Null);
         });
-        Assert.That(results[1].LocationUrl, Is.EqualTo("BOOK20ASIN"));
+        http.VerifyNoOutstandingExpectation();
     }
 
-    /// <summary>
-    /// Tests that Scrape returns empty when no location is provided.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task Scrape_ReturnsEmpty_WhenNoLocation()
+    /// <summary>Stop immediately on a rate limit and keep completed details.</summary>
+    /// <param name="header">The Retry-After format.</param>
+    /// <returns>The test task.</returns>
+    [TestCase("date")]
+    [TestCase("seconds")]
+    [TestCase("missing")]
+    public async Task Scrape_StopsAtRateLimit(string header)
     {
-        var scraper = new AmazonScraper(new HttpClient(), this.mapper)
+        using var http = new MockHttpMessageHandler();
+        http.Expect(BaseUrl + "ROOTBOOK00").Respond("text/html", "<div id='cardContextDataContainer' data-series-asin='SERIES0000'></div>");
+        http.Expect(BaseUrl + "SERIES0000").Respond("text/html", Listing("NEWVOL0000", "LIMIT00000", "LATER00000"));
+        http.Expect(BaseUrl + "NEWVOL0000").Respond("text/html", Book("New volume", 2));
+        var now = DateTimeOffset.UtcNow;
+        http.Expect(BaseUrl + "LIMIT00000").Respond(_ =>
         {
-            WaitDelayMin = 1,
-            WaitDelayMax = 1,
-        };
-        var series = new SeriesDTO
-        {
-            Id = Guid.NewGuid(),
-            LastVolume = new() { Location = null },
-        };
-
-        var results = await scraper.Scrape(series);
-
-        Assert.That(results, Is.Empty);
-    }
-
-    /// <summary>
-    /// Tests that Scrape returns empty when the book is not part of a series (missing series ASIN).
-    /// </summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task Scrape_ReturnsEmpty_WhenNoSeriesAsin()
-    {
-        var mockHttp = new MockHttpMessageHandler();
-        var html = "<div id='cardContextDataContainer'></div>";
-
-        mockHttp.When("https://www.amazon.com/dp/ROOTBOOK*")
-            .Respond("text/html", html);
-
-        var scraper = new AmazonScraper(mockHttp.ToHttpClient(), this.mapper)
-        {
-            WaitDelayMin = 1,
-            WaitDelayMax = 1,
-        };
-        var series = new SeriesDTO
-        {
-            Id = Guid.NewGuid(),
-            LastVolume = new()
+            var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            response.Headers.RetryAfter = header switch
             {
-                Location = new LocationDTO
-                {
-                    Url = "ROOTBOOK",
-                    Type = LocationTypeDTO.Kindle,
-                },
-            },
-        };
+                "date" => new RetryConditionHeaderValue(now.AddMinutes(5)),
+                "seconds" => new RetryConditionHeaderValue(TimeSpan.FromMinutes(5)),
+                _ => null,
+            };
+            return response;
+        });
 
-        var results = await scraper.Scrape(series);
+        var result = await CreateScraper(http).Scrape("ROOTBOOK00", null, [], CancellationToken.None);
 
-        Assert.That(results, Is.Empty);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Volumes.Single().Title, Is.EqualTo("New volume"));
+            Assert.That(result.Issue?.Outcome, Is.EqualTo("deferred"));
+            Assert.That(result.Issue?.RetryAt, Is.EqualTo(now.AddMinutes(header == "missing" ? 60 : 5)).Within(2).Seconds);
+        });
+        http.VerifyNoOutstandingExpectation();
     }
 
-    /// <summary>
-    /// Tests that Scrape returns empty when no volume links are found.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task Scrape_ReturnsEmpty_WhenNoVolumeLinks()
+    /// <summary>Stop on a provider block even without a Retry-After header.</summary>
+    /// <param name="status">HTTP response code.</param>
+    [TestCase(HttpStatusCode.Forbidden)]
+    [TestCase(HttpStatusCode.ServiceUnavailable)]
+    [TestCase(HttpStatusCode.OK)]
+    public void Scrape_DefersBlockedRequests(HttpStatusCode status)
     {
-        var mockHttp = new MockHttpMessageHandler();
+        using var http = new MockHttpMessageHandler();
+        http.Expect(BaseUrl + "SERIES0000").Respond(status, "text/html", status == HttpStatusCode.OK
+            ? "Click the button below to continue shopping"
+            : string.Empty);
 
-        // series asin available
-        var rootHtml = "<div id='cardContextDataContainer' data-series-asin='SERIESASIN'></div>";
-        mockHttp.When("https://www.amazon.com/dp/ROOTBOOK*").Respond("text/html", rootHtml);
-
-        // but no links on series page
-        var seriesHtml = "<html><body>No volumes here</body></html>";
-        mockHttp.When("https://www.amazon.com/dp/SERIESASIN*").Respond("text/html", seriesHtml);
-
-        var scraper = new AmazonScraper(mockHttp.ToHttpClient(), this.mapper)
-        {
-            WaitDelayMin = 1,
-            WaitDelayMax = 1,
-        };
-        var series = new SeriesDTO
-        {
-            Id = Guid.NewGuid(),
-            LastVolume = new()
-            {
-                Location = new LocationDTO { Url = "ROOTBOOK", Type = LocationTypeDTO.Kindle },
-            },
-        };
-
-        var results = await scraper.Scrape(series);
-        Assert.That(results, Is.Empty);
+        var blocked = Assert.ThrowsAsync<WatchlistProviderDeferredException>(() =>
+            CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], CancellationToken.None));
+        Assert.That(blocked!.RetryAt, Is.EqualTo(DateTimeOffset.UtcNow.AddHours(1)).Within(2).Seconds);
     }
 
-    /// <summary>
-    /// Tests that Scrape throws when the root HTTP request fails.
-    /// </summary>
+    /// <summary>Do not treat an empty response as a successful check.</summary>
     [Test]
-    public void Scrape_Throws_OnHttpFailure()
+    public void Scrape_RejectsEmptyListing()
     {
-        var mockHttp = new MockHttpMessageHandler();
-        mockHttp.When("https://www.amazon.com/dp/ROOTBOOK*")
-            .Respond(HttpStatusCode.InternalServerError);
-
-        var scraper = new AmazonScraper(mockHttp.ToHttpClient(), this.mapper)
-        {
-            WaitDelayMin = 1,
-            WaitDelayMax = 1,
-        };
-        var series = new SeriesDTO
-        {
-            Id = Guid.NewGuid(),
-            LastVolume = new()
-            {
-                Location = new LocationDTO
-                {
-                    Url = "ROOTBOOK",
-                    Type = LocationTypeDTO.Kindle,
-                },
-            },
-        };
-
-        Assert.ThrowsAsync<HttpRequestException>(() => scraper.Scrape(series));
+        using var http = new MockHttpMessageHandler();
+        http.Expect(BaseUrl + "SERIES0000").Respond("text/html", string.Empty);
+        Assert.ThrowsAsync<InvalidDataException>(() => CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], CancellationToken.None));
     }
+
+    private static AmazonScraper CreateScraper(MockHttpMessageHandler http)
+    {
+        var clients = Substitute.For<IHttpClientFactory>();
+        clients.CreateClient("Watchlist").Returns(http.ToHttpClient());
+        return new AmazonScraper(Testhelper.CreateMapper(), clients) { RequestSpacing = TimeSpan.Zero };
+    }
+
+    private static string Listing(params string[] ids) => string.Concat(ids.Select(id => $"<a class='itemBookTitle' href='/dp/{id}'>Volume</a>"));
+
+    private static string Book(string title, int volume) =>
+        $"<span id='productTitle'>{title}</span><div data-feature-name='seriesBulletWidget_EbooksBooks'><a href='/dp/SERIES0000'>Book {volume} of 6: Sample Series</a></div>";
 }

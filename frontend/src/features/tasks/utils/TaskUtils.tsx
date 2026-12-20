@@ -24,7 +24,13 @@ export const GetTaskFinishedReasonString = (
       return "Completed";
     case FinishedReasonNullable.NUMBER_1:
       return "Error";
+    case FinishedReasonNullable.NUMBER_2:
+      return "Canceled";
+    case FinishedReasonNullable.NUMBER_3:
+      return "Deferred";
+    case FinishedReasonNullable.NUMBER_4:
+      return "Skipped";
     default:
-      return GetTaskFinishedReasonString(FinishedReasonNullable.NUMBER_0);
+      return "Unknown";
   }
 };
