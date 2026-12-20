@@ -23,6 +23,7 @@ public class CleanupFinishedTasks(
     /// <inheritdoc/>
     public override async Task ExecuteTask(IJobExecutionContext context)
     {
+        this.DataStore.RemoveFinishedTasksBefore(DateTimeOffset.UtcNow.AddDays(-7));
         var scheduler = await schedulerFactory.GetScheduler();
 
         var jobsToCheck = new List<JobKey>();
@@ -63,8 +64,8 @@ public class CleanupFinishedTasks(
                 }
             }
 
-            // Delete the job if all triggers completed
-            if (allTriggersComplete)
+            // Durable jobs can schedule their next trigger after the current run finishes.
+            if (allTriggersComplete && (await scheduler.GetJobDetail(jobKey))?.Durable != true)
             {
                 await scheduler.DeleteJob(jobKey);
             }

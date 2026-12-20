@@ -49,15 +49,18 @@ public class CleanupFinishedTasksTests
     }
 
     /// <summary>
-    /// Tests ExecuteTask deletes jobs with all complete triggers.
+    /// Tests cleanup preserves durable jobs between one-shot triggers.
     /// </summary>
+    /// <param name="durable">Whether the job survives without a trigger.</param>
     /// <returns>A task.</returns>
-    [Test]
-    public async Task ExecuteTask_DeletesJobsWithAllCompleteTriggers()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ExecuteTask_DeletesOnlyNonDurableJobsWithCompleteTriggers(bool durable)
     {
         // Setup
-        // - One group with one job, all triggers complete
         var jobKey = new JobKey("Job1", "Group1");
+        var job = JobBuilder.Create<CleanupFinishedTasks>().WithIdentity(jobKey).StoreDurably(durable).Build();
+        this.scheduler.GetJobDetail(jobKey).Returns(job);
         var triggerKey = new TriggerKey("Trigger1", "Group1");
         var trigger = Substitute.For<ITrigger>();
         trigger.Key.Returns(triggerKey);
@@ -72,7 +75,7 @@ public class CleanupFinishedTasksTests
         await this.testee.ExecuteTask(this.context);
 
         // Assert
-        await this.scheduler.Received().DeleteJob(jobKey);
+        await this.scheduler.Received(durable ? 0 : 1).DeleteJob(jobKey);
         this.dataStore.Received().SetProgress(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>());
     }
 

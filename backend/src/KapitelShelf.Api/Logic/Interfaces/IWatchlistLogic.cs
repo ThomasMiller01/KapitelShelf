@@ -12,6 +12,9 @@ namespace KapitelShelf.Api.Logic.Interfaces;
 /// </summary>
 public interface IWatchlistLogic
 {
+    /// <summary>Gets provider issues shared by sequential watchlist runs.</summary>
+    List<WatchlistProviderIssueDTO> ProviderIssues { get; }
+
     /// <summary>
     /// Get the series watchlists for a user.
     /// </summary>
@@ -43,12 +46,12 @@ public interface IWatchlistLogic
     /// <returns>The new watchlist dto.</returns>
     Task<WatchlistDTO?> RemoveFromWatchlist(Guid seriesId, Guid userId);
 
-    /// <summary>
-    /// Update the watchlist and check for new volumes.
-    /// </summary>
-    /// <param name="watchlistId">The id of the watchlist.</param>
-    /// <returns>A task.</returns>
-    Task UpdateWatchlist(Guid watchlistId);
+    /// <summary>Check one shared series and merge usable results.</summary>
+    /// <param name="seriesId">The watched series.</param>
+    /// <param name="issues">Providers already unavailable during this refresh.</param>
+    /// <param name="token">Task cancellation.</param>
+    /// <returns>A new provider issue, if any.</returns>
+    Task<WatchlistProviderIssueDTO?> UpdateWatchlist(Guid seriesId, IReadOnlyList<WatchlistProviderIssueDTO> issues, CancellationToken token);
 
     /// <summary>
     /// Add a watchlist result to the library.

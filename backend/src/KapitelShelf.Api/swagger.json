@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.4",
   "info": {
-    "title": "KapitelShelf.Api, Version=0.5.1.0, Culture=neutral, PublicKeyToken=null",
+    "title": "KapitelShelf.Api, Version=0.5.2.0, Culture=neutral, PublicKeyToken=null",
     "version": "1.0"
   },
   "paths": {
@@ -4048,6 +4048,19 @@
         }
       }
     },
+    "/watchlist/refresh": {
+      "post": {
+        "tags": [
+          "Watchlist"
+        ],
+        "summary": "Queue one immediate watchlist refresh.",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/watchlist": {
       "get": {
         "tags": [
@@ -4829,6 +4842,9 @@
         "enum": [
           0,
           1,
+          2,
+          3,
+          4,
           null
         ],
         "type": "integer",
@@ -5376,6 +5392,11 @@
           "name": {
             "type": "string",
             "description": "Gets or sets the task name.",
+            "nullable": true
+          },
+          "triggerName": {
+            "type": "string",
+            "description": "Gets or sets the trigger responsible for this execution.",
             "nullable": true
           },
           "category": {

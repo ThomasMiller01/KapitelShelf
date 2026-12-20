@@ -3,6 +3,8 @@
 // </copyright>
 
 using KapitelShelf.Api.DTOs.Notifications;
+using KapitelShelf.Api.DTOs.Tasks;
+using KapitelShelf.Api.Logic;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Tasks;
 using Microsoft.Extensions.Logging;
@@ -62,6 +64,35 @@ public class TaskBaseTests
         Assert.That(this.testee.ExecuteTaskCalled, Is.True);
     }
 
+    /// <summary>Finished runs remain available even with no Quartz jobs or triggers.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task GetTasks_ShowsEachOneShotRunNewestFirst()
+    {
+        var store = new TaskRuntimeDataStore();
+        var factory = Substitute.For<ISchedulerFactory>();
+        var scheduler = Substitute.For<IScheduler>();
+        factory.GetScheduler().Returns(scheduler);
+        scheduler.GetJobGroupNames().Returns(Array.Empty<string>());
+        scheduler.GetCurrentlyExecutingJobs().Returns(Array.Empty<IJobExecutionContext>());
+        var logic = new TasksLogic(Testhelper.CreateMapper(), factory, store);
+        this.context.Trigger.Returns(TriggerBuilder.Create().StartNow().Build());
+
+        var task = new TestTaskBase(store, this.logger, this.notificationsLogic);
+        await task.Execute(this.context);
+        task.OnExecuteTask = _ => throw new InvalidOperationException();
+        await task.Execute(this.context);
+        task.OnExecuteTask = _ => throw new OperationCanceledException();
+        await task.Execute(this.context);
+
+        var results = await logic.GetTasks();
+        Assert.Multiple(() =>
+        {
+            Assert.That(results.Select(t => t.State), Is.All.EqualTo(TaskState.Finished));
+            Assert.That(results.Select(t => t.FinishedReason), Is.EqualTo(new[] { FinishedReason.Canceled, FinishedReason.Error, FinishedReason.Completed }));
+        });
+    }
+
     /// <summary>
     /// Tests Execute handles OperationCanceledException and logs warning.
     /// </summary>
@@ -73,7 +104,7 @@ public class TaskBaseTests
 
         // Execute and Assert
         Assert.DoesNotThrowAsync(async () => await this.testee.Execute(this.context));
-        this.dataStore.DidNotReceive().ClearData(Arg.Any<string>());
+        this.dataStore.Received().ClearData("TestGroup.UnitTestJob");
     }
 
     /// <summary>
@@ -97,7 +128,7 @@ public class TaskBaseTests
             type: NotificationTypeDto.System,
             severity: NotificationSeverityDto.Medium,
             source: "Task Base");
-        this.dataStore.DidNotReceive().ClearData(Arg.Any<string>());
+        this.dataStore.Received().ClearData("TestGroup.UnitTestJob");
     }
 
     /// <summary>

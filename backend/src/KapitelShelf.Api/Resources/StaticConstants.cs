@@ -80,6 +80,11 @@ namespace KapitelShelf.Api.Resources
         public static readonly string DynamicSettingCloudStorageExperimentalBisync = "cloudstorage.rclone.experimental-bisync";
 
         /// <summary>
+        /// The automatic watchlist updates setting.
+        /// </summary>
+        public static readonly string DynamicSettingWatchlistAutomaticUpdates = "watchlist.automatic-updates";
+
+        /// <summary>
         /// Dynamic setting ai enabled features.
         /// </summary>
         public static readonly string DynamicSettingAiEnabledFeatures = "ai.enabled.features";

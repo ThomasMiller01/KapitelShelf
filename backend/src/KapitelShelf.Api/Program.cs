@@ -46,6 +46,12 @@ Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 builder.Services.AddControllers();
 
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("Watchlist", client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        AutomaticDecompression = System.Net.DecompressionMethods.All,
+    });
 builder.Services.AddHttpClient("Dictionary", client => client.Timeout = TimeSpan.FromSeconds(15))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
     .RemoveAllLoggers();

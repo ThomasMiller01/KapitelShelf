@@ -1,8 +1,8 @@
-﻿// <copyright file="WatchlistLogic.cs" company="KapitelShelf">
+// <copyright file="WatchlistLogic.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
-using System.Runtime.CompilerServices;
+using System.Globalization;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.Notifications;
 using KapitelShelf.Api.DTOs.Watchlist;
@@ -12,10 +12,9 @@ using KapitelShelf.Api.Logic.Interfaces.Storage;
 using KapitelShelf.Api.Mappings;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Data;
+using KapitelShelf.Data.Models;
 using KapitelShelf.Data.Models.Watchlists;
 using Microsoft.EntityFrameworkCore;
-
-[assembly: InternalsVisibleTo("KapitelShelf.Api.Tests")]
 
 namespace KapitelShelf.Api.Logic;
 
@@ -26,21 +25,21 @@ namespace KapitelShelf.Api.Logic;
 /// <param name="mapper">The mapper.</param>
 /// <param name="seriesLogic">The series logic.</param>
 /// <param name="booksLogic">The books logic.</param>
-/// <param name="watchlistScraperManager">The watchlist scraper manager.</param>
 /// <param name="bookStorage">The book storage.</param>
 /// <param name="metadataLogic">The metadata logic.</param>
+/// <param name="scrapers">The watchlist scrapers.</param>
+/// <param name="notifications">User notifications.</param>
 /// <param name="logger">The logger.</param>
-/// <param name="notifications">The notifications logic.</param>
 public class WatchlistLogic(
     IDbContextFactory<KapitelShelfDBContext> dbContextFactory,
     Mapper mapper,
     ISeriesLogic seriesLogic,
     IBooksLogic booksLogic,
-    IWatchlistScraperManager watchlistScraperManager,
     IBookStorage bookStorage,
     IMetadataLogic metadataLogic,
-    ILogger<WatchlistLogic> logger,
-    INotificationsLogic notifications) : IWatchlistLogic
+    IWatchlistScraperManager scrapers,
+    INotificationsLogic notifications,
+    ILogger<WatchlistLogic> logger) : IWatchlistLogic
 {
     private readonly IDbContextFactory<KapitelShelfDBContext> dbContextFactory = dbContextFactory;
 
@@ -50,15 +49,12 @@ public class WatchlistLogic(
 
     private readonly IBooksLogic booksLogic = booksLogic;
 
-    private readonly IWatchlistScraperManager watchlistScraperManager = watchlistScraperManager;
-
     private readonly IBookStorage bookStorage = bookStorage;
 
     private readonly IMetadataLogic metadataLogic = metadataLogic;
 
-    private readonly ILogger<WatchlistLogic> logger = logger;
-
-    private readonly INotificationsLogic notifications = notifications;
+    /// <inheritdoc/>
+    public List<WatchlistProviderIssueDTO> ProviderIssues { get; } = [];
 
     /// <inheritdoc/>
     public async Task<List<WatchlistDTO>> GetWatchlistAsync(Guid userId)
@@ -149,9 +145,6 @@ public class WatchlistLogic(
         await context.Watchlist.AddAsync(watchlistModel);
         await context.SaveChangesAsync();
 
-        // update the watchlist (fire and forget)
-        _ = this.UpdateWatchlist(watchlistModel.Id);
-
         // set the series for mapping
         watchlistModel.Series = this.mapper.SeriesDtoToSeriesModel(series);
 
@@ -163,6 +156,7 @@ public class WatchlistLogic(
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
+        await using var transaction = await context.Database.BeginTransactionAsync();
         var seriesWatchlistModel = await context.Watchlist
             .Include(x => x.Series)
             .FirstOrDefaultAsync(x => x.SeriesId == seriesId && x.UserId == userId);
@@ -184,102 +178,99 @@ public class WatchlistLogic(
                 .ExecuteDeleteAsync();
         }
 
+        await transaction.CommitAsync();
         return this.mapper.WatchlistModelToSeriesWatchlistDto(seriesWatchlistModel);
     }
 
     /// <inheritdoc/>
-    public async Task UpdateWatchlist(Guid watchlistId)
+    public async Task<WatchlistProviderIssueDTO?> UpdateWatchlist(
+        Guid seriesId, IReadOnlyList<WatchlistProviderIssueDTO> issues, CancellationToken token)
     {
-        using var context = await this.dbContextFactory.CreateDbContextAsync();
-
-        var watchlist = await context.Watchlist
-            .Include(x => x.Series)
-                .ThenInclude(x => x.Books)
-                    .ThenInclude(x => x.Location)
-            .AsSingleQuery()
-            .FirstOrDefaultAsync(x => x.Id == watchlistId);
-
-        if (watchlist?.Series is null)
+        await using var db = await this.dbContextFactory.CreateDbContextAsync(token);
+        var series = await db.Series.AsNoTracking()
+            .Include(x => x.Books).ThenInclude(x => x.Location)
+            .SingleOrDefaultAsync(x => x.Id == seriesId, token);
+        var location = series?.Books.OrderByDescending(b => b.SeriesNumber).FirstOrDefault()?.Location;
+        if (series is null || string.IsNullOrWhiteSpace(location?.Url))
         {
-            return;
+            return new("Watchlist", "failed", null);
         }
 
-        // immediately update the last checked time to prevent duplicate scraping
-        watchlist.LastChecked = DateTime.UtcNow;
-        await context.SaveChangesAsync();
+        var scraper = scrapers.GetScraper(this.mapper.LocationTypeToLocationTypeDto(location.Type));
+        if (issues.Any(issue => issue.Provider == scraper.Provider))
+        {
+            return null;
+        }
 
-        List<WatchlistResultModel> volumes;
+        var watchers = await db.Watchlist.Where(w => w.SeriesId == seriesId).ToListAsync(token);
+        if (watchers.Count == 0)
+        {
+            return null;
+        }
+
+        var seriesKey = watchers.FirstOrDefault(w => w.ProviderSeriesId != null)?.ProviderSeriesId;
+        var known = series.Books.Where(b => b.Location?.Type == location.Type)
+            .Select(b => b.Location!.Url).OfType<string>().ToList();
+        var results = await db.WatchlistResults
+            .Where(r => r.SeriesId == seriesId && r.LocationType == location.Type)
+            .Select(r => new { r.LocationUrl, r.ReleaseDate, r.DetailsCheckedAt })
+            .ToListAsync(token);
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var cached in results)
+        {
+            // Provider release dates are stored as text. Unknown dates still get weekly checks.
+            var released = DateTime.TryParse(cached.ReleaseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                && date.Date <= now.UtcDateTime.Date;
+            if (released || cached.DetailsCheckedAt > now.AddDays(-7))
+            {
+                known.Add(cached.LocationUrl);
+            }
+        }
+
+        WatchlistScrapeResultDTO result;
         try
         {
-            volumes = await this.watchlistScraperManager.Scrape(this.mapper.SeriesModelToSeriesDto(watchlist.Series));
+            result = await scraper.Scrape(location.Url, seriesKey, known, token);
         }
-        catch (Exception ex)
+        catch (WatchlistProviderDeferredException ex)
         {
-            _ = this.notifications.AddNotification(
-                    "UpdateWatchlistSeriesFailed",
-                    titleArgs: [watchlist.Series.Name],
-                    messageArgs: [watchlist.Series.Name, ex.Message],
-                    type: NotificationTypeDto.Error,
-                    severity: NotificationSeverityDto.High,
-                    source: "Task [Update Watchlists]",
-                    userId: watchlist.UserId);
-
-            this.logger.LogError(ex, "Error updating series watchlist with id {Id}", watchlist.Id);
-            return;
+            return new(scraper.Provider, "deferred", ex.RetryAt);
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            logger.LogError(ex, "{Provider} failed for series {SeriesId}", scraper.Provider, seriesId);
+            result = new(seriesKey, [], new(scraper.Provider, "failed", null));
         }
 
-        // filter any volumes that do not exist in the library
-        var existingBookTitles = watchlist.Series.Books
-            .Select(x => x.Title);
-
-        volumes = volumes
-            .Where(x => !existingBookTitles.Contains(x.Title ?? string.Empty))
-            .ToList();
-
-        // only keep the volumes after the last from the library
-        var lastExistingVolume = watchlist.Series.Books
-            .OrderByDescending(x => x.ReleaseDate)
-            .FirstOrDefault();
-
-        volumes = volumes
-            .Where(x => x.Volume > (lastExistingVolume?.SeriesNumber ?? 0))
-            .ToList();
-
-        // add/update the volumes
-        foreach (var volume in volumes)
+        foreach (var watcher in watchers)
         {
-            var volumeModel = await context.WatchlistResults
-                .FirstOrDefaultAsync(x => x.SeriesId == volume.SeriesId && x.Volume == volume.Volume);
+            watcher.ProviderSeriesId = result.ProviderSeriesId ?? seriesKey;
 
-            if (volumeModel is null)
+            // Rotate failed checks behind other due series. Deferred checks can resume after Retry-After.
+            if (result.Issue?.RetryAt is null)
             {
-                // add new volume
-                volume.Id = Guid.NewGuid();
-                context.WatchlistResults.Add(volume);
+                watcher.LastChecked = DateTime.UtcNow;
+            }
+        }
 
-                _ = this.notifications.AddNotification(
+        var added = await SaveVolumes(db, series, result.Volumes, token);
+        foreach (var volume in added)
+        {
+            foreach (var watcher in watchers)
+            {
+                _ = notifications.AddNotification(
                     "WatchlistNewVolumeFound",
-                    titleArgs: [watchlist.Series.Name],
+                    titleArgs: [series.Name],
                     messageArgs: [volume.Volume ?? 0, volume.Title],
                     type: NotificationTypeDto.Info,
                     severity: NotificationSeverityDto.Medium,
                     source: "Watchlist",
-                    userId: watchlist.UserId);
-            }
-            else
-            {
-                // update volume data
-                volumeModel.Title = volume.Title;
-                volumeModel.Description = volume.Description;
-                volumeModel.ReleaseDate = volume.ReleaseDate;
-                volumeModel.Pages = volume.Pages;
-                volumeModel.CoverUrl = volume.CoverUrl;
-                volumeModel.Categories = volume.Categories;
-                volumeModel.Tags = volume.Tags;
+                    userId: watcher.UserId);
             }
         }
 
-        await context.SaveChangesAsync();
+        return result.Issue;
     }
 
     /// <inheritdoc/>
@@ -322,4 +313,64 @@ public class WatchlistLogic(
 
         return bookDto;
     }
+
+    private static async Task<List<WatchlistResultModel>> SaveVolumes(
+        KapitelShelfDBContext db, SeriesModel series, IReadOnlyList<WatchlistResultModel> volumes, CancellationToken token)
+    {
+        var existing = await db.WatchlistResults.Where(x => x.SeriesId == series.Id).ToListAsync(token);
+        var added = new List<WatchlistResultModel>();
+        var lastVolume = series.Books.Max(x => x.SeriesNumber);
+        foreach (var volume in volumes)
+        {
+            if (volume.Volume is null || volume.Volume <= lastVolume
+                || string.IsNullOrWhiteSpace(volume.Title)
+                || series.Books.Any(book => book.Title == volume.Title
+                    || (book.Location?.Type == volume.LocationType && book.Location.Url == volume.LocationUrl)))
+            {
+                continue;
+            }
+
+            volume.SeriesId = series.Id;
+            volume.DetailsCheckedAt = DateTimeOffset.UtcNow;
+            var current = existing.FirstOrDefault(x => x.LocationType == volume.LocationType && x.LocationUrl == volume.LocationUrl)
+                ?? existing.FirstOrDefault(x => x.Volume == volume.Volume);
+            if (current is null)
+            {
+                volume.Id = Guid.NewGuid();
+                existing.Add(volume);
+                added.Add(volume);
+                db.WatchlistResults.Add(volume);
+            }
+            else
+            {
+                Merge(current, volume);
+            }
+        }
+
+        await db.SaveChangesAsync(token);
+        return added;
+    }
+
+    private static void Merge(WatchlistResultModel current, WatchlistResultModel incoming)
+    {
+        current.Title = incoming.Title;
+        current.Description = NonBlank(incoming.Description, current.Description);
+        current.ReleaseDate = NonBlank(incoming.ReleaseDate, current.ReleaseDate);
+        current.CoverUrl = NonBlank(incoming.CoverUrl, current.CoverUrl);
+        current.Pages = incoming.Pages is > 0 ? incoming.Pages : current.Pages;
+        current.Authors = MergeValues(current.Authors, incoming.Authors);
+        current.Categories = MergeValues(current.Categories, incoming.Categories);
+        current.Tags = MergeValues(current.Tags, incoming.Tags);
+
+        // Freshness applies to the identifier whose details were checked.
+        if (current.LocationType == incoming.LocationType && current.LocationUrl == incoming.LocationUrl)
+        {
+            current.DetailsCheckedAt = incoming.DetailsCheckedAt;
+        }
+    }
+
+    private static string? NonBlank(string? value, string? fallback) => string.IsNullOrWhiteSpace(value) ? fallback : value;
+
+    private static List<string> MergeValues(List<string> current, List<string> incoming) =>
+        current.Union(incoming.Where(x => !string.IsNullOrWhiteSpace(x)), StringComparer.OrdinalIgnoreCase).ToList();
 }

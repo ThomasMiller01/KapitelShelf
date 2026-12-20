@@ -8,6 +8,9 @@ import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
 import { HiddenFilter } from "../../shared/components/base/HiddenFilter";
 
+const nextExecutionTime = (task: TaskDTO): number =>
+  task.nextExecution ? Date.parse(task.nextExecution) : Infinity;
+
 export const TasksPage = (): ReactElement => {
   const { data: tasks, isLoading, isError, refetch } = useTasksList();
 
@@ -57,7 +60,9 @@ export const TasksPage = (): ReactElement => {
         name="Scheduled Tasks"
         icon={<TaskStateIcon state={TaskState.NUMBER_0} />}
         tasks={
-          filteredTasks?.filter((x) => x.state === TaskState.NUMBER_0) ?? []
+          filteredTasks
+            .filter((task) => task.state === TaskState.NUMBER_0)
+            .sort((a, b) => nextExecutionTime(a) - nextExecutionTime(b))
         }
       />
       <TaskList

@@ -9,6 +9,7 @@ import {
 } from "../../features/settings";
 import { DictionarySettings } from "../../features/settings/components/DictionarySettings";
 import { TranslationSettings } from "../../features/settings/components/TranslationSettings";
+import { WatchlistSettings } from "../../features/settings/components/WatchlistSettings";
 import { IsMobileApp } from "../../shared/utils/MobileUtils";
 
 export const SettingsPage = (): ReactElement => {
@@ -18,6 +19,7 @@ export const SettingsPage = (): ReactElement => {
     <Box padding="20px">
       <Typography variant="h5">Settings</Typography>
       {IsMobileApp() && <MobileSettings />}
+      <WatchlistSettings settings={settings ?? []} />
       <CloudStorageSettings settings={settings ?? []} />
       <TranslationSettings />
       <DictionarySettings />

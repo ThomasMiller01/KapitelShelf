@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Collections.Concurrent;
+using KapitelShelf.Api.DTOs.Tasks;
 
 namespace KapitelShelf.Api.Tasks;
 
@@ -14,6 +15,39 @@ public class TaskRuntimeDataStore : ITaskRuntimeDataStore
     private readonly ConcurrentDictionary<string, int> progress = new();
 
     private readonly ConcurrentDictionary<string, string> message = new();
+
+    private readonly List<TaskDTO> finished = [];
+
+    /// <inheritdoc/>
+    public void AddFinishedTask(TaskDTO task)
+    {
+        lock (this.finished)
+        {
+            this.finished.Insert(0, task);
+            if (this.finished.Count > 100)
+            {
+                this.finished.RemoveAt(100);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<TaskDTO> GetFinishedTasks()
+    {
+        lock (this.finished)
+        {
+            return this.finished.ToArray();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void RemoveFinishedTasksBefore(DateTimeOffset before)
+    {
+        lock (this.finished)
+        {
+            this.finished.RemoveAll(task => task.LastExecution < before);
+        }
+    }
 
     /// <inheritdoc/>
     public void SetProgress(string jobKey, int percentage) => this.progress[jobKey] = percentage;
