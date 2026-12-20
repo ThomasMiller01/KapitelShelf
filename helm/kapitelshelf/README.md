@@ -2,7 +2,7 @@
 
 KapitelShelf helm chart for deploying the KapitelShelf application stack, including optional PostgreSQL database support. Provides a flexible setup for both self-contained and external database configurations.
 
-![Version: 0.5.2](https://img.shields.io/badge/Version-0.5.2-informational?style=flat-square) 
+![Version: 0.5.3](https://img.shields.io/badge/Version-0.5.3-informational?style=flat-square) 
 
 **Homepage:** <https://github.com/ThomasMiller01/KapitelShelf>
 
@@ -86,7 +86,7 @@ The bundled service downloads English, German, and Russian models by default and
 
 Set `global.deployWiktApi=true` to deploy WiktApi with the server and importer images built from the upstream [WiktApi source](https://github.com/TheAlexLichter/wiktionary-api) for each KapitelShelf release. The chart uses images tagged with its app version. To use an existing self-hosted instance, leave bundled WiktApi disabled and set `wiktapi.externalBaseUrl`.
 
-The bundled deployment imports English, German, and Russian on first startup and reuses the database on its persistent volume. Set `wiktapi.editions` before the first import to choose other editions. Allow time and disk space for the initial download and import.
+The bundled deployment imports English, German, and Russian on first startup and reuses the database on its persistent volume. Set `wiktapi.editions` before the first import to choose other editions. Allow time and disk space for the initial download and import. If the importer is repeatedly killed because it exceeds its memory limit, increase `wiktapi.initResources.limits.memory`.
 
 ## Installing the Chart
 
@@ -114,7 +114,7 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 |-----|------|---------|-------------|
 | api.image.pullPolicy | string | `"IfNotPresent"` | Docker [imagePullPolicy](https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images) |
 | api.image.repository | string | `"thomasmiller01/kapitelshelf-api"` | Docker image repository |
-| api.image.tag | string | `"0.5.2"` | Docker image tag |
+| api.image.tag | string | `"0.5.3"` | Docker image tag |
 | api.ingress.annotations | object | `{}` | Additional annotations<br /> e.g. `cert-manager.io/cluster-issuer: "letsencrypt-prod"` |
 | api.ingress.enabled | bool | `false` | Whether to enable an ingress resource for the api |
 | api.ingress.host | string | `nil` | Hostname for the api ingress<br /> e.g. `"api.example.com"` |
@@ -142,7 +142,7 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 |-----|------|---------|-------------|
 | frontend.image.pullPolicy | string | `"IfNotPresent"` | Docker [imagePullPolicy](https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images) |
 | frontend.image.repository | string | `"thomasmiller01/kapitelshelf-frontend"` | Docker image repository |
-| frontend.image.tag | string | `"0.5.2"` | Docker image tag |
+| frontend.image.tag | string | `"0.5.3"` | Docker image tag |
 | frontend.ingress.annotations | object | `{}` | Additional annotations<br /> e.g. `cert-manager.io/cluster-issuer: "letsencrypt-prod"` |
 | frontend.ingress.enabled | bool | `false` | Whether to enable an ingress resource for the frontend |
 | frontend.ingress.host | string | `nil` | Hostname for the frontend ingress<br /> e.g. `"frontend.example.com"` |
@@ -174,8 +174,8 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 | libretranslate.languages | string | `"en,de,ru"` | Comma-separated language codes for model downloads. An empty string loads all available models. |
 | libretranslate.persistence.size | string | `"10Gi"` | Size of the LibreTranslate model storage |
 | libretranslate.persistence.storageClass | string | `nil` | Storage class for LibreTranslate models. Uses the cluster default if unset. |
-| libretranslate.resources.limits | object | `{"cpu":"1","memory":"512Mi"}` | LibreTranslate resource limits |
-| libretranslate.resources.requests | object | `{"cpu":"100m","memory":"256Mi"}` | LibreTranslate resource requests |
+| libretranslate.resources.limits | object | `{"cpu":"1","memory":"2Gi"}` | LibreTranslate resource limits |
+| libretranslate.resources.requests | object | `{"cpu":"100m","memory":"1Gi"}` | LibreTranslate resource requests |
 | libretranslate.service.port | int | `5000` | Port of the internal LibreTranslate service |
 
 ### Ollama Values _[SubChart]_
@@ -206,16 +206,16 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 | wiktapi.externalBaseUrl | string | `nil` | Base URL of an existing self-hosted WiktApi instance. Used when bundled WiktApi is disabled. |
 | wiktapi.image.pullPolicy | string | `"IfNotPresent"` | Docker image pull policy |
 | wiktapi.image.repository | string | `"thomasmiller01/kapitelshelf-wiktapi"` | WiktApi server image repository |
-| wiktapi.image.tag | string | `"0.5.2"` | WiktApi server image tag |
+| wiktapi.image.tag | string | `"0.5.3"` | WiktApi server image tag |
 | wiktapi.initImage.pullPolicy | string | `"IfNotPresent"` | Docker image pull policy for the importer |
 | wiktapi.initImage.repository | string | `"thomasmiller01/kapitelshelf-wiktapi-init"` | WiktApi importer image repository |
-| wiktapi.initImage.tag | string | `"0.5.2"` | WiktApi importer image tag |
-| wiktapi.initResources.limits | object | `{"cpu":"1","memory":"1Gi"}` | Dictionary importer resource limits |
-| wiktapi.initResources.requests | object | `{"cpu":"500m","memory":"512Mi"}` | Dictionary importer resource requests |
+| wiktapi.initImage.tag | string | `"0.5.3"` | WiktApi importer image tag |
+| wiktapi.initResources.limits | object | `{"cpu":"1","memory":"2Gi"}` | Dictionary importer resource limits |
+| wiktapi.initResources.requests | object | `{"cpu":"500m","memory":"1Gi"}` | Dictionary importer resource requests |
 | wiktapi.persistence.size | string | `"50Gi"` | Storage for the dictionary database and initial import files |
 | wiktapi.persistence.storageClass | string | `nil` | Storage class for the WiktApi database. Uses the cluster default if unset. |
-| wiktapi.resources.limits | object | `{"cpu":"500m","memory":"512Mi"}` | WiktApi server resource limits |
-| wiktapi.resources.requests | object | `{"cpu":"100m","memory":"256Mi"}` | WiktApi server resource requests |
+| wiktapi.resources.limits | object | `{"cpu":"500m","memory":"2Gi"}` | WiktApi server resource limits |
+| wiktapi.resources.requests | object | `{"cpu":"100m","memory":"1Gi"}` | WiktApi server resource requests |
 | wiktapi.service.port | int | `3000` | Port of the internal WiktApi service |
 
 ## Source Code

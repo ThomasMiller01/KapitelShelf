@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.3](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.5.2...v0.5.3) (2026-12-20)
+
+
+### Features
+
+* [Frontend, Backend] make watchlist updating more robust ([#448](https://github.com/ThomasMiller01/KapitelShelf/issues/448)) ([9534fb7](https://github.com/ThomasMiller01/KapitelShelf/commit/9534fb7b804b3393ee91bc5b54882caaa558f32b))
+
+
+### Bug Fixes
+
+* [Frontend] allow mobile text selection in page-turn zones ([#444](https://github.com/ThomasMiller01/KapitelShelf/issues/444)) ([6a9302a](https://github.com/ThomasMiller01/KapitelShelf/commit/6a9302a160e4f981347f641e649a8b1f0bac33c2))
+* [Helm] increase LibreTranslate and Wiktapi resource limits ([#442](https://github.com/ThomasMiller01/KapitelShelf/issues/442)) ([ab884b9](https://github.com/ThomasMiller01/KapitelShelf/commit/ab884b9b637c75c73fb698daaa6f5bca18c4b1a1))
+* [Helm] prevent WiktApi restart loops after an import OOM ([#445](https://github.com/ThomasMiller01/KapitelShelf/issues/445)) ([d5bd5db](https://github.com/ThomasMiller01/KapitelShelf/commit/d5bd5dbad1eac3f04362ca04a9850ca8f25ccc00))
+
 ## [0.5.2](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.5.1...v0.5.2) (2026-12-13)
 
 
