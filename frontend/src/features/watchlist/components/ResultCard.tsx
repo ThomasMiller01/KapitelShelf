@@ -14,20 +14,24 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import bookCover from "../../../assets/books/nocover.png";
-import { useMobile } from "../../../shared/hooks/useMobile";
 import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
-import { useAddResultToLibrary } from "../hooks/api/useAddResultToLibrary";
-import { LocationUrl } from "../../location/utils/LocationUtils";
-import { FormatTimeUntil } from "../../../shared/utils/TimeUtils";
 import ItemCardLayout, {
   MetadataItem,
 } from "../../../shared/components/layout/ItemCard/ItemCardLayout";
+import { useMobile } from "../../../shared/hooks/useMobile";
+import { FormatTimeUntil } from "../../../shared/utils/TimeUtils";
+import { LocationUrl } from "../../location/utils/LocationUtils";
+import { useAddResultToLibrary } from "../hooks/api/useAddResultToLibrary";
 
 interface ResultCardProps {
   book: BookDTO;
+  stacked?: boolean;
 }
 
-export const ResultCard: React.FC<ResultCardProps> = ({ book }) => {
+export const ResultCard: React.FC<ResultCardProps> = ({
+  book,
+  stacked = false,
+}) => {
   const { isMobile } = useMobile();
   const navigate = useNavigate();
 
@@ -55,6 +59,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({ book }) => {
         itemVariant="normal"
         small
         raised
+        stacked={stacked}
         title={book.title}
         link={!isReleased ? LocationUrl(book.location!) : undefined}
         externalLink

@@ -6,9 +6,9 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { TransitionGroup } from "react-transition-group";
 
-import { useMobile } from "../../../shared/hooks/useMobile";
 import type { WatchlistDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
 import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
+import { useMobile } from "../../../shared/hooks/useMobile";
 import { ResultCard } from "./ResultCard";
 
 interface WatchlistDetailsProps {
@@ -60,7 +60,10 @@ export const WatchlistDetails: React.FC<WatchlistDetailsProps> = ({
         <Grid container spacing={2}>
           {/* next released volume */}
           <Grid key={items[0].id}>
-            <ResultCard book={items[0]} />
+            <ResultCard
+              book={items[0]}
+              stacked={items.length > 1 && !showAll}
+            />
           </Grid>
 
           {/* additional volumes */}

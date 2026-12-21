@@ -1,11 +1,11 @@
 import type { Theme } from "@emotion/react";
-import type { SxProps, TooltipProps } from "@mui/material";
+import type { Theme as MuiTheme, SxProps, TooltipProps } from "@mui/material";
 import {
   Box,
   CardActionArea,
   Chip,
-  Grid,
   Link as ExternalLink,
+  Grid,
   Stack,
   styled,
   Tooltip,
@@ -58,6 +58,7 @@ export interface ItemCardLayoutProps {
   selected?: boolean;
   small?: boolean;
   raised?: boolean;
+  stacked?: boolean;
   itemVariant?: ItemCardType;
 }
 
@@ -200,6 +201,16 @@ export const ActionWrapper: React.FC<ActionWrapperProps> = ({
   }
 
   return <Box sx={sx}>{children}</Box>;
+};
+
+export const StackedCardShadow = (theme: MuiTheme, raised: boolean): string => {
+  const { grey, background } = theme.palette;
+  return [
+    theme.shadows[raised ? 8 : 1],
+    `4px -4px 0 ${grey[600]}`,
+    `4px -4px 0 1px ${background.default}`,
+    `8px -8px 0 ${grey[700]}`,
+  ].join(", ");
 };
 
 export default ItemCardLayout;
