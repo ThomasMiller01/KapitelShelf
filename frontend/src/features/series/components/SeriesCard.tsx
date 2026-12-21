@@ -2,14 +2,14 @@ import React, { type ReactElement } from "react";
 
 import { Rating } from "@mui/material";
 import bookCover from "../../../assets/books/nocover.png";
-import { useMobile } from "../../../shared/hooks/useMobile";
 import type { SeriesDTO } from "../../../lib/api/KapitelShelf.Api/api";
-import { CoverUrl } from "../../../shared/utils/FileUtils";
 import type { ItemCardType } from "../../../shared/components/layout/ItemCard/ItemCardLayout";
 import ItemCardLayout, {
   ItemsMetadata,
   MetadataItem,
 } from "../../../shared/components/layout/ItemCard/ItemCardLayout";
+import { useMobile } from "../../../shared/hooks/useMobile";
+import { CoverUrl } from "../../../shared/utils/FileUtils";
 
 interface SeriesCardProps {
   series: SeriesDTO;
@@ -42,6 +42,7 @@ const SeriesCard = ({
       fallbackImage={bookCover}
       badge={(series.totalBooks ?? 0) > 1 ? series.totalBooks?.toString() : ""}
       squareBadge={false}
+      stacked={(series.totalBooks ?? 0) > 1}
       metadata={[
         showMetadata ? (
           <>

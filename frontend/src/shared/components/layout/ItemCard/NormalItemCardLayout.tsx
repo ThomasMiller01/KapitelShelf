@@ -10,7 +10,11 @@ import {
 import { type ReactElement, useState } from "react";
 
 import { useMobile } from "../../../hooks/useMobile";
-import { ActionWrapper, type ItemCardLayoutProps } from "./ItemCardLayout";
+import {
+  ActionWrapper,
+  type ItemCardLayoutProps,
+  StackedCardShadow,
+} from "./ItemCardLayout";
 
 export const NormalMetadataItem = styled(Typography)(({ theme }) => ({
   fontSize: "0.9rem",
@@ -31,6 +35,7 @@ const NormalItemCardLayout = ({
   selected,
   small = false,
   raised = false,
+  stacked = false,
 }: ItemCardLayoutProps): ReactElement => {
   const { isMobile } = useMobile();
 
@@ -49,6 +54,9 @@ const NormalItemCardLayout = ({
         },
         maxWidth: small ? 150 : 200,
         height: "100%",
+        ...(stacked && {
+          boxShadow: (theme): string => StackedCardShadow(theme, raised),
+        }),
         "&[data-active]": {
           backgroundColor: "action.selected",
           "&:hover": {

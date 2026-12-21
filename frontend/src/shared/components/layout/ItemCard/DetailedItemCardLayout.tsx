@@ -15,6 +15,7 @@ import {
   ActionWrapper,
   type ItemCardLayoutProps,
   type MetadataItemProps,
+  StackedCardShadow,
 } from "./ItemCardLayout";
 
 export const DetailedMetadataItem = ({
@@ -47,6 +48,7 @@ const DetailedItemCardLayout = ({
   metadata = [],
   selected = false,
   raised = false,
+  stacked = false,
 }: ItemCardLayoutProps): ReactElement => {
   const { isMobile } = useMobile();
 
@@ -58,6 +60,9 @@ const DetailedItemCardLayout = ({
       raised={raised}
       sx={{
         width: "100%",
+        ...(stacked && {
+          boxShadow: (theme): string => StackedCardShadow(theme, raised),
+        }),
         "&[data-active]": {
           backgroundColor: "action.selected",
           "&:hover": {

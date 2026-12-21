@@ -24,6 +24,9 @@ const NextWatchlistReleasesList = (): ReactElement => {
 
   const { arrivingSoon } = SplitByReleaseWindow(data);
   const flattened = arrivingSoon.flatMap((x) => x.items ?? []);
+  if (flattened.length === 0) {
+    return <></>;
+  }
 
   return (
     <ScrollableList
