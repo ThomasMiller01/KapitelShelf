@@ -9,8 +9,10 @@ export const WatchlistPage = (): ReactElement => {
   const { isMobile } = useMobile();
   return (
     <Box padding={isMobile ? "10px" : "20px"}>
-      <Typography variant="h5">Watchlist</Typography>
-      <WatchlistRefresh />
+      <Box display="flex" alignItems="center" justifyContent="space-between">
+        <Typography variant="h5">Watchlist</Typography>
+        <WatchlistRefresh />
+      </Box>
       <Watchlist />
     </Box>
   );

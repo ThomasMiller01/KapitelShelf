@@ -193,7 +193,7 @@ public class WatchlistLogic(
         var location = series?.Books.OrderByDescending(b => b.SeriesNumber).FirstOrDefault()?.Location;
         if (series is null || string.IsNullOrWhiteSpace(location?.Url))
         {
-            return new("Watchlist", "failed", null);
+            return new("Watchlist", "failed", null, "The series or its latest book URL is missing.");
         }
 
         var scraper = scrapers.GetScraper(this.mapper.LocationTypeToLocationTypeDto(location.Type));
@@ -240,7 +240,7 @@ public class WatchlistLogic(
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
             logger.LogError(ex, "{Provider} failed for series {SeriesId}", scraper.Provider, seriesId);
-            result = new(seriesKey, [], new(scraper.Provider, "failed", null));
+            result = new(seriesKey, [], WatchlistProviderIssueDTO.Failed(scraper.Provider, ex));
         }
 
         foreach (var watcher in watchers)

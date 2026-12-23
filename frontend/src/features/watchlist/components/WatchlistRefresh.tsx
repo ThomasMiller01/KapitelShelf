@@ -1,11 +1,23 @@
-import { Alert, Button, Stack, Typography } from "@mui/material";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import SyncIcon from "@mui/icons-material/Sync";
+import {
+  IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Stack,
+  Typography,
+} from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ReactElement, useEffect } from "react";
+import { useSnackbar } from "notistack";
+import { type ReactElement, useEffect, useState } from "react";
 
 import {
   FinishedReasonNullable,
   TaskState,
 } from "../../../lib/api/KapitelShelf.Api";
+import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
 import PulsatingBadge from "../../../shared/components/base/feedback/PulsatingDot";
 import { useApi } from "../../../shared/contexts/ApiProvider";
 import { FormatTime } from "../../../shared/utils/TimeUtils";
@@ -15,6 +27,7 @@ import { useTasksList } from "../../tasks/hooks/api/useTasksList";
 export const WatchlistRefresh = (): ReactElement => {
   const { clients } = useApi();
   const queryClient = useQueryClient();
+  const { enqueueSnackbar } = useSnackbar();
 
   const { data: settings } = useSettingsList();
   const { data: tasks } = useTasksList();
@@ -49,11 +62,21 @@ export const WatchlistRefresh = (): ReactElement => {
   const {
     mutate: refreshWatchlistManually,
     isPending: refreshWatchlistPending,
-    isError: refreshWatchlistError,
   } = useMutation({
     mutationFn: () => clients.watchlist.watchlistRefreshPost(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["tasks-list"] }),
+    onSuccess: () => {
+      enqueueSnackbar(
+        "Watchlist update queued. Large watchlists can take an hour or more. You can leave this page.",
+        {
+          variant: "info",
+          autoHideDuration: 8000,
+        },
+      );
+      return queryClient.invalidateQueries({ queryKey: ["tasks-list"] });
+    },
+    onError: () => {
+      enqueueSnackbar("Could not start the refresh.", { variant: "error" });
+    },
   });
 
   useEffect(() => {
@@ -63,23 +86,7 @@ export const WatchlistRefresh = (): ReactElement => {
   }, [latestRun, queryClient]);
 
   return (
-    <Stack direction="row" spacing={1.5} alignItems="end" sx={{ my: 2 }}>
-      <PulsatingBadge
-        variant="dot"
-        color="success"
-        invisible={!activeWatchlistTasks}
-        title={activeWatchlistTasks ? "Updating watchlist" : undefined}
-      >
-        <Button
-          title="Check series that haven’t been checked in the last hour"
-          variant="contained"
-          onClick={() => refreshWatchlistManually()}
-          disabled={manualRunning || refreshWatchlistPending}
-          size="small"
-        >
-          Update now
-        </Button>
-      </PulsatingBadge>
+    <Stack direction="row" spacing={1.5} alignItems="center">
       {tasks && settings && (
         <Typography variant="caption" color="text.secondary">
           {lastUpdated
@@ -87,9 +94,93 @@ export const WatchlistRefresh = (): ReactElement => {
             : "No recent update"}
         </Typography>
       )}
-      {refreshWatchlistError && (
-        <Alert severity="error">Could not start the refresh.</Alert>
-      )}
+      <PulsatingBadge
+        variant="dot"
+        color="success"
+        invisible={!activeWatchlistTasks}
+        title={activeWatchlistTasks ? "Updating watchlist" : undefined}
+      >
+        <OptionsMenu
+          refreshWatchlistManually={refreshWatchlistManually}
+          manualRunning={manualRunning}
+          refreshWatchlistPending={refreshWatchlistPending}
+        />
+      </PulsatingBadge>
     </Stack>
   );
 };
+
+interface OptionsMenuProps {
+  refreshWatchlistManually: () => void;
+  manualRunning: boolean;
+  refreshWatchlistPending: boolean;
+}
+
+const OptionsMenu = ({
+  refreshWatchlistManually,
+  manualRunning,
+  refreshWatchlistPending,
+}: OptionsMenuProps): ReactElement => {
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const updateDisabled = manualRunning || refreshWatchlistPending;
+  const open = Boolean(anchorEl);
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>): void => {
+    setAnchorEl(event.currentTarget);
+  };
+  const handleClose = (): void => {
+    setAnchorEl(null);
+  };
+
+  return (
+    <>
+      <IconButton onClick={handleClick}>
+        <MoreVertIcon />
+      </IconButton>
+      <Menu anchorEl={anchorEl} open={open} onClose={handleClose}>
+        <OptionMenuItem
+          text="Update now"
+          icon={<SyncIcon color="primary" />}
+          disabled={updateDisabled}
+          onClick={() => {
+            handleClose();
+            setConfirmOpen(true);
+          }}
+        />
+      </Menu>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Update watchlist now?"
+        description="This checks all watched series across your installation except those checked in the last hour. Large watchlists can take an hour or more. You can leave this page while the update runs."
+        confirmText="Update now"
+        confirmColor="primary"
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          if (!updateDisabled) {
+            refreshWatchlistManually();
+          }
+        }}
+      />
+    </>
+  );
+};
+
+interface OptionMenuItemProps {
+  text: string;
+  icon?: ReactElement;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+const OptionMenuItem = ({
+  text,
+  icon,
+  disabled = false,
+  onClick,
+}: OptionMenuItemProps): ReactElement => (
+  <MenuItem onClick={onClick} disabled={disabled}>
+    {icon && <ListItemIcon>{icon}</ListItemIcon>}
+    <ListItemText>{text}</ListItemText>
+  </MenuItem>
+);

@@ -256,6 +256,20 @@ public class UpdateWatchlistsTests
         }
     }
 
+    /// <summary>Disabled initial checks stay out of finished tasks.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task AddedSeries_AutomaticUpdatesDisabled_OmitsHistory()
+    {
+        await this.settings.SetAsync(StaticConstants.DynamicSettingWatchlistAutomaticUpdates, false);
+        this.job.SeriesId = Guid.NewGuid();
+        var context = Substitute.For<IJobExecutionContext>();
+        context.JobDetail.Returns(JobBuilder.Create<UpdateWatchlists>().WithIdentity(UpdateWatchlists.Key).Build());
+        context.Trigger.Returns(TriggerBuilder.Create().Build());
+        await this.job.Execute(context);
+        Assert.That(this.runtime.GetFinishedTasks(), Is.Empty);
+    }
+
     /// <summary>Concurrent requests use one pending trigger and the same non-concurrent job.</summary>
     /// <returns>The test task.</returns>
     [Test]
@@ -310,7 +324,10 @@ public class UpdateWatchlistsTests
         Assert.Multiple(() =>
         {
             Assert.That(finished.Description, Does.Contain("Unavailable"));
-            Assert.That(finished.Description, Does.Contain(limited ? $"deferred until {retry:u}" : "failed"));
+            var expected = limited
+                ? "deferred. Retry: {{datetime:" + retry.UtcDateTime.ToString("s", System.Globalization.CultureInfo.InvariantCulture) + "Z}}."
+                : "failed. Could not reach the provider.";
+            Assert.That(finished.Description, Does.Contain(expected));
         });
         if (limited)
         {

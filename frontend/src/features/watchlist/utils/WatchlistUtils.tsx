@@ -36,6 +36,7 @@ export const SplitByReleaseWindow = (
   arrivingSoon: WatchlistDTO[];
   comingUp: WatchlistDTO[];
   later: WatchlistDTO[];
+  unannounced: WatchlistDTO[];
 } => {
   const now = new Date();
 
@@ -48,17 +49,19 @@ export const SplitByReleaseWindow = (
   return {
     arrivingSoon: data.filter((w) => {
       const date = GetFirstReleaseDate(w);
-      return !!date && date <= weekFromNow;
+      return date !== null && date <= weekFromNow;
     }),
 
     comingUp: data.filter((w) => {
       const date = GetFirstReleaseDate(w);
-      return !!date && date > weekFromNow && date <= monthFromNow;
+      return date !== null && date > weekFromNow && date <= monthFromNow;
     }),
 
     later: data.filter((w) => {
       const date = GetFirstReleaseDate(w);
-      return !date || date > monthFromNow;
+      return Boolean(w.items?.length) && (!date || date > monthFromNow);
     }),
+
+    unannounced: data.filter((w) => !w.items?.length),
   };
 };
