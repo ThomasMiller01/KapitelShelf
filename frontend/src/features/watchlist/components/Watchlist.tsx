@@ -53,6 +53,7 @@ const Watchlist: React.FC = () => {
       {unannounced.length > 0 && (
         <WatchtlistCategory
           label="Not yet announced"
+          description="there's always hope"
           watchlists={unannounced}
         />
       )}
