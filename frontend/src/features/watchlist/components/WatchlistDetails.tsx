@@ -116,7 +116,6 @@ export const WatchlistDetails: React.FC<WatchlistDetailsProps> = ({
           )}
         </Grid>
       )}
-
     </Box>
   );
 };

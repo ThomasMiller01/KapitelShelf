@@ -85,7 +85,11 @@ const WatchtlistCategory: React.FC<WatchlistReleaseTimeCategoryProps> = ({
         )}
       </Stack>
       <Divider sx={{ mb: 2 }} />
-      <Grid container rowSpacing={4} columnSpacing={isMobile ? 1 : 6}>
+      <Grid
+        container
+        rowSpacing={isMobile ? 2 : 4}
+        columnSpacing={isMobile ? 2 : 6}
+      >
         {watchlists.map((watchlist) => (
           <Grid key={watchlist.id}>
             <WatchlistDetails watchlist={watchlist} />
