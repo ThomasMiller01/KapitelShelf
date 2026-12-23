@@ -89,9 +89,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
             }}
             key="release-date"
           >
-            {isReleased
-              ? "Book is Released!"
-              : `Release ${timeUntilRelease} ...`}
+            {isReleased ? "Book is Released!" : `Release ${timeUntilRelease}`}
           </MetadataItem>,
         ]}
       />

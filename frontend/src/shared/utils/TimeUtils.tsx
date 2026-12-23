@@ -148,7 +148,7 @@ export const FormatTimeUntil = (
         return format(minutes, "minute");
       } else if (absDifferenceInMs < DAY_MS) {
         return format(hours, "hour");
-      } else if (absDifferenceInMs < WEEK_MS) {
+      } else if (absDifferenceInMs < MONTH_MS) {
         return format(days, "day");
       }
       return date;
