@@ -44,7 +44,7 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
                 ?? throw new InvalidDataException("Missing series ASIN.");
         }
 
-        var listing = await this.ReadPage(client, seriesAsin, token);
+        var listing = await this.ReadPage(client, $"{seriesAsin}?pageSize=50", token);
         var links = listing.DocumentNode.SelectNodes("//a[contains(concat(' ', normalize-space(@class), ' '), ' itemBookTitle ')]")
             ?? throw new InvalidDataException("Empty series listing.");
 
@@ -92,14 +92,14 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
         return new(seriesAsin, volumes, issue);
     }
 
-    private async Task<HtmlDocument> ReadPage(HttpClient client, string asin, CancellationToken token)
+    private async Task<HtmlDocument> ReadPage(HttpClient client, string productPath, CancellationToken token)
     {
         var document = new HtmlDocument();
-        document.LoadHtml(await this.Fetch(client, asin, token));
+        document.LoadHtml(await this.Fetch(client, productPath, token));
         return document;
     }
 
-    private async Task<string> Fetch(HttpClient client, string asin, CancellationToken token)
+    private async Task<string> Fetch(HttpClient client, string productPath, CancellationToken token)
     {
         // Quartz runs series sequentially, so the same spacing applies across series and runs.
         var delay = this.nextRequest - DateTimeOffset.UtcNow;
@@ -109,7 +109,7 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
         }
 
         this.nextRequest = DateTimeOffset.UtcNow.Add(this.RequestSpacing);
-        using var response = await client.GetAsync(new Uri($"https://www.amazon.com/dp/{asin}"), token);
+        using var response = await client.GetAsync(new Uri($"https://www.amazon.com/dp/{productPath}"), token);
         var retry = response.Headers.RetryAfter;
         if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.Forbidden or HttpStatusCode.ServiceUnavailable
             || (!response.IsSuccessStatusCode && retry is not null))

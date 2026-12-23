@@ -25,8 +25,8 @@ public class AmazonScraperTests
     public async Task Scrape_RequestsOnlyNewDetails()
     {
         using var http = new MockHttpMessageHandler();
-        http.Expect(BaseUrl + "SERIES0000").Respond("text/html", Listing("NEWVOL0000", "ROOTBOOK00", "FRESH00000", "NEWVOL0000"));
-        http.Expect(BaseUrl + "NEWVOL0000").Respond("text/html", Book("New volume", 3));
+        http.Expect(BaseUrl + "SERIES0000").WithExactQueryString("pageSize=50").Respond("text/html", Listing("NEWVOL0000", "ROOTBOOK00", "FRESH00000", "NEWVOL0000"));
+        http.Expect(BaseUrl + "NEWVOL0000").With(request => request.RequestUri!.Query.Length == 0).Respond("text/html", Book("New volume", 3));
 
         var result = await CreateScraper(http).Scrape(
             "ROOTBOOK00", "SERIES0000", [BaseUrl + "ROOTBOOK00", "FRESH00000"], CancellationToken.None);
@@ -48,9 +48,9 @@ public class AmazonScraperTests
     public async Task Scrape_StopsAtRateLimit(string header)
     {
         using var http = new MockHttpMessageHandler();
-        http.Expect(BaseUrl + "ROOTBOOK00").Respond("text/html", "<div id='cardContextDataContainer' data-series-asin='SERIES0000'></div>");
-        http.Expect(BaseUrl + "SERIES0000").Respond("text/html", Listing("NEWVOL0000", "LIMIT00000", "LATER00000"));
-        http.Expect(BaseUrl + "NEWVOL0000").Respond("text/html", Book("New volume", 2));
+        http.Expect(BaseUrl + "ROOTBOOK00").With(request => request.RequestUri!.Query.Length == 0).Respond("text/html", "<div id='cardContextDataContainer' data-series-asin='SERIES0000'></div>");
+        http.Expect(BaseUrl + "SERIES0000").WithExactQueryString("pageSize=50").Respond("text/html", Listing("NEWVOL0000", "LIMIT00000", "LATER00000"));
+        http.Expect(BaseUrl + "NEWVOL0000").With(request => request.RequestUri!.Query.Length == 0).Respond("text/html", Book("New volume", 2));
         var now = DateTimeOffset.UtcNow;
         http.Expect(BaseUrl + "LIMIT00000").Respond(_ =>
         {
@@ -83,7 +83,7 @@ public class AmazonScraperTests
     public void Scrape_DefersBlockedRequests(HttpStatusCode status)
     {
         using var http = new MockHttpMessageHandler();
-        http.Expect(BaseUrl + "SERIES0000").Respond(status, "text/html", status == HttpStatusCode.OK
+        http.Expect(BaseUrl + "SERIES0000").WithExactQueryString("pageSize=50").Respond(status, "text/html", status == HttpStatusCode.OK
             ? "Click the button below to continue shopping"
             : string.Empty);
 
@@ -97,7 +97,7 @@ public class AmazonScraperTests
     public void Scrape_RejectsEmptyListing()
     {
         using var http = new MockHttpMessageHandler();
-        http.Expect(BaseUrl + "SERIES0000").Respond("text/html", string.Empty);
+        http.Expect(BaseUrl + "SERIES0000").WithExactQueryString("pageSize=50").Respond("text/html", string.Empty);
         Assert.ThrowsAsync<InvalidDataException>(() => CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], CancellationToken.None));
     }
 
