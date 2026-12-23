@@ -453,7 +453,7 @@ public class UpdateWatchlistsTests
         for (var index = 0; index < watchers; index++)
         {
             var user = new UserModel { Id = Guid.NewGuid(), Username = "User".Unique() };
-            db.Users.Add(user);
+            db.Profiles.Add(user);
             db.Watchlist.Add(new WatchlistModel { Id = Guid.NewGuid(), SeriesId = series.Id, UserId = user.Id });
         }
 

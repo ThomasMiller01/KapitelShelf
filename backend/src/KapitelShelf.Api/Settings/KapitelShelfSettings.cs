@@ -10,6 +10,11 @@ namespace KapitelShelf.Api.Settings
     public class KapitelShelfSettings
     {
         /// <summary>
+        /// Gets or sets the kapitelshelf setup code.
+        /// </summary>
+        public string SetupCode { get; set; } = null!;
+
+        /// <summary>
         /// Gets or sets the kapitelshelf api domain.
         /// </summary>
         public string Domain { get; set; } = null!;
