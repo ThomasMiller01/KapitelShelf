@@ -7,9 +7,15 @@ Installation methods:
 - [Docker (Standalone)](#docker-standalone)
 - [Mobile (Android)](#mobile-android)
 
-Features disabled by default:
+Enable additional features:
 
 - [Enable Translations and Dictionary Lookup](#enable-translations-and-dictionary-lookup)
+
+<br />
+
+---
+
+<br />
 
 > ⚠️ KapitelShelf relies on a PostgreSQL database, but the docker images **do not** include a database server - you must configure your own PostgreSQL connection via environment variables.
 
@@ -24,6 +30,8 @@ For a detailed installation and configuration options see the Helm chart's [READ
 ## docker-compose
 
 You can find an example `docker-compose.yaml` file in [examples/docker-compose](../examples/docker-compose/docker-compose.yaml).
+
+To choose the initial administrator setup code yourself, add `KapitelShelf__SetupCode` under `services.api.environment` before starting the containers. Set it to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. Keep the value private and use it during [administrator setup](./quickstart.md#1-create-the-first-administrator). If you omit it, the API generates a code in its data volume.
 
 ## Docker (Standalone)
 
@@ -63,32 +71,60 @@ docker run -d \
 docker run -d \
     --name=kapitelshelf-api \
     -p 5261:5261 \
-    -e KapitelShelf__DataDir=./data \
+    -e KapitelShelf__DataDir=/var/lib/kapitelshelf/data \
     -e KapitelShelf__Database__Host=host.docker.internal:5432 \
     -e KapitelShelf__Database__Username=kapitelshelf \
     -e KapitelShelf__Database__Password=kapitelshelf \
     -e KapitelShelf__Domain=https://localhost:5261 \
-    -v ./data:/var/lib/kapitelshelf/data
+    -v ./data:/var/lib/kapitelshelf/data \
     --restart unless-stopped \
     thomasmiller01/kapitelshelf-api
 ```
 
 #### Environment Variables
 
-| Environment Variable               | Default                      | Settings Path (appsettings.json) |
-| ---------------------------------- | ---------------------------- | -------------------------------- |
-| `KapitelShelf__DataDir`            | `/var/lib/kapitelshelf/data` | `KapitelShelf.DataDir`           |
-| `KapitelShelf__Database__Host`     | `host.docker.internal:5432`  | `KapitelShelf.Database.Host`     |
-| `KapitelShelf__Database__Username` | `kapitelshelf`               | `KapitelShelf.Database.Username` |
-| `KapitelShelf__Database__Password` | `kapitelshelf`               | `KapitelShelf.Database.Password` |
-| `KapitelShelf__Domain`             | `https://localhost:5261`     | `KapitelShelf.Domain`            |
+| Environment Variable               | Default                         | Settings Path (appsettings.json) |
+| ---------------------------------- | ------------------------------- | -------------------------------- |
+| `KapitelShelf__SetupCode`          | Generated in the data directory | `KapitelShelf.SetupCode`         |
+| `KapitelShelf__DataDir`            | `/var/lib/kapitelshelf/data`    | `KapitelShelf.DataDir`           |
+| `KapitelShelf__Database__Host`     | `host.docker.internal:5432`     | `KapitelShelf.Database.Host`     |
+| `KapitelShelf__Database__Username` | `kapitelshelf`                  | `KapitelShelf.Database.Username` |
+| `KapitelShelf__Database__Password` | `kapitelshelf`                  | `KapitelShelf.Database.Password` |
+| `KapitelShelf__Domain`             | `https://localhost:5261`        | `KapitelShelf.Domain`            |
+
+To choose your own initial administrator setup code, set `KapitelShelf__SetupCode` on the API container to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. For example, add `-e 'KapitelShelf__SetupCode=your-private-code'` to the API command above and replace the placeholder with your code. Keep the value private and use it during [administrator setup](./quickstart.md#1-create-the-first-administrator). If you omit it, the API generates a code in its data directory.
+
+## Mobile (Android)
+
+> [Why is KapitelShelf only available on Android and not on iOS?](./faq.md#why-is-kapitelshelf-only-available-on-android-and-not-on-ios)
+
+> ⚠️ To use the mobile app, you must first have a KapitelShelf backend up and running.
+
+The easiest way to do this is by using either:
+
+- [Helm Chart](#helm-chart) - recommended for Kubernetes setups
+- [docker-compose](#docker-compose) - simple and local, but make sure your backend is reachable over the network from your mobile device
+
+Once your backend is running:
+
+1. Visit the [KapitelShelf Releases](https://github.com/ThomasMiller01/KapitelShelf/releases/latest).
+2. Locate the latest **KapitelShelf vx.y.z** release. Older releases use component-specific names such as `frontend@x.y.z`.
+3. Under **Assets**, download the APK file named `KapitelShelf-x.y.z.apk` _(with `x.y.z` being the version of the release)_.
+4. Install this APK on your Android device. You may need to enable "Install unknown apps" in your Android settings.
+
+Once installed, open the app. You'll be prompted to configure the URL of your KapitelShelf backend:
+
+<img src="./.attachments/installation/mobile/setup-backend.jpg" alt="Setup backend" width="300"/>
+
+You can change this later by opening the **Settings** menu (left sidebar) and clicking the **Change API URL** button:
+
+<img src="./.attachments/installation/mobile/change-backend.jpg" alt="Change API URL" width="300"/>
 
 ## Enable Translations and Dictionary Lookup
 
 Translations use LibreTranslate. Word definitions use a self-hosted WiktApi service with Wiktionary data. The person managing your KapitelShelf server can enable either feature independently.
 
-> [!IMPORTANT]
-> Self-hosting these services can use substantial CPU, RAM, and disk space, especially while LibreTranslate downloads models and WiktApi downloads and imports dictionary editions. By default, Helm allocates 10 GiB for translation models and 50 GiB for dictionary data and import files. Enable only the services you need and start with the languages you use.
+> ⚠️ Self-hosting these services can use substantial CPU, RAM, and disk space, especially while LibreTranslate downloads models and WiktApi downloads and imports dictionary editions. By default, Helm allocates 10 GiB for translation models and 50 GiB for dictionary data and import files. Enable only the services you need and start with the languages you use.
 
 ### Helm
 
@@ -120,31 +156,3 @@ To use an existing self-hosted WiktApi service, keep `global.deployWiktApi` set 
 ### Check Availability
 
 Open **Settings** in KapitelShelf. The **Translations** and **Dictionary** sections show **Available** and list their languages once the API can retrieve them. If a service still shows **Not Available** after startup, check that its models or editions are ready and that the KapitelShelf API can reach its configured URL. Under **Translations**, use **Preferred Target** to set your preferred translation language.
-
-## Mobile (Android)
-
-> [Why is KapitelShelf only available on Android and not on iOS?](./faq.md#why-is-kapitelshelf-only-available-on-android-and-not-on-ios)
-
-To use the mobile app, you must first have a KapitelShelf backend up and running.
-
-The easiest way to do this is by using either:
-
-- [Helm Chart](#helm-chart) - recommended for Kubernetes setups
-- [docker-compose](#docker-compose) - simple and local, but make sure your backend is reachable over the network from your mobile device
-
-Once your backend is running:
-
-1. Visit the [KapitelShelf Releases](https://github.com/ThomasMiller01/KapitelShelf/releases/latest).
-2. Locate the latest **KapitelShelf vx.y.z** release. Older releases use component-specific names such as `frontend@x.y.z`.
-3. Under **Assets**, download the APK file named `KapitelShelf-x.y.z.apk` _(with `x.y.z` being the version of the release)_.
-4. Install this APK on your Android device. You may need to enable "Install unknown apps" in your Android settings.
-
-Unified releases also provide `SHA256SUMS`, which contains the SHA-256 checksums for the APK and Helm chart archive.
-
-Once installed, open the app. You'll be prompted to configure the URL of your KapitelShelf backend:
-
-<img src="./.attachments/installation/mobile/setup-backend.jpg" alt="Setup backend" width="300"/>
-
-You can change this later by opening the **Settings** menu (left sidebar) and clicking the **Change API URL** button:
-
-<img src="./.attachments/installation/mobile/change-backend.jpg" alt="Change API URL" width="300"/>

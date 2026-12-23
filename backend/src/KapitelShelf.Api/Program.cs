@@ -21,6 +21,7 @@ using KapitelShelf.Api.Tasks;
 using KapitelShelf.Api.Utils;
 using KapitelShelf.Data;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
@@ -94,6 +95,22 @@ builder.Services.Configure<KestrelServerOptions>(options =>
 var databaseConnection = $"Host={settings.Database.Host};Database={StaticConstants.DatabaseName};Username={settings.Database.Username};Password={settings.Database.Password}";
 builder.Services.AddDbContextFactory<KapitelShelfDBContext>(options => options.UseNpgsql(databaseConnection));
 
+// authentication and authorization
+builder.Services.AddAuthentication();
+builder.Services.AddIdentityCore<IdentityUser<Guid>>(options =>
+    {
+        options.Password.RequiredLength = 15;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    })
+    .AddRoles<IdentityRole<Guid>>()
+    .AddEntityFrameworkStores<KapitelShelfDBContext>()
+    .AddSignInManager();
+
 // mapper
 builder.Services.AddSingleton<Mapper>();
 
@@ -124,6 +141,8 @@ builder.Services.AddSingleton<IOneDriveLogic, OneDriveLogic>();
 
 builder.Services.AddSingleton<IProcessUtils, ProcessUtils>();
 builder.Services.AddSingleton<IDynamicSettingsManager, DynamicSettingsManager>();
+
+builder.Services.AddScoped<AccountsLogic>();
 
 // background tasks using Quartz.NET
 builder.Services.Configure<QuartzOptions>(builder.Configuration.GetSection("Quartz"));
@@ -162,6 +181,13 @@ builder.Services.AddLocalization(options =>
 builder.Services.AddTransient<ILocalizationProvider<KapitelShelf.Api.Localization.Notifications>, LocalizationProvider<KapitelShelf.Api.Localization.Notifications>>();
 
 var app = builder.Build();
+
+// Create setup code
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var accountsLogic = scope.ServiceProvider.GetRequiredService<AccountsLogic>();
+    await accountsLogic.InitializeSetupAsync(settings.SetupCode, settings.DataDir);
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

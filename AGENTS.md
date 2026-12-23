@@ -33,6 +33,16 @@ Instructions for AI coding agents (Codex and similar) working in this repository
 - Do not modify `helm/kapitelshelf/README.md`; update `docs/helm/README.md.gotmpl` instead.
 - If backend API contracts change, regenerate swagger + client using the command below.
 
+## C# XML Documentation
+
+Never write a C# XML summary comment on a single line. Always put `<summary>`, the summary text, and `</summary>` on separate lines, even for short summaries.
+
+```csharp
+/// <summary>
+/// Gets the account name.
+/// </summary>
+```
+
 ## Build, Test, and Validation
 
 Run the smallest relevant checks first, then broader checks if needed.

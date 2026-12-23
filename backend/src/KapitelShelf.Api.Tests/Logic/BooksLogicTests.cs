@@ -419,7 +419,7 @@ public class BooksLogicTests
         };
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Series.Add(series);
             context.Books.Add(book);
             context.SaveChanges();
@@ -470,7 +470,7 @@ public class BooksLogicTests
         var oldTime = DateTime.UtcNow.AddDays(-1);
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Series.Add(series);
             context.Books.Add(book);
             context.VisitedBooks.Add(new VisitedBooksModel
@@ -526,7 +526,7 @@ public class BooksLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Books.Add(book);
             await context.SaveChangesAsync();
         }
@@ -596,7 +596,7 @@ public class BooksLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Books.Add(book);
             context.ReadingBooks.Add(readingBook);
             await context.SaveChangesAsync();
@@ -664,7 +664,7 @@ public class BooksLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.AddRange(user1, user2);
+            context.Profiles.AddRange(user1, user2);
             context.Books.AddRange(book1, book2);
             context.ReadingBooks.AddRange(
                 new ReadingBooksModel { BookId = book1.Id, UserId = user1.Id, CurrentSection = 1, CurrentPage = 5 },

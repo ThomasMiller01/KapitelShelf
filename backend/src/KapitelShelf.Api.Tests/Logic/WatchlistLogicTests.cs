@@ -120,7 +120,7 @@ public class WatchlistLogicTests
                 Id = seriesId,
                 Name = "Series".Unique(),
             });
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = userId,
                 Username = "User".Unique(),
@@ -174,7 +174,7 @@ public class WatchlistLogicTests
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
             context.Series.Add(seriesModel);
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = userId,
                 Username = "User".Unique(),
@@ -225,7 +225,7 @@ public class WatchlistLogicTests
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
             context.Series.Add(seriesModel);
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = userId,
                 Username = "User".Unique(),
@@ -281,7 +281,7 @@ public class WatchlistLogicTests
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
             context.Series.Add(seriesModel);
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = userId,
                 Username = "User".Unique(),
@@ -321,7 +321,7 @@ public class WatchlistLogicTests
                 Id = seriesId,
                 Name = "Series".Unique(),
             });
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = userId,
                 Username = "User".Unique(),
@@ -369,7 +369,7 @@ public class WatchlistLogicTests
                 Id = seriesId,
                 Name = "Series".Unique(),
             });
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = userId,
                 Username = "User".Unique(),
@@ -418,12 +418,12 @@ public class WatchlistLogicTests
                 Id = seriesId,
                 Name = "Series".Unique(),
             });
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = user1,
                 Username = "User1".Unique(),
             });
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = user2,
                 Username = "User2".Unique(),
@@ -477,7 +477,7 @@ public class WatchlistLogicTests
                 Id = seriesId,
                 Name = "Series".Unique(),
             });
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = userId,
                 Username = "User".Unique(),
