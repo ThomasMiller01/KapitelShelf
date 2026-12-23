@@ -154,7 +154,7 @@ const FinishedReasonProperty: React.FC<FinishedReasonPropertyProps> = ({
       color = "error";
       break;
 
-    case FinishedReasonNullable.NUMBER_3:
+    case FinishedReasonNullable.NUMBER_2:
       color = "warning";
       break;
 

@@ -49,9 +49,10 @@ public interface IWatchlistLogic
     /// <summary>Check one shared series and merge usable results.</summary>
     /// <param name="seriesId">The watched series.</param>
     /// <param name="issues">Providers already unavailable during this refresh.</param>
+    /// <param name="reportProgress">Report the current series percentage.</param>
     /// <param name="token">Task cancellation.</param>
     /// <returns>A new provider issue, if any.</returns>
-    Task<WatchlistProviderIssueDTO?> UpdateWatchlist(Guid seriesId, IReadOnlyList<WatchlistProviderIssueDTO> issues, CancellationToken token);
+    Task<WatchlistProviderIssueDTO?> UpdateWatchlist(Guid seriesId, IReadOnlyList<WatchlistProviderIssueDTO> issues, Action<int> reportProgress, CancellationToken token);
 
     /// <summary>
     /// Add a watchlist result to the library.

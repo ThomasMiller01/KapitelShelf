@@ -20,7 +20,8 @@ public interface IWatchlistScraper
     /// <param name="source">A book in the series.</param>
     /// <param name="seriesId">Cached provider series identifier.</param>
     /// <param name="knownBooks">Owned or recently checked books.</param>
+    /// <param name="reportProgress">Report the current series percentage.</param>
     /// <param name="token">Task cancellation.</param>
     /// <returns>Discovered books and any provider issue.</returns>
-    Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, CancellationToken token);
+    Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, Action<int> reportProgress, CancellationToken token);
 }
