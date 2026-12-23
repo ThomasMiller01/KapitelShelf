@@ -169,14 +169,21 @@ public class UpdateWatchlists(
         // Carry only active provider cooldowns into the next run.
         var issues = this.logic.ProviderIssues;
         issues.RemoveAll(issue => issue.RetryAt is null || issue.RetryAt <= DateTimeOffset.UtcNow);
+        var jobKey = JobKey(context);
         var checkedCount = 0;
+
+        void ReportProgress(int percentage)
+        {
+            this.DataStore.SetProgress(jobKey, checkedCount, ids.Count, percentage);
+        }
+
         foreach (var id in ids)
         {
             token.ThrowIfCancellationRequested();
             WatchlistProviderIssueDTO? issue;
             try
             {
-                issue = await logic.UpdateWatchlist(id, issues, token);
+                issue = await logic.UpdateWatchlist(id, issues, ReportProgress, token);
             }
             catch (Exception ex) when (!token.IsCancellationRequested)
             {
@@ -189,8 +196,8 @@ public class UpdateWatchlists(
                 issues.Add(issue);
             }
 
+            ReportProgress(100);
             checkedCount++;
-            this.DataStore.SetProgress(JobKey(context), checkedCount, ids.Count);
         }
 
         token.ThrowIfCancellationRequested();

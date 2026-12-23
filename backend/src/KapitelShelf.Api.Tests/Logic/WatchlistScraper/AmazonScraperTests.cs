@@ -28,11 +28,13 @@ public class AmazonScraperTests
         http.Expect(BaseUrl + "SERIES0000").WithExactQueryString("pageSize=50").Respond("text/html", Listing("NEWVOL0000", "ROOTBOOK00", "FRESH00000", "NEWVOL0000"));
         http.Expect(BaseUrl + "NEWVOL0000").With(request => request.RequestUri!.Query.Length == 0).Respond("text/html", Book("New volume", 3));
 
+        var progress = new List<int>();
         var result = await CreateScraper(http).Scrape(
-            "ROOTBOOK00", "SERIES0000", [BaseUrl + "ROOTBOOK00", "FRESH00000"], CancellationToken.None);
+            "ROOTBOOK00", "SERIES0000", [BaseUrl + "ROOTBOOK00", "FRESH00000"], progress.Add, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
+            Assert.That(progress, Is.EqualTo(new List<int> { 10, 20, 99 }));
             Assert.That(result.Volumes.Single().Volume, Is.EqualTo(3));
             Assert.That(result.Issue, Is.Null);
         });
@@ -64,7 +66,7 @@ public class AmazonScraperTests
             return response;
         });
 
-        var result = await CreateScraper(http).Scrape("ROOTBOOK00", null, [], CancellationToken.None);
+        var result = await CreateScraper(http).Scrape("ROOTBOOK00", null, [], _ => { }, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -88,7 +90,7 @@ public class AmazonScraperTests
             : string.Empty);
 
         var blocked = Assert.ThrowsAsync<WatchlistProviderDeferredException>(() =>
-            CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], CancellationToken.None));
+            CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], _ => { }, CancellationToken.None));
         Assert.That(blocked!.RetryAt, Is.EqualTo(DateTimeOffset.UtcNow.AddHours(1)).Within(2).Seconds);
     }
 
@@ -98,7 +100,32 @@ public class AmazonScraperTests
     {
         using var http = new MockHttpMessageHandler();
         http.Expect(BaseUrl + "SERIES0000").WithExactQueryString("pageSize=50").Respond("text/html", string.Empty);
-        Assert.ThrowsAsync<InvalidDataException>(() => CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], CancellationToken.None));
+        Assert.ThrowsAsync<InvalidDataException>(() => CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], _ => { }, CancellationToken.None));
+    }
+
+    /// <summary>Cancellation during a wait leaves the detail request incomplete.</summary>
+    [Test]
+    public void Scrape_ReportsWaitUntilCancelled()
+    {
+        using var http = new MockHttpMessageHandler();
+        http.Expect(BaseUrl + "SERIES0000").Respond("text/html", Listing("NEWVOL0000"));
+        var clients = Substitute.For<IHttpClientFactory>();
+        clients.CreateClient("Watchlist").Returns(http.ToHttpClient());
+        using var cancellation = new CancellationTokenSource();
+        var updates = new List<int>();
+        var scraper = new AmazonScraper(Testhelper.CreateMapper(), clients);
+        void Report(int percentage)
+        {
+            updates.Add(percentage);
+            if (updates.Count == 3)
+            {
+                cancellation.Cancel();
+            }
+        }
+
+        var scrape = scraper.Scrape("ROOTBOOK00", "SERIES0000", [], Report, cancellation.Token);
+        Assert.CatchAsync<OperationCanceledException>(async () => await scrape);
+        Assert.That(updates, Is.EqualTo(new List<int> { 10, 20, 20 }));
     }
 
     private static AmazonScraper CreateScraper(MockHttpMessageHandler http)

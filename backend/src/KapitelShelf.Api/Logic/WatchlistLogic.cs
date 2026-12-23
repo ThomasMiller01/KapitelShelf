@@ -184,7 +184,7 @@ public class WatchlistLogic(
 
     /// <inheritdoc/>
     public async Task<WatchlistProviderIssueDTO?> UpdateWatchlist(
-        Guid seriesId, IReadOnlyList<WatchlistProviderIssueDTO> issues, CancellationToken token)
+        Guid seriesId, IReadOnlyList<WatchlistProviderIssueDTO> issues, Action<int> reportProgress, CancellationToken token)
     {
         await using var db = await this.dbContextFactory.CreateDbContextAsync(token);
         var series = await db.Series.AsNoTracking()
@@ -231,7 +231,7 @@ public class WatchlistLogic(
         WatchlistScrapeResultDTO result;
         try
         {
-            result = await scraper.Scrape(location.Url, seriesKey, known, token);
+            result = await scraper.Scrape(location.Url, seriesKey, known, reportProgress, token);
         }
         catch (WatchlistProviderDeferredException ex)
         {

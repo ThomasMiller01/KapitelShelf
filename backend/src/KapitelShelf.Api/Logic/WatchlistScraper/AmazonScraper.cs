@@ -30,27 +30,38 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
     internal TimeSpan RequestSpacing { get; init; } = TimeSpan.FromMinutes(1);
 
     /// <inheritdoc/>
-    public async Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, CancellationToken token)
+    public async Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, Action<int> reportProgress, CancellationToken token)
     {
+        ArgumentNullException.ThrowIfNull(reportProgress);
+
+        Action<double> Stage(int start, int end)
+        {
+            return fraction => reportProgress(start + (int)((end - start) * fraction));
+        }
+
         using var client = clients.CreateClient("Watchlist");
         AmazonMetadataScraper.SetHeaders(client);
         var seriesAsin = NormalizeAsin(seriesId);
         if (seriesAsin is null)
         {
             var asin = NormalizeAsin(source) ?? throw new InvalidDataException("Missing book ASIN.");
-            var book = await this.ReadPage(client, asin, token);
+            var book = await this.ReadPage(client, asin, Stage(0, 10), token);
             var card = book.DocumentNode.SelectSingleNode("//div[@id='cardContextDataContainer']");
             seriesAsin = NormalizeAsin(card?.GetAttributeValue("data-series-asin", string.Empty))
                 ?? throw new InvalidDataException("Missing series ASIN.");
         }
 
-        var listing = await this.ReadPage(client, $"{seriesAsin}?pageSize=50", token);
+        // Reserve 20% for discovery and listing, and leave completion to the task after saving.
+        reportProgress(10);
+        var listing = await this.ReadPage(client, $"{seriesAsin}?pageSize=50", Stage(10, 20), token);
+        reportProgress(20);
         var links = listing.DocumentNode.SelectNodes("//a[contains(concat(' ', normalize-space(@class), ' '), ' itemBookTitle ')]")
             ?? throw new InvalidDataException("Empty series listing.");
 
         var seen = knownBooks.Select(NormalizeAsin).ToHashSet();
         var volumes = new List<WatchlistResultModel>();
         WatchlistProviderIssueDTO? issue = null;
+        var pending = new List<string>();
         foreach (var link in links)
         {
             var asin = NormalizeAsin(link.GetAttributeValue("href", string.Empty));
@@ -60,15 +71,23 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
                 continue;
             }
 
-            if (!seen.Add(asin))
+            if (seen.Add(asin))
             {
-                continue;
+                pending.Add(asin);
             }
+        }
+
+        for (var index = 0; index < pending.Count; index++)
+        {
+            var asin = pending[index];
+            var start = 20 + (79 * index / pending.Count);
+            var end = 20 + (79 * (index + 1) / pending.Count);
 
             string html;
             try
             {
-                html = await this.Fetch(client, asin, token);
+                html = await this.Fetch(client, asin, Stage(start, end), token);
+                reportProgress(end);
             }
             catch (WatchlistProviderDeferredException ex)
             {
@@ -92,20 +111,23 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
         return new(seriesAsin, volumes, issue);
     }
 
-    private async Task<HtmlDocument> ReadPage(HttpClient client, string productPath, CancellationToken token)
+    private async Task<HtmlDocument> ReadPage(HttpClient client, string productPath, Action<double> reportWait, CancellationToken token)
     {
         var document = new HtmlDocument();
-        document.LoadHtml(await this.Fetch(client, productPath, token));
+        document.LoadHtml(await this.Fetch(client, productPath, reportWait, token));
         return document;
     }
 
-    private async Task<string> Fetch(HttpClient client, string productPath, CancellationToken token)
+    private async Task<string> Fetch(HttpClient client, string productPath, Action<double> reportWait, CancellationToken token)
     {
         // Quartz runs series sequentially, so the same spacing applies across series and runs.
         var delay = this.nextRequest - DateTimeOffset.UtcNow;
-        if (delay > TimeSpan.Zero)
+        var initialDelay = delay;
+        while (delay > TimeSpan.Zero)
         {
-            await Task.Delay(delay, token);
+            reportWait(1 - (delay / initialDelay));
+            await Task.Delay(delay > TimeSpan.FromSeconds(5) ? TimeSpan.FromSeconds(5) : delay, token);
+            delay = this.nextRequest - DateTimeOffset.UtcNow;
         }
 
         this.nextRequest = DateTimeOffset.UtcNow.Add(this.RequestSpacing);
