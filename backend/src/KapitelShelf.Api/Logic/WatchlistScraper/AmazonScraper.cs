@@ -67,7 +67,7 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
             var asin = NormalizeAsin(link.GetAttributeValue("href", string.Empty));
             if (asin is null)
             {
-                issue = new(this.Provider, "failed", null);
+                issue = new(this.Provider, "failed", null, "A volume link is missing its Amazon ASIN.");
                 continue;
             }
 
@@ -98,7 +98,7 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
             var details = AmazonMetadataScraper.ParseBookHtml(html);
             if (string.IsNullOrWhiteSpace(details.Title) || details.Volume is not > 0)
             {
-                issue = new(this.Provider, "failed", null);
+                issue = new(this.Provider, "failed", null, "A book is missing its title or volume number.");
                 continue;
             }
 

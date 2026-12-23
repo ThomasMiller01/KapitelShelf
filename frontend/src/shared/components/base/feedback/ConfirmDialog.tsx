@@ -8,7 +8,7 @@ import {
 } from "@mui/material";
 import type { ReactElement } from "react";
 
-export interface DeleteDialogProps {
+export interface ConfirmDialogProps {
   open: boolean;
   title?: string;
   description?: string;
@@ -32,7 +32,7 @@ const ConfirmDialog = ({
   onConfirm,
   confirmText = "Delete",
   confirmColor = "error",
-}: DeleteDialogProps): ReactElement => (
+}: ConfirmDialogProps): ReactElement => (
   <Dialog open={open} onClose={onCancel}>
     <DialogTitle textTransform="uppercase">{title}</DialogTitle>
     <DialogContent>

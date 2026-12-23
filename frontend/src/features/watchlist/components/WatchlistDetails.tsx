@@ -21,14 +21,15 @@ export const WatchlistDetails: React.FC<WatchlistDetailsProps> = ({
   const { isMobile } = useMobile();
   const [showAll, setShowAll] = useState(false);
   const items = watchlist.items ?? [];
+  const singleMobile = isMobile && items.length === 1;
 
   return (
-    <Box width="fit-content">
+    <Box width={singleMobile ? "min(41vw, 150px)" : "fit-content"}>
       <Link
         to={`/library/series/${watchlist.series?.id}`}
         style={{
           textDecoration: "none",
-          width: "fit-content",
+          width: singleMobile ? "100%" : "fit-content",
           display: "inline-block",
         }}
       >
@@ -37,7 +38,7 @@ export const WatchlistDetails: React.FC<WatchlistDetailsProps> = ({
           spacing={1}
           alignItems="center"
           mb={1}
-          width="fit-content"
+          width={singleMobile ? "100%" : "fit-content"}
         >
           <Typography
             variant="h6"
@@ -114,12 +115,6 @@ export const WatchlistDetails: React.FC<WatchlistDetailsProps> = ({
             </Grid>
           )}
         </Grid>
-      )}
-
-      {(watchlist.items?.length ?? []) === 0 && (
-        <Typography variant="body2" color="text.secondary" mt={-0.5}>
-          The next volume has not been announced yet.
-        </Typography>
       )}
     </Box>
   );

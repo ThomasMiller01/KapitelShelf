@@ -14,9 +14,21 @@ type FormatTimeUntilMode =
   | "time"
   | "datetime";
 
+export const FormatEmbeddedTimes = (text?: string | null): string =>
+  (text ?? "").replace(
+    /\{\{datetime:(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\}\}/g,
+    (match, timestamp: string) => {
+      if (Number.isNaN(Date.parse(timestamp))) {
+        return match;
+      }
+
+      return FormatTime(timestamp, "auto");
+    },
+  );
+
 export const FormatTime = (
   dateUtc?: string | null,
-  mode: FormatTimeUntilMode = "auto"
+  mode: FormatTimeUntilMode = "auto",
 ): string => {
   if (!dateUtc) {
     return "-";
@@ -73,7 +85,7 @@ export const FormatTime = (
 export const FormatTimeUntil = (
   dateUtc?: string | null,
   allowPast?: boolean,
-  mode: FormatTimeUntilMode = "auto"
+  mode: FormatTimeUntilMode = "auto",
 ): string => {
   if (!dateUtc) {
     return "-";
@@ -136,7 +148,7 @@ export const FormatTimeUntil = (
         return format(minutes, "minute");
       } else if (absDifferenceInMs < DAY_MS) {
         return format(hours, "hour");
-      } else if (absDifferenceInMs < WEEK_MS) {
+      } else if (absDifferenceInMs < MONTH_MS) {
         return format(days, "day");
       }
       return date;

@@ -152,6 +152,7 @@ public class UpdateWatchlists(
         if (!manual && !automaticUpdatesEnabled.Value)
         {
             // automatic updates are disabled, so this task can only be triggered manually
+            this.IncludeInHistory = false;
             this.Outcome = FinishedReason.Skipped;
             return;
         }
@@ -188,7 +189,7 @@ public class UpdateWatchlists(
             catch (Exception ex) when (!token.IsCancellationRequested)
             {
                 this.Logger.LogError(ex, "Unable to update watched series {SeriesId}", id);
-                issue = new("Watchlist", "failed", null);
+                issue = WatchlistProviderIssueDTO.Failed("Watchlist", ex);
             }
 
             if (issue is not null && !issues.Contains(issue))
@@ -205,8 +206,8 @@ public class UpdateWatchlists(
         {
             this.Outcome = issues.Any(issue => issue.Outcome == "failed") ? FinishedReason.Error : FinishedReason.Deferred;
             this.FinishedTaskDescription = string.Join(" ", issues.Select(issue => issue.RetryAt is { } retry
-                ? $"{issue.Provider} deferred until {retry:u}."
-                : $"{issue.Provider} failed."));
+                ? $"{issue.Provider} deferred. Retry: {{{{datetime:{retry.UtcDateTime:s}Z}}}}."
+                : $"{issue.Provider} failed. {issue.Reason}".TrimEnd()));
         }
     }
 }

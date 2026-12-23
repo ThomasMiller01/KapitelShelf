@@ -4,11 +4,12 @@ Track upcoming volumes of your favourite series, even if the new books are not y
 
 > ⚠️ The watchlist currently supports series whose books are stored in **Kindle** locations.
 
-The watchlist page is organised into three sections:
+The watchlist page is organised by release date.
 
 1. **Arriving Soon** - books releasing within the next 7 days.
 2. **Coming Up** - books releasing within the next 30 days.
-3. **Further Ahead** - books scheduled for later or with no confirmed next volume.
+3. **Further Ahead** - announced volumes due after 30 days or without a confirmed date.
+4. **Not yet announced** - series with no upcoming volume listed. This section appears only when needed.
 
 From the watchlist you can open series pages, inspect all upcoming volumes and remove entries when you no longer need them.
 
@@ -33,13 +34,13 @@ If the watchlist button is missing, the series does not use a supported location
 
 ## Refresh the watchlist
 
-Select **Update now** to check watched series across your KapitelShelf installation, even when automatic updates are off. KapitelShelf skips series checked within the past hour. Larger watchlists can take an hour or more. You can leave the page while the check runs.
+Open the menu at the top right of the watchlist, select **Update now**, then confirm the update. KapitelShelf checks watched series across your installation, even when automatic updates are off. It skips series checked within the past hour. Larger watchlists can take an hour or more. You can leave the page while the check runs.
 
 Automatic updates are disabled by default. Turn on **Automatic watchlist updates** in **Settings → Watchlist** to spread checks throughout the day. Adding a series also queues its first check while this setting is on. Turning the setting off lets a running check finish.
 
-A green dot on **Update now** means a check is running. During an automatic check you can queue one manual update. The button is disabled while the manual update runs. **Last updated** shows the most recent successful manual or automatic batch in **Finished Tasks**. When automatic updates are off, only manual updates count. Checking a newly added series does not change this time.
+A green dot on the watchlist menu means a check is running. During an automatic check you can queue one manual update. **Update now** is disabled while the manual update runs. **Last updated** shows the most recent successful manual or automatic batch in **Finished Tasks**. When automatic updates are off, only manual updates count. Checking a newly added series does not change this time.
 
-If a provider fails or asks KapitelShelf to wait, open [Finished Tasks](tasks.md) to see the provider and the earliest retry time when available. Previously found volumes stay visible, and other providers can still update their results.
+If a provider fails or asks KapitelShelf to wait, open [Finished Tasks](tasks.md) to see the failure reason or the earliest retry time when available. Previously found volumes stay visible, and other providers can still update their results.
 
 <details>
 <summary>How KapitelShelf spaces out watchlist requests</summary>

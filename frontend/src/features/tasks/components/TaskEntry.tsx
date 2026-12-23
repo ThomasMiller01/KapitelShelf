@@ -9,7 +9,7 @@ import {
 import { CircularProgressWithLabel } from "../../../shared/components/base/feedback/CircularProgressWithLabel";
 import { Property } from "../../../shared/components/base/Property";
 import { useLiveTimeUntil } from "../../../shared/hooks/useLiveTimeUntil";
-import { FormatTime } from "../../../shared/utils/TimeUtils";
+import { FormatEmbeddedTimes, FormatTime } from "../../../shared/utils/TimeUtils";
 import {
   GetTaskCategoryColor,
   GetTaskFinishedReasonString,
@@ -22,6 +22,7 @@ interface TaskEntryProps {
 }
 
 export const TaskEntry: React.FC<TaskEntryProps> = ({ task }) => {
+  const message = FormatEmbeddedTimes(task.message);
   const nextExecutionFormatted = useLiveTimeUntil({
     dateStr: task.nextExecution,
     allowPast: false,
@@ -56,7 +57,7 @@ export const TaskEntry: React.FC<TaskEntryProps> = ({ task }) => {
 
         {/* Description */}
         <Typography variant="body2" color="text.secondary" lineHeight={1.2}>
-          {task.description}
+          {FormatEmbeddedTimes(task.description)}
         </Typography>
 
         {/* Category */}
@@ -85,8 +86,8 @@ export const TaskEntry: React.FC<TaskEntryProps> = ({ task }) => {
       {task.state === TaskState.NUMBER_1 && task.message !== null && (
         <Grid size={{ xs: 9, lg: 2 }}>
           <Property label="Message">
-            <Tooltip title={task.message}>
-              <Typography variant="subtitle1">{task.message}</Typography>
+            <Tooltip title={message}>
+              <Typography variant="subtitle1">{message}</Typography>
             </Tooltip>
           </Property>
         </Grid>

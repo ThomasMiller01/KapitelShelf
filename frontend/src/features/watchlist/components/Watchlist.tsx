@@ -30,7 +30,8 @@ const Watchlist: React.FC = () => {
     );
   }
 
-  const { arrivingSoon, comingUp, later } = SplitByReleaseWindow(data);
+  const { arrivingSoon, comingUp, later, unannounced } =
+    SplitByReleaseWindow(data);
 
   return (
     <Box>
@@ -49,13 +50,20 @@ const Watchlist: React.FC = () => {
         description="patience required"
         watchlists={later}
       />
+      {unannounced.length > 0 && (
+        <WatchtlistCategory
+          label="Not yet announced"
+          description="there's always hope"
+          watchlists={unannounced}
+        />
+      )}
     </Box>
   );
 };
 
 interface WatchlistReleaseTimeCategoryProps {
   label: string;
-  description: string;
+  description?: string;
   watchlists: WatchlistDTO[];
 }
 
@@ -70,12 +78,18 @@ const WatchtlistCategory: React.FC<WatchlistReleaseTimeCategoryProps> = ({
     <Paper sx={{ my: 2, mb: 3, py: 1.5, px: isMobile ? "10px" : 2, pb: 2 }}>
       <Stack direction="row" spacing={1} alignItems="baseline" mb="5px">
         <Typography variant="h6">{label}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {description}
-        </Typography>
+        {description && (
+          <Typography variant="body2" color="text.secondary">
+            {description}
+          </Typography>
+        )}
       </Stack>
       <Divider sx={{ mb: 2 }} />
-      <Grid container rowSpacing={4} columnSpacing={6}>
+      <Grid
+        container
+        rowSpacing={isMobile ? 2 : 4}
+        columnSpacing={isMobile ? 2 : 6}
+      >
         {watchlists.map((watchlist) => (
           <Grid key={watchlist.id}>
             <WatchlistDetails watchlist={watchlist} />
