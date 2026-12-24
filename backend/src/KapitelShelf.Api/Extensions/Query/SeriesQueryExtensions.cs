@@ -6,7 +6,7 @@ using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.Series;
 using KapitelShelf.Data.Models;
 
-namespace KapitelShelf.Api.Extensions;
+namespace KapitelShelf.Api.Extensions.Query;
 
 /// <summary>
 /// Extension methods for series queries.
