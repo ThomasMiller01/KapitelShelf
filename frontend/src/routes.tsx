@@ -1,6 +1,9 @@
 import type { ReactElement } from "react";
 import { Navigate, useRoutes } from "react-router-dom";
 
+import { RequireAdmin, RequireAuth } from "./features/auth";
+import { LoginPage } from "./pages/auth/LoginPage";
+import { SetupPage } from "./pages/auth/SetupPage";
 import BookDetailPage from "./pages/book/BookDetailPage";
 import CreateBookPage from "./pages/book/CreateBookPage";
 import EditBookDetailPage from "./pages/book/EditBookDetailPage";
@@ -47,9 +50,15 @@ const AppRoutes = (): ReactElement | null => {
         [{ path: "*", element: <ConfigureMobileBackendUrlPage /> }]
       : // then show normal routes
         [
+          { path: "/login", element: <LoginPage /> },
+          { path: "/setup", element: <SetupPage /> },
           {
             path: "/",
-            element: profile === null ? <SelectProfilePage /> : <MainLayout />,
+            element: (
+              <RequireAuth>
+                {profile === null ? <SelectProfilePage /> : <MainLayout />}
+              </RequireAuth>
+            ),
             children: [
               { index: true, element: <HomePage /> },
               { path: "profile", element: <ViewProfilePage /> },
@@ -90,11 +99,19 @@ const AppRoutes = (): ReactElement | null => {
                 children: [
                   {
                     index: true,
-                    element: <SettingsPage />,
+                    element: (
+                      <RequireAdmin>
+                        <SettingsPage />
+                      </RequireAdmin>
+                    ),
                   },
                   {
                     path: "tasks",
-                    element: <TasksPage />,
+                    element: (
+                      <RequireAdmin>
+                        <TasksPage />
+                      </RequireAdmin>
+                    ),
                   },
                   {
                     path: "cloudstorages",
@@ -119,12 +136,15 @@ const AppRoutes = (): ReactElement | null => {
           },
           {
             path: "/read",
-            element:
-              profile === null ? (
-                <SelectProfilePage />
-              ) : (
-                <MainLayout minimal disableMobileTopInset />
-              ),
+            element: (
+              <RequireAuth>
+                {profile === null ? (
+                  <SelectProfilePage />
+                ) : (
+                  <MainLayout minimal disableMobileTopInset />
+                )}
+              </RequireAuth>
+            ),
             children: [
               {
                 path: ":bookId",
@@ -134,9 +154,13 @@ const AppRoutes = (): ReactElement | null => {
           },
           {
             path: "/create-user-profile",
-            element: <CreateProfilePage />,
+            element: (
+              <RequireAuth>
+                <CreateProfilePage />
+              </RequireAuth>
+            ),
           },
-        ],
+        ]
   );
 };
 

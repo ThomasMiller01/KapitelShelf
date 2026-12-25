@@ -23,10 +23,9 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
 {
     private readonly IAccountsLogic accountsLogic = accountsLogic;
 
-    // a local installation runs the frontend on its default port, otherwise it shares the host with the api
-    private readonly string? frontendUrl = !string.IsNullOrEmpty(settings.FrontendDomain)
-        ? settings.FrontendDomain
-        : new Uri(settings.Domain).IsLoopback ? "http://localhost:5173" : null;
+    private readonly string? frontendUrl = settings.GetFrontendUrl();
+
+    private string LoginPageUrl => $"{this.frontendUrl?.TrimEnd('/')}/login";
 
     /// <summary>
     /// Log in with a local account.
@@ -43,7 +42,14 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
 
         var result = await this.accountsLogic.LoginAsync(request.Username, request.Password);
 
-        return result.Succeeded ? NoContent() : this.LoginError(result);
+        if (result.Succeeded)
+        {
+            return NoContent();
+        }
+
+        return result.Errors.Any(error => error.Code == "ApprovalPending")
+            ? StatusCode(StatusCodes.Status403Forbidden, result.Errors)
+            : Unauthorized(result.Errors);
     }
 
     /// <summary>
@@ -85,12 +91,10 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// Complete an external login.
     /// </summary>
     /// <param name="returnUrl">The local or frontend url to open after the login. Defaults to the frontend.</param>
-    /// <returns>A redirect to the return url.</returns>
+    /// <returns>A redirect to the return url, or to the login page of the frontend with an error code if the login failed.</returns>
     [HttpGet("external-callback")]
     [ProducesResponseType(StatusCodes.Status302Found)]
-    [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ExternalLoginCallback(string? returnUrl = null)
     {
         returnUrl ??= this.frontendUrl ?? "/";
@@ -100,20 +104,24 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
         }
 
         var result = await this.accountsLogic.ExternalLoginAsync();
-        return result.Succeeded ? Redirect(returnUrl) : this.LoginError(result);
+        if (result.Succeeded)
+        {
+            return Redirect(returnUrl);
+        }
+
+        // the browser opened this page directly, so let the frontend explain the error
+        var error = Uri.EscapeDataString(result.Errors.First().Code);
+        return Redirect($"{this.LoginPageUrl}?error={error}");
     }
 
     /// <summary>
-    /// Log out.
+    /// Log out. For an external account, open the returned url in the browser to also log out of the provider.
     /// </summary>
-    /// <returns>A task.</returns>
+    /// <returns>The logout result.</returns>
     [HttpPost("logout")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Logout()
-    {
-        await this.accountsLogic.LogoutAsync();
-        return NoContent();
-    }
+    [ProducesResponseType(typeof(LogoutDTO), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LogoutDTO>> Logout() =>
+        new LogoutDTO { RedirectUrl = await this.accountsLogic.LogoutAsync(this.LoginPageUrl) };
 
     /// <summary>
     /// Get the current account.
@@ -133,14 +141,4 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
         || (this.frontendUrl is not null
             && Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri)
             && uri.GetLeftPart(UriPartial.Authority) == new Uri(this.frontendUrl).GetLeftPart(UriPartial.Authority));
-
-    private ObjectResult LoginError(IdentityResult result) => StatusCode(
-        result.Errors.First().Code switch
-        {
-            "InvalidCredentials" => StatusCodes.Status401Unauthorized,
-            "ApprovalPending" => StatusCodes.Status403Forbidden,
-            "SetupRequired" or nameof(IdentityErrorDescriber.DuplicateUserName) => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest,
-        },
-        result.Errors);
 }

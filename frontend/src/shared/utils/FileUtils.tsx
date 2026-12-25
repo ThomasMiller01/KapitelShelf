@@ -4,7 +4,14 @@ import { GetMobileApiBaseUrl, IsMobileApp } from "./MobileUtils";
 export const UrlToFile = async (url: string): Promise<File> => {
   const fileName = url.split("/").pop() ?? "unknown";
 
-  const res = await fetch(url);
+  // send the login cookie, but only to the api
+  const APIUrl = import.meta.env.VITE_KAPITELSHELF_API;
+  const isApiUrl =
+    !IsMobileApp() && Boolean(APIUrl) && url.startsWith(`${APIUrl}/`);
+
+  const res = await fetch(url, {
+    credentials: isApiUrl ? "include" : "same-origin",
+  });
   const blob = await res.blob();
 
   return new File([blob], fileName, { type: blob.type });

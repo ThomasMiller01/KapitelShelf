@@ -2,7 +2,17 @@
 
 Welcome to KapitelShelf! This guide walks you through the first essential actions so you can start organising your library within minutes. If you have not set up the application yet, begin with the [Installation Guide](./installation.md) before continuing.
 
-## 1. Create the First Administrator Account
+## 1. Launch the Frontend
+
+Open your browser and navigate to your KapitelShelf instance.
+
+```text
+http://localhost:5173
+```
+
+> ℹ️ The exact URL depends on how KapitelShelf was installed. <br /> **docker-compose** or **Docker** deployments typically use the address above. <br /> **Helm** deployments should use the URL configured via the `frontend.ingress` value.
+
+## 2. Create the First Administrator Account
 
 Before you can start using KapitelShelf, you first have to create an administrator account. To do this, you need a setup code.
 
@@ -14,29 +24,16 @@ Keep your setup code private. Anyone who has it can create the first administrat
 | Docker Compose    | Use the value you configured for `KapitelShelf__SetupCode`. If you did not set one, open `admin-setup-code.txt` in the API data directory, usually named `<project>_kapitelshelf_data`, using a volume browser.                      |
 | Standalone Docker | Use the value you configured for `KapitelShelf__SetupCode`. If you did not set one, open `admin-setup-code.txt` in the API data directory. With the installation guide's example, this is `./data/admin-setup-code.txt` on the host. |
 
-Run this command in a terminal. Replace the address with the one of your KapitelShelf API, and fill in your setup code, a username, and a password of at least 15 characters.
+When you open KapitelShelf for the first time, it shows the setup page.
 
-```bash
-curl -X POST http://localhost:5261/setup \
-    -H "Content-Type: application/json" \
-    -d '{"code": "your-setup-code", "username": "admin", "password": "your-password"}'
-```
+1. Enter your **setup code**, a **username**, and a **password** of at least 15 characters.
+2. Repeat the password and click **Create administrator**.
 
-If the command prints nothing, your administrator account is ready. The setup code can no longer be used.
+You are now logged in as administrator. The setup code can no longer be used.
 
 > ℹ️ Lost the code before creating the account? Set a new one and restart the API. For Helm, change it in the setup Secret.
 
-To log in or give other people access, see [Accounts and Login](./references/accounts.md).
-
-## 2. Launch the Frontend
-
-Open your browser and navigate to your KapitelShelf instance.
-
-```text
-http://localhost:5173
-```
-
-> ℹ️ The exact URL depends on how KapitelShelf was installed. <br /> **docker-compose** or **Docker** deployments typically use the address above. <br /> **Helm** deployments should use the URL configured via the `frontend.ingress` value.
+To give other people access, see [Accounts and Login](./references/accounts.md).
 
 ## 3. Create Your First User Profile
 

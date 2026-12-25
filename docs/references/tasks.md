@@ -4,6 +4,8 @@ KapitelShelf uses tasks for background work, such as long-running imports or rec
 
 ## Access the Tasks View
 
+> ℹ️ In the web app, only [administrators](./accounts.md#roles) can open the tasks.
+
 - Open the profile context menu to access the tasks page quickly. The menu also displays the number of running tasks.
 
   ![Tasks Context Menu](../.attachments/references/tasks/tasks_context_menu.png)

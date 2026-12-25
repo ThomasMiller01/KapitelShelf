@@ -30,7 +30,9 @@ services:
       KapitelShelf__Database__Host: host.docker.internal:5432
       KapitelShelf__Database__Username: kapitelshelf
       KapitelShelf__Database__Password: kapitelshelf
+      # The addresses you use in your browser to open the API and the frontend.
       KapitelShelf__Domain: http://localhost:5261
+      KapitelShelf__FrontendDomain: http://localhost:5173
       # Uncomment the URL for each reader service you enable below.
       # KapitelShelf__Translation__BaseUrl: http://libretranslate:5000
       # KapitelShelf__Translation__DictionaryBaseUrl: http://wiktapi:3000
