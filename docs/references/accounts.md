@@ -16,18 +16,18 @@ Your role belongs to your account. It stays the same when you switch between [Us
 
 > ℹ️ The KapitelShelf API checks the login and role as well. Scripts that use the API also have to log in.
 
-> ⚠️ The mobile app does not support logging in yet. It cannot load any data from this version of the KapitelShelf API. Use the web app in the browser of your device instead.
-
 ## Log In
 
 KapitelShelf asks you to log in before you can select a profile.
 
-1. Open KapitelShelf in your browser.
+1. Open KapitelShelf in your browser or in the [mobile app](../installation.md#mobile-android).
 2. Enter your username and password and click **Log in**.
 
 After five wrong passwords, the account is locked for 15 minutes.
 
-You stay logged in when you reload the page. When your session expires, KapitelShelf asks you to log in again and then returns to the page you were on.
+You stay logged in for 14 days, even when you close the browser or the app.
+
+When your session expires, KapitelShelf asks you to log in again and then returns to the page you were on.
 
 ### Use an External Provider
 
@@ -35,7 +35,8 @@ Your administrator first has to [set up the provider](../installation.md#externa
 
 1. On the login page, click **Log in with ...** for your provider.
 2. Log in with your account at the provider.
-3. The first time, the login page tells you that your account is waiting for approval. Once you are approved, open KapitelShelf and log in again.
+3. In the mobile app, the login opens in the browser and returns to the app afterwards.
+4. The first time, the login page tells you that your account is waiting for approval. Once you are approved, open KapitelShelf and log in again.
 
 ## View Your Account
 

@@ -13,7 +13,6 @@ export const AccountDetails = (): ReactElement | null => {
   const { mutate: logout, isPending } = useLogout();
   const [passwordOpen, setPasswordOpen] = useState(false);
 
-  // there is no account in the mobile app
   if (!account) {
     return null;
   }

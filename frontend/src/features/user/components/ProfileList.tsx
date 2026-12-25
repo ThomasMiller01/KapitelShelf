@@ -9,7 +9,7 @@ import { RequestErrorCard } from "../../../shared/components/base/feedback/Reque
 import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import {
-  ClearMobileApiBaseUrl,
+  ChangeMobileApiBaseUrl,
   IsMobileApp,
 } from "../../../shared/utils/MobileUtils";
 import { useUsersList } from "../hooks/api/useUsersList";
@@ -34,11 +34,6 @@ export const ProfileList = (): ReactElement => {
     );
   }
 
-  const changeMobileApiUrl = (): void => {
-    ClearMobileApiBaseUrl();
-    window.location.reload();
-  };
-
   if (isError || userProfiles === undefined || userProfiles === null) {
     return (
       <Box padding="20px">
@@ -46,7 +41,7 @@ export const ProfileList = (): ReactElement => {
           itemName="User Profiles"
           useImage
           onRetry={refetch}
-          secondAction={IsMobileApp() ? changeMobileApiUrl : null}
+          secondAction={IsMobileApp() ? ChangeMobileApiBaseUrl : null}
           secondActionText={IsMobileApp() ? "Change API URL" : null}
           secondActionIcon={IsMobileApp() ? <EditSquareIcon /> : null}
         />

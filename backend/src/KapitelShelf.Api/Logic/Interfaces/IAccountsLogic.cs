@@ -74,6 +74,21 @@ public interface IAccountsLogic
     Task<IdentityResult> ExternalLoginAsync();
 
     /// <summary>
+    /// Hands an external login over from the browser to the mobile app, which completes it.
+    /// </summary>
+    /// <param name="challenge">The SHA-256 hash of the verifier of the app, as hex string.</param>
+    /// <returns>A one-time code for the app, or null if the external login failed.</returns>
+    Task<string?> CreateAppLoginCodeAsync(string challenge);
+
+    /// <summary>
+    /// Completes an external login in the mobile app.
+    /// </summary>
+    /// <param name="code">The one-time code.</param>
+    /// <param name="verifier">The verifier that belongs to the challenge.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<IdentityResult> CompleteAppLoginAsync(string code, string verifier);
+
+    /// <summary>
     /// Logs out the current account.
     /// </summary>
     /// <param name="returnUrl">The url to open after logging out of the external provider.</param>

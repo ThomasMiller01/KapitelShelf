@@ -1030,6 +1030,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "appChallenge",
+            "in": "query",
+            "description": "The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1093,6 +1101,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "appChallenge",
+            "in": "query",
+            "description": "The challenge of the mobile app, if it started the login.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1115,6 +1131,68 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/app-login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Complete an external login in the mobile app.",
+        "requestBody": {
+          "description": "The one-time code and the secret of the app.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteAppLoginDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteAppLoginDTO"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteAppLoginDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IdentityError"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IdentityError"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IdentityError"
+                  }
                 }
               }
             }
@@ -6080,6 +6158,29 @@
         "type": "integer",
         "description": "The cloud type dto.",
         "format": "int32"
+      },
+      "CompleteAppLoginDTO": {
+        "required": [
+          "code",
+          "verifier"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string",
+            "description": "Gets or sets the one-time code that the browser returned to the app."
+          },
+          "verifier": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string",
+            "description": "Gets or sets the secret of the app that belongs to the challenge the login was started with."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Completes an external login that the mobile app started in the browser."
       },
       "ConfigureCloudDTO": {
         "type": "object",

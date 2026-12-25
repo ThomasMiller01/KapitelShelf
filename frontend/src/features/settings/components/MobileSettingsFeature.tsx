@@ -4,16 +4,15 @@ import { useState } from "react";
 
 import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
-import { ClearMobileApiBaseUrl } from "../../../shared/utils/MobileUtils";
+import { ChangeMobileApiBaseUrl } from "../../../shared/utils/MobileUtils";
 
 export const MobileSettings: React.FC = () => {
   const { clearProfile } = useUserProfile();
   const [changeApiBaseUrlOpen, setChangeApiBaseUrlOpen] = useState(false);
   const onApiBaseUrlChange = (): void => {
     setChangeApiBaseUrlOpen(false);
-    ClearMobileApiBaseUrl();
     clearProfile();
-    window.location.reload();
+    void ChangeMobileApiBaseUrl();
   };
 
   return (

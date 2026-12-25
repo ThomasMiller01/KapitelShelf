@@ -81,7 +81,7 @@ builder.Services.AddCors(options =>
                 .AllowAnyMethod();
         });
 
-    // only the frontend may send the login cookie
+    // only the frontend and the mobile app may send the login cookie
     options.AddPolicy(
         name: "TrustedCorsPolicy",
         policy =>
@@ -217,6 +217,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseAppCookies();
 app.UseAuthentication();
 app.UseCsrfProtection();
 app.UseAuthorization();

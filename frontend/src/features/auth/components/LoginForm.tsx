@@ -7,7 +7,9 @@ import { useSearchParams } from "react-router-dom";
 
 import { useApi } from "../../../shared/contexts/ApiProvider";
 import { useAuth } from "../../../shared/hooks/useAuth";
+import { IsMobileApp } from "../../../shared/utils/MobileUtils";
 import { useLoginProviders } from "../hooks/useLoginProviders";
+import { StartAppLogin } from "../utils/AppLoginUtils";
 import { AuthErrorMessage, ExternalLoginError } from "../utils/AuthErrorUtils";
 import { type LoginFormValues, LoginSchema } from "../utils/AuthSchema";
 import { AuthTextField } from "./AuthTextField";
@@ -67,15 +69,20 @@ export const LoginForm = (): ReactElement => {
           Log in
         </Button>
         {(providers?.length ?? 0) > 0 && <Divider>or</Divider>}
-        {providers?.map((provider) => (
-          <Button
-            key={provider.name}
-            variant="outlined"
-            href={`${basePath}/auth/providers/${provider.name}/login`}
-          >
-            Log in with {provider.displayName}
-          </Button>
-        ))}
+        {providers?.map((provider) => {
+          const loginUrl = `${basePath}/auth/providers/${provider.name}/login`;
+          return (
+            <Button
+              key={provider.name}
+              variant="outlined"
+              {...(IsMobileApp()
+                ? { onClick: () => void StartAppLogin(loginUrl) }
+                : { href: loginUrl })}
+            >
+              Log in with {provider.displayName}
+            </Button>
+          );
+        })}
       </Stack>
     </form>
   );

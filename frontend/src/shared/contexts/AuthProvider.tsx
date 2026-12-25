@@ -11,7 +11,7 @@ import {
 } from "react";
 
 import type { AccountDTO } from "../../lib/api/KapitelShelf.Api/api";
-import { IsMobileApp } from "../utils/MobileUtils";
+import { IsMobileApiBaseUrlConfigured, IsMobileApp } from "../utils/MobileUtils";
 import { MINUTE_MS } from "../utils/TimeUtils";
 import { useApi } from "./ApiProvider";
 
@@ -27,6 +27,8 @@ export interface AuthContextProps {
   sessionExpired: boolean;
   retry: () => void;
   login: (username: string, password: string) => Promise<void>;
+  // completes an external login that the mobile app started in the browser
+  completeAppLogin: (code: string, verifier: string) => Promise<void>;
   // returns the url to also log out of an external provider
   logout: () => Promise<string | null>;
 }
@@ -44,8 +46,8 @@ export const AuthProvider = ({
   const queryClient = useQueryClient();
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  // the mobile app does not support the login yet, so the api rejects its requests
-  const loginRequired = !IsMobileApp();
+  // the mobile app has to know the backend first
+  const isApiConfigured = !IsMobileApp() || IsMobileApiBaseUrlConfigured();
 
   const loadAccount = useCallback(async (): Promise<AccountDTO | null> => {
     try {
@@ -62,7 +64,7 @@ export const AuthProvider = ({
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ACCOUNT_KEY,
     queryFn: loadAccount,
-    enabled: loginRequired,
+    enabled: isApiConfigured,
     // notice an expired session or a changed role while the page is open
     refetchInterval: 5 * MINUTE_MS,
   });
@@ -87,9 +89,9 @@ export const AuthProvider = ({
     return (): void => axios.interceptors.response.eject(interceptor);
   }, [queryClient]);
 
-  const login = useCallback(
-    async (username: string, password: string): Promise<void> => {
-      await clients.auth.authLoginPost({ username, password });
+  const startSession = useCallback(
+    async (request: Promise<unknown>): Promise<void> => {
+      await request;
 
       // an older response must not overwrite the new account
       await queryClient.cancelQueries({ queryKey: ACCOUNT_KEY });
@@ -103,7 +105,19 @@ export const AuthProvider = ({
       setSessionExpired(false);
       queryClient.setQueryData(ACCOUNT_KEY, newAccount);
     },
-    [clients.auth, loadAccount, queryClient]
+    [loadAccount, queryClient]
+  );
+
+  const login = useCallback(
+    (username: string, password: string): Promise<void> =>
+      startSession(clients.auth.authLoginPost({ username, password })),
+    [clients.auth, startSession]
+  );
+
+  const completeAppLogin = useCallback(
+    (code: string, verifier: string): Promise<void> =>
+      startSession(clients.auth.authAppLoginPost({ code, verifier })),
+    [clients.auth, startSession]
   );
 
   const logout = useCallback(async (): Promise<string | null> => {
@@ -124,22 +138,23 @@ export const AuthProvider = ({
   const value = useMemo<AuthContextProps>(
     () => ({
       account,
-      isAuthenticated: !loginRequired || account !== null,
-      isAdmin: !loginRequired || account?.role === ADMIN_ROLE,
-      isLoading: loginRequired && isPending,
+      isAuthenticated: account !== null,
+      isAdmin: account?.role === ADMIN_ROLE,
+      isLoading: isPending,
       isError: isError && data === undefined,
       sessionExpired,
       retry: () => void refetch(),
       login,
+      completeAppLogin,
       logout,
     }),
     [
       account,
+      completeAppLogin,
       data,
       isError,
       isPending,
       login,
-      loginRequired,
       logout,
       refetch,
       sessionExpired,

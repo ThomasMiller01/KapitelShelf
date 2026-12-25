@@ -28,6 +28,14 @@ export const AuthErrorMessage = (error: Error): string => {
   return "Something went wrong. Please try again later.";
 };
 
+/**
+ * Get the error code of a rejected request, for example to show it on the login page.
+ */
+export const AuthErrorCode = (error: unknown): string => {
+  const data: unknown = isAxiosError(error) ? error.response?.data : undefined;
+  return (Array.isArray(data) && (data as IdentityError[])[0]?.code) || "Unknown";
+};
+
 interface LoginError {
   severity: "warning" | "error";
   message: string;

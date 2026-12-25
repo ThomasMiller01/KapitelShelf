@@ -75,8 +75,8 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
   const clients: ApiClients = useMemo(() => {
     const config = new Configuration({
       basePath,
-      // send the login cookie, the mobile app does not support the login yet
-      baseOptions: { withCredentials: !IsMobileApp() },
+      // send the login cookie
+      baseOptions: { withCredentials: true },
     });
 
     return {

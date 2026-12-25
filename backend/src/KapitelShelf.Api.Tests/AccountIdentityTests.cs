@@ -38,6 +38,7 @@ public class AccountIdentityTests
         await postgres.StartAsync();
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddMemoryCache();
         services.AddDbContextFactory<KapitelShelfDBContext>(options =>
             options.UseNpgsql(postgres.GetConnectionString(), sql => sql.MigrationsAssembly("KapitelShelf.Data.Migrations")));
         services.AddAuthentication();

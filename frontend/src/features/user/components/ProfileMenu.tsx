@@ -163,7 +163,7 @@ export const ProfileMenu = (): ReactElement => {
           Switch Profile
         </MenuItem>
 
-        {/* Logout, there is no account in the mobile app */}
+        {/* Logout */}
         {account && (
           <MenuItem onClick={() => logout()} sx={{ my: "6px" }}>
             <ListItemIcon>

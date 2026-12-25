@@ -45,6 +45,11 @@ namespace KapitelShelf.Api.Settings
         public TranslationSettings Translation { get; set; } = new();
 
         /// <summary>
+        /// Gets or sets the mobile app settings.
+        /// </summary>
+        public MobileSettings Mobile { get; set; } = null!;
+
+        /// <summary>
         /// Gets or sets the external OpenID Connect login providers.
         /// </summary>
         public List<OpenIdConnectProviderSettings> OpenIdConnectProviders { get; set; } = [];
@@ -68,9 +73,10 @@ namespace KapitelShelf.Api.Settings
         /// Check whether browser requests from an origin may use the login cookie.
         /// </summary>
         /// <param name="origin">The value of the origin header.</param>
-        /// <returns>True for the frontend and the api itself.</returns>
+        /// <returns>True for the frontend, the mobile app and the api itself.</returns>
         public bool IsTrustedOrigin(string origin) =>
-            origin == new Uri(this.Domain).GetLeftPart(UriPartial.Authority)
+            origin == this.Mobile.AppOrigin
+            || origin == new Uri(this.Domain).GetLeftPart(UriPartial.Authority)
             || (this.GetFrontendUrl() is { } frontendUrl && origin == new Uri(frontendUrl).GetLeftPart(UriPartial.Authority));
     }
 }
