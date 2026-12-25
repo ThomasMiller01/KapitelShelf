@@ -109,6 +109,8 @@ To choose your own initial administrator setup code, set `KapitelShelf__SetupCod
 
 > [Why is KapitelShelf only available on Android and not on iOS?](./faq.md#why-is-kapitelshelf-only-available-on-android-and-not-on-ios)
 
+> ⚠️ The mobile app does not support [logging in](./references/accounts.md) yet, which the KapitelShelf API now requires. Until it does, open the web app in the browser of your device.
+
 > ⚠️ To use the mobile app, you must first have a KapitelShelf backend up and running.
 
 The easiest way to do this is by using either:

@@ -33,6 +33,7 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// <param name="request">The credentials.</param>
     /// <returns>The login result.</returns>
     [HttpPost("login")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status403Forbidden)]
@@ -57,6 +58,7 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// </summary>
     /// <returns>The providers.</returns>
     [HttpGet("providers")]
+    [AllowAnonymous]
     public async Task<ActionResult<List<ExternalProviderDTO>>> GetProviders() => await this.accountsLogic.GetExternalProvidersAsync();
 
     /// <summary>
@@ -66,6 +68,7 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// <param name="returnUrl">The local or frontend url to open after the login. Defaults to the frontend.</param>
     /// <returns>A redirect to the provider.</returns>
     [HttpGet("providers/{name}/login")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -93,6 +96,7 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// <param name="returnUrl">The local or frontend url to open after the login. Defaults to the frontend.</param>
     /// <returns>A redirect to the return url, or to the login page of the frontend with an error code if the login failed.</returns>
     [HttpGet("external-callback")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ExternalLoginCallback(string? returnUrl = null)
@@ -119,6 +123,7 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// </summary>
     /// <returns>The logout result.</returns>
     [HttpPost("logout")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(LogoutDTO), StatusCodes.Status200OK)]
     public async Task<ActionResult<LogoutDTO>> Logout() =>
         new LogoutDTO { RedirectUrl = await this.accountsLogic.LogoutAsync(this.LoginPageUrl) };
@@ -128,7 +133,6 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// </summary>
     /// <returns>The account.</returns>
     [HttpGet("me")]
-    [Authorize]
     [ProducesResponseType(typeof(AccountDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AccountDTO>> GetCurrentAccount()

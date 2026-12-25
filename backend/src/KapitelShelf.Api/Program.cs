@@ -201,7 +201,7 @@ app.Use((context, next) =>
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 
     app.UseSwagger();
     app.UseSwaggerUI();
@@ -221,22 +221,22 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// healthchecks
+// healthchecks, called by the container orchestration without a login
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     // Only checks app is running (liveness)
     Predicate = _ => false,
-});
+}).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     // Checks all registered health checks (readiness)
     Predicate = _ => true,
-});
+}).AllowAnonymous();
 app.MapHealthChecks("/health/startup", new HealthCheckOptions
 {
     // Checks all registered health checks (startup, same as readiness)
     Predicate = _ => true,
-});
+}).AllowAnonymous();
 
 // localization
 var supportedCultures = new[]

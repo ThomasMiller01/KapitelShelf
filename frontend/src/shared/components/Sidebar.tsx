@@ -70,7 +70,7 @@ export const Sidebar = ({ open, onClose }: SidebarProps): ReactElement => {
             name="Settings"
             icon={<SettingsIcon />}
             // open the first entry below, which depends on the permissions
-            link={isAdmin ? "/settings" : "/settings/cloudstorages"}
+            link={isAdmin ? "/settings" : "/settings/tasks"}
             onClose={isMobile ? onClose : undefined}
             showChildrenAlways={false}
             highlightActive={false}
@@ -85,15 +85,13 @@ export const Sidebar = ({ open, onClose }: SidebarProps): ReactElement => {
                 nestingLevel={1}
               />
             )}
-            {isAdmin && (
-              <SidebarLinkItem
-                name="Tasks"
-                icon={<AssignmentIcon />}
-                link="/settings/tasks"
-                onClose={isMobile ? onClose : undefined}
-                nestingLevel={1}
-              />
-            )}
+            <SidebarLinkItem
+              name="Tasks"
+              icon={<AssignmentIcon />}
+              link="/settings/tasks"
+              onClose={isMobile ? onClose : undefined}
+              nestingLevel={1}
+            />
             <SidebarLinkItem
               name="Cloud Storages"
               icon={<CloudIcon />}

@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations;
 using KapitelShelf.Api.Settings;
 using KapitelShelf.Data;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -18,7 +19,7 @@ namespace KapitelShelf.Api.Extensions.Services;
 public static class AuthenticationExtensions
 {
     /// <summary>
-    /// Add local accounts, login cookies and the configured external login providers.
+    /// Add local accounts, login cookies, the configured external login providers and the authorization.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <param name="settings">The settings.</param>
@@ -100,6 +101,10 @@ public static class AuthenticationExtensions
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<KapitelShelfDBContext>()
             .AddSignInManager();
+
+        // every endpoint requires a login, unless it is explicitly marked as public
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         return services;
     }

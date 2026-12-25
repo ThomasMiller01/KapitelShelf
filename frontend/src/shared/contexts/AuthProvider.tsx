@@ -44,7 +44,7 @@ export const AuthProvider = ({
   const queryClient = useQueryClient();
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  // the mobile app does not support the login yet, the api does not require it there
+  // the mobile app does not support the login yet, so the api rejects its requests
   const loginRequired = !IsMobileApp();
 
   const loadAccount = useCallback(async (): Promise<AccountDTO | null> => {

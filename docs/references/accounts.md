@@ -6,17 +6,17 @@ Log in to KapitelShelf with a username and password, or with an external provide
 
 ## Roles
 
-| Role    | Access                                                                                                       |
-| ------- | ------------------------------------------------------------------------------------------------------------ |
-| `Admin` | Everything, including [Global Settings](./global-settings.md), [Tasks](./tasks.md), and accounts of others.  |
-| `User`  | Everything except these administrator areas.                                                                 |
-| No role | Waiting for approval. Cannot log in.                                                                         |
+| Role    | Access                                                                                                                |
+| ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `Admin` | Everything, including changing [Global Settings](./global-settings.md) and managing accounts of others.               |
+| `User`  | Everything except these administrator areas. This includes adding, editing, and deleting books in the shared library. |
+| No role | Waiting for approval. Cannot log in.                                                                                  |
 
 Your role belongs to your account. It stays the same when you switch between [User Profiles](./user-profiles.md).
 
-> ⚠️ The login currently protects the web app only. Apart from account management, the KapitelShelf API still answers requests without a login, and administrator areas are only hidden in the web app. Do not expose the API to people you do not trust.
+> ℹ️ The KapitelShelf API checks the login and role as well. Scripts that use the API also have to log in, see [Approve a User](#approve-a-user) for an example. Without a login, only the login itself, the first setup, and the health checks are available.
 
-> ℹ️ The mobile app does not support logging in yet. It works without an account and shows all areas.
+> ⚠️ The mobile app does not support logging in yet. It cannot load any data from this version of the KapitelShelf API. Use the web app in the browser of your device instead.
 
 ## Log In
 

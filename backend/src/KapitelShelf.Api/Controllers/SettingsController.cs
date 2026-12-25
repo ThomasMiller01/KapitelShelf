@@ -5,6 +5,8 @@
 using KapitelShelf.Api.DTOs.Settings;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Resources;
+using KapitelShelf.Data.Resources;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KapitelShelf.Api.Controllers;
@@ -48,6 +50,7 @@ public class SettingsController(ILogger<SettingsController> logger, ISettingsLog
     /// <param name="value">The updated setting value.</param>
     /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpPut("{settingId}")]
+    [Authorize(Roles = AccountRoles.Admin)]
     public async Task<IActionResult> UpdateSetting(Guid settingId, object value)
     {
         try

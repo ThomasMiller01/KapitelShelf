@@ -33,7 +33,7 @@ import { ProfileImageTypeToSrc } from "../utils/UserProfileUtils";
 
 export const ProfileMenu = (): ReactElement => {
   const { profile, clearProfile } = useUserProfile();
-  const { account, isAdmin } = useAuth();
+  const { account } = useAuth();
   const { mutate: logout } = useLogout();
   const { isMobile } = useMobile();
 
@@ -131,7 +131,7 @@ export const ProfileMenu = (): ReactElement => {
         </MenuItem>
 
         {/* Tasks */}
-        {isAdmin && <TasksMenuItem />}
+        <TasksMenuItem />
 
         <Divider />
 

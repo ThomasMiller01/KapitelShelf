@@ -80,6 +80,21 @@ const reply = (config: InternalAxiosRequestConfig): [number, unknown] => {
       return [200, PROFILES[0]];
     case "GET /users/2":
       return [200, PROFILES[1]];
+    case "GET /tasks":
+      return [
+        200,
+        [
+          {
+            name: "Update Watchlists",
+            category: "Watchlist",
+            state: 2,
+            finishedReason: 0,
+            lastExecution: "2026-01-01T12:00:00Z",
+          },
+        ],
+      ];
+    case "GET /cloudstorage/isconfigured":
+      return [200, true];
     case "GET /accounts":
       return session ? [200, []] : [401, ""];
     default:
@@ -415,19 +430,37 @@ describe("permissions", () => {
       role = "User";
       session = true;
       localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-      renderApp("/settings/tasks");
+      renderApp("/settings");
 
       // redirected to the home page, the settings open the first allowed page
       await screen.findByText(/Welcome to your personal library/);
       fireEvent.click(screen.getByRole("link", { name: "Settings" }));
-      await screen.findByRole("heading", { name: "Cloud Storages" });
+      await screen.findByText("Scheduled Tasks");
 
       await screen.findByRole("link", { name: "Manage Library" });
       expect(screen.queryByRole("link", { name: "General" })).toBeNull();
-      expect(screen.queryByRole("link", { name: "Tasks" })).toBeNull();
-      expect(screen.queryByText(/Scheduled Tasks/)).toBeNull();
+      screen.getByRole("link", { name: "Tasks" });
+      screen.getByRole("link", { name: "Cloud Storages" });
     }
   );
+
+  it("let regular users configure cloud storages", async () => {
+    role = "User";
+    session = true;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILES[0]));
+    renderApp("/settings/cloudstorages");
+
+    await screen.findByLabelText("Configure OneDrive");
+  });
+
+  it("let regular users see the last watchlist update", async () => {
+    role = "User";
+    session = true;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILES[0]));
+    renderApp("/watchlist");
+
+    await screen.findByText(/Last updated/);
+  });
 
   it("stay the same when the profile is switched", async () => {
     session = true;
