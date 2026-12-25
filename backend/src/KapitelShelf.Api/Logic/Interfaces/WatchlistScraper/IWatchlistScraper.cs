@@ -16,12 +16,13 @@ public interface IWatchlistScraper
     /// </summary>
     string Provider { get; }
 
-    /// <summary>Check the listing and fetch details only for unknown books.</summary>
+    /// <summary>Check the listing and fetch details only for unknown books after the latest owned volume.</summary>
     /// <param name="source">A book in the series.</param>
     /// <param name="seriesId">Cached provider series identifier.</param>
     /// <param name="knownBooks">Owned or recently checked books.</param>
+    /// <param name="lastVolume">Latest owned volume; listed volumes up to this number are skipped.</param>
     /// <param name="reportProgress">Report the current series percentage.</param>
     /// <param name="token">Task cancellation.</param>
     /// <returns>Discovered books and any provider issue.</returns>
-    Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, Action<int> reportProgress, CancellationToken token);
+    Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, int lastVolume, Action<int> reportProgress, CancellationToken token);
 }
