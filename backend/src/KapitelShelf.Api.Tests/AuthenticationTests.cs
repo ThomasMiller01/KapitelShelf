@@ -9,6 +9,7 @@ using System.Security.Claims;
 using System.Text.Json.Nodes;
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.Account;
+using KapitelShelf.Api.DTOs.Notifications;
 using KapitelShelf.Api.Logic;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Data;
@@ -693,6 +694,39 @@ public class AuthenticationTests
         }
 
         await AssertStatusAsync(ChangeAsync(NewPassword, Password), HttpStatusCode.BadRequest, "PasswordMismatch");
+    }
+
+    /// <summary>
+    /// Verifies that a new external account notifies all profiles once.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task NewExternalAccount_NotifiesAboutApproval()
+    {
+        await this.SetupAdminAsync();
+        await this.LoginAdminAsync();
+        var created = await this.client.PostAsJsonAsync("/users", new { username = "profile", color = "#ffffff" });
+        var profile = await created.Content.ReadFromJsonAsync<JsonObject>();
+
+        async Task<List<NotificationDto>> GetNotificationsAsync() =>
+            (await this.client.GetFromJsonAsync<List<NotificationDto>>($"/notifications?userId={profile!["id"]}"))!;
+
+        // notifications are sent in the background
+        await this.ExternalLoginAsync("family", "1", "reader");
+        Assert.That(GetNotificationsAsync, Has.Count.EqualTo(1).After(5000, 50));
+        var notification = (await GetNotificationsAsync()).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(notification.Title, Is.EqualTo("New account waiting for approval"));
+            Assert.That(notification.Message, Does.Contain("'reader' logged in with Login family"));
+        });
+
+        // neither another try nor a rejected account notifies again, the next new account is grouped
+        await this.ExternalLoginAsync("family", "1", "reader");
+        await this.ExternalLoginAsync("friends", "1", "reader");
+        await this.ExternalLoginAsync("family", "2", "other");
+        Assert.That(async () => (await GetNotificationsAsync()).Single().Children.Count, Is.EqualTo(1).After(5000, 50));
+        Assert.That((await GetNotificationsAsync()).Single().Children.Single().Message, Does.Contain("'other'"));
     }
 
     /// <summary>

@@ -80,7 +80,7 @@ All changes apply immediately. Changing the username, role, or password of a use
 
 ### Approve a User
 
-Users who log in with an external provider for the first time are shown as **Waiting for approval**.
+Users who log in with an external provider for the first time are shown as **Waiting for approval**. KapitelShelf also sends a [notification](./notifications.md) to all user profiles when such an account is created.
 
 1. Click **Approve** next to the user.
 2. Select a role and click **Approve**.

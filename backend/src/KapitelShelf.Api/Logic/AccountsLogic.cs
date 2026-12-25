@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Transactions;
 using KapitelShelf.Api.DTOs.Account;
+using KapitelShelf.Api.DTOs.Notifications;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Data;
 using KapitelShelf.Data.Models.Internal;
@@ -23,10 +24,12 @@ namespace KapitelShelf.Api.Logic;
 /// <param name="dbContextFactory">The dbContext factory.</param>
 /// <param name="userManager">The user manager.</param>
 /// <param name="signInManager">The sign in manager.</param>
+/// <param name="notifications">The notifications logic.</param>
 public class AccountsLogic(
     IDbContextFactory<KapitelShelfDBContext> dbContextFactory,
     UserManager<IdentityUser<Guid>> userManager,
-    SignInManager<IdentityUser<Guid>> signInManager) : IAccountsLogic
+    SignInManager<IdentityUser<Guid>> signInManager,
+    INotificationsLogic notifications) : IAccountsLogic
 {
     private const string ExternalProviderKey = "ExternalProvider";
 
@@ -38,6 +41,8 @@ public class AccountsLogic(
     private readonly UserManager<IdentityUser<Guid>> userManager = userManager;
 
     private readonly SignInManager<IdentityUser<Guid>> signInManager = signInManager;
+
+    private readonly INotificationsLogic notifications = notifications;
 
     /// <inheritdoc/>
     public Task<SignInResult> CheckPasswordAsync(IdentityUser<Guid> account, string password) => this.signInManager.CheckPasswordSignInAsync(account, password, lockoutOnFailure: true);
@@ -160,8 +165,20 @@ public class AccountsLogic(
         var account = await this.userManager.FindByLoginAsync(login.LoginProvider, login.ProviderKey);
         if (account is null)
         {
-            var result = await this.CreateExternalAccountAsync(login);
-            return result.Succeeded ? ApprovalPending() : result;
+            var (result, username) = await this.CreateExternalAccountAsync(login);
+            if (!result.Succeeded)
+            {
+                return result;
+            }
+
+            // profiles are not linked to accounts, so this cannot be limited to administrators
+            _ = this.notifications.AddNotification(
+                "AccountWaitingForApproval",
+                messageArgs: [username!, login.ProviderDisplayName ?? login.LoginProvider],
+                type: NotificationTypeDto.Info,
+                severity: NotificationSeverityDto.High,
+                source: "Accounts");
+            return ApprovalPending();
         }
 
         if (IsDisabled(account))
@@ -511,7 +528,7 @@ public class AccountsLogic(
         return result.Succeeded ? await this.userManager.AddToRoleAsync(account, role) : result;
     }
 
-    private async Task<IdentityResult> CreateExternalAccountAsync(ExternalLoginInfo login)
+    private async Task<(IdentityResult Result, string? Username)> CreateExternalAccountAsync(ExternalLoginInfo login)
     {
         var account = new IdentityUser<Guid>
         {
@@ -531,6 +548,6 @@ public class AccountsLogic(
             transaction.Complete();
         }
 
-        return result;
+        return (result, account.UserName);
     }
 }

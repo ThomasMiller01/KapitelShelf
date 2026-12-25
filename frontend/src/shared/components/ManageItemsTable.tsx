@@ -78,6 +78,7 @@ interface ManageItemsTableProps extends Actions {
   // layout
   columns: GridColDef<any>[];
   itemName?: string;
+  highlightedItemId?: string;
 
   // pagination & sorting
   page?: number;
@@ -102,6 +103,7 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
   // layout
   columns: baseColumns,
   itemName,
+  highlightedItemId,
 
   // pagination & sorting
   page = 1,
@@ -172,6 +174,11 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
         loading={isLoading}
         // styling
         density="compact"
+        getRowClassName={({ id }) =>
+          highlightedItemId !== undefined && id === highlightedItemId
+            ? "highlighted-row"
+            : ""
+        }
         // columns visibility
         columnVisibilityModel={Object.fromEntries(
           columns.map((column) => [
@@ -278,6 +285,9 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
         }}
         // Styling
         sx={{
+          "& .highlighted-row, & .highlighted-row:hover": {
+            backgroundColor: "action.selected",
+          },
           "& .MuiDataGrid-cell--editing": {
             border: "1px solid",
             borderColor: (theme) =>

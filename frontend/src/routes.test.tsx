@@ -562,8 +562,12 @@ describe("account management", () => {
     const removed = within(
       screen.getByRole("region", { name: "removed accounts" })
     );
+    // the own account is highlighted
+    const isHighlighted = (name: string): boolean =>
+      local.getByText(name).closest(".highlighted-row") !== null;
     await local.findByText("admin (you)");
-    local.getByText("reader");
+    expect(isHighlighted("admin (you)")).toBe(true);
+    expect(isHighlighted("reader")).toBe(false);
     local.getByRole("button", { name: "Create account" });
     expect(local.queryByText("guest")).toBeNull();
     external.getByText("guest");

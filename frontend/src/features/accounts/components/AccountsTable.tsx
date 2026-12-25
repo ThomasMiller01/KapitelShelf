@@ -121,6 +121,7 @@ export const AccountsTable = ({
         clientSide
         columns={columns}
         itemName="account"
+        highlightedItemId={ownId}
         additionalActions={toolbarActions}
       />
     </Box>
