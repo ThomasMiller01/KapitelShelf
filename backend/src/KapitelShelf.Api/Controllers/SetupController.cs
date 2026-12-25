@@ -3,7 +3,7 @@
 // </copyright>
 
 using KapitelShelf.Api.DTOs;
-using KapitelShelf.Api.Logic;
+using KapitelShelf.Api.Logic.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,9 +16,9 @@ namespace KapitelShelf.Api.Controllers;
 [ApiController]
 [Route("setup")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class SetupController(AccountsLogic accountsLogic) : ControllerBase
+public class SetupController(IAccountsLogic accountsLogic) : ControllerBase
 {
-    private readonly AccountsLogic accountsLogic = accountsLogic;
+    private readonly IAccountsLogic accountsLogic = accountsLogic;
 
     /// <summary>
     /// Checks whether setup is required.

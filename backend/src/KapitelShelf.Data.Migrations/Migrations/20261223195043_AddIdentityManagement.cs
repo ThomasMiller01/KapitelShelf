@@ -28,6 +28,10 @@ namespace KapitelShelf.Data.Migrations.Migrations
                 table: "UserBookMetadata");
 
             migrationBuilder.DropForeignKey(
+                name: "FK_UserBookMetadata_Users_UserModelId",
+                table: "UserBookMetadata");
+
+            migrationBuilder.DropForeignKey(
                 name: "FK_UserSettings_Users_UserId",
                 table: "UserSettings");
 
@@ -287,6 +291,13 @@ namespace KapitelShelf.Data.Migrations.Migrations
                 onDelete: ReferentialAction.Cascade);
 
             migrationBuilder.AddForeignKey(
+                name: "FK_UserBookMetadata_Profiles_UserModelId",
+                table: "UserBookMetadata",
+                column: "UserModelId",
+                principalTable: "Profiles",
+                principalColumn: "Id");
+
+            migrationBuilder.AddForeignKey(
                 name: "FK_UserSettings_Profiles_UserId",
                 table: "UserSettings",
                 column: "UserId",
@@ -324,6 +335,10 @@ namespace KapitelShelf.Data.Migrations.Migrations
 
             migrationBuilder.DropForeignKey(
                 name: "FK_UserBookMetadata_Profiles_UserId",
+                table: "UserBookMetadata");
+
+            migrationBuilder.DropForeignKey(
+                name: "FK_UserBookMetadata_Profiles_UserModelId",
                 table: "UserBookMetadata");
 
             migrationBuilder.DropForeignKey(
@@ -398,6 +413,13 @@ namespace KapitelShelf.Data.Migrations.Migrations
                 principalTable: "Users",
                 principalColumn: "Id",
                 onDelete: ReferentialAction.Cascade);
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_UserBookMetadata_Users_UserModelId",
+                table: "UserBookMetadata",
+                column: "UserModelId",
+                principalTable: "Users",
+                principalColumn: "Id");
 
             migrationBuilder.AddForeignKey(
                 name: "FK_UserSettings_Users_UserId",

@@ -27,6 +27,18 @@ global:
   # @section -- Global Values
   namespace: kapitelshelf
 
+  # -- External OpenID Connect login providers, e.g. Keycloak.<br />
+  # See [External Login](../../docs/installation.md#external-login-openid-connect) for more information.<br />
+  # e.g.<br />
+  # openIdConnectProviders:<br />
+  #   - name: keycloak<br />
+  #     displayName: Keycloak<br />
+  #     authority: https://keycloak.example.com/realms/myrealm<br />
+  #     clientId: kapitelshelf<br />
+  #     clientSecret: my-client-secret<br />
+  # @section -- Global Values
+  openIdConnectProviders: []
+
   storage:
     # -- Size of the KapitelShelf storage
     # @section -- Global Values

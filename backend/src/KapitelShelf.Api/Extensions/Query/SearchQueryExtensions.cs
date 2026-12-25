@@ -8,7 +8,7 @@ using KapitelShelf.Data.Extensions;
 using KapitelShelf.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace KapitelShelf.Api.Extensions;
+namespace KapitelShelf.Api.Extensions.Query;
 
 /// <summary>
 /// Extension methods for search queries.

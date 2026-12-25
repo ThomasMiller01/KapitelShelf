@@ -4,7 +4,7 @@ Welcome to KapitelShelf! This guide walks you through the first essential action
 
 ## 1. Create the First Administrator Account
 
-Before you can start using KapitelShelf, you first have to create an administratoir account. To do this, you need a setup code.
+Before you can start using KapitelShelf, you first have to create an administrator account. To do this, you need a setup code.
 
 Keep your setup code private. Anyone who has it can create the first administrator account. Find it using the method for your installation.
 
@@ -14,16 +14,19 @@ Keep your setup code private. Anyone who has it can create the first administrat
 | Docker Compose    | Use the value you configured for `KapitelShelf__SetupCode`. If you did not set one, open `admin-setup-code.txt` in the API data directory, usually named `<project>_kapitelshelf_data`, using a volume browser.                      |
 | Standalone Docker | Use the value you configured for `KapitelShelf__SetupCode`. If you did not set one, open `admin-setup-code.txt` in the API data directory. With the installation guide's example, this is `./data/admin-setup-code.txt` on the host. |
 
-Once the setup screen is available, the intended flow is as follows.
+Run this command in a terminal. Replace the address with the one of your KapitelShelf API, and fill in your setup code, a username, and a password of at least 15 characters.
 
-```mermaid
-flowchart TD
-    Code["Find your private setup code"] --> Open["Open KapitelShelf frontend"]
-    Open --> Form["Enter the code and choose a username and password"]
-    Form --> Create["Create administrator"]
+```bash
+curl -X POST http://localhost:5261/setup \
+    -H "Content-Type: application/json" \
+    -d '{"code": "your-setup-code", "username": "admin", "password": "your-password"}'
 ```
 
-Choose a unique password of at least 15 characters. Once the administrator is created, the setup code can no longer be used. If you lose the code before setup, configure a new private code and restart the api. For Helm, update the setup Secret and restart the API pods.
+If the command prints nothing, your administrator account is ready. The setup code can no longer be used.
+
+> ℹ️ Lost the code before creating the account? Set a new one and restart the API. For Helm, change it in the setup Secret.
+
+To log in or give other people access, see [Accounts and Login](./references/accounts.md).
 
 ## 2. Launch the Frontend
 
@@ -35,11 +38,7 @@ http://localhost:5173
 
 > ℹ️ The exact URL depends on how KapitelShelf was installed. <br /> **docker-compose** or **Docker** deployments typically use the address above. <br /> **Helm** deployments should use the URL configured via the `frontend.ingress` value.
 
-## 3. Create the Administrator Account
-
-TODO: will be done in a later PBI
-
-## 4. Create Your First User Profile
+## 3. Create Your First User Profile
 
 A user profile stores personalised settings, ratings and reading metadata. Create one to begin using KapitelShelf.
 
@@ -51,7 +50,7 @@ A user profile stores personalised settings, ratings and reading metadata. Creat
 
    ![Create User Profile Dialog](./.attachments/references/user-profiles/create_user_profile_dialog.png)
 
-## 5. Add a Book to Your Library
+## 4. Add a Book to Your Library
 
 Start curating your collection by adding a title manually.
 
@@ -69,7 +68,7 @@ Start curating your collection by adding a title manually.
 
 Your new book immediately appears in your personal library.
 
-## 6. Explore Your Library
+## 5. Explore Your Library
 
 Browse the collection you have built and dive into each series.
 
@@ -79,7 +78,7 @@ Browse the collection you have built and dive into each series.
 
 > ℹ️ Series act as containers for books. To focus on a single series, open it from the list and explore the options described in [Library and Search](./references.md#library-and-search).
 
-## 7. Open a Book in the Built-In Reader
+## 6. Open a Book in the Built-In Reader
 
 If a book detail page shows **Read**, you can launch the built-in reader from there.
 
@@ -92,7 +91,7 @@ For supported formats, navigation, personalization options and reader limitation
 
 ![Book Detail Page Read Button](./.attachments/references/book-reader/BookDetailPage_ReadButton.png)
 
-## 8. Start with AI
+## 7. Start with AI
 
 If you want to use KapitelShelf's AI features _(search, metadata generation)_, see the full guide: [AI Quickstart in KapitelShelf](./ai.md).
 

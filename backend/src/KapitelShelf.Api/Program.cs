@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using KapitelShelf.Api;
+using KapitelShelf.Api.Extensions.Services;
 using KapitelShelf.Api.Localization;
 using KapitelShelf.Api.Logic;
 using KapitelShelf.Api.Logic.CloudStorages;
@@ -21,7 +22,6 @@ using KapitelShelf.Api.Tasks;
 using KapitelShelf.Api.Utils;
 using KapitelShelf.Data;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
@@ -96,20 +96,7 @@ var databaseConnection = $"Host={settings.Database.Host};Database={StaticConstan
 builder.Services.AddDbContextFactory<KapitelShelfDBContext>(options => options.UseNpgsql(databaseConnection));
 
 // authentication and authorization
-builder.Services.AddAuthentication();
-builder.Services.AddIdentityCore<IdentityUser<Guid>>(options =>
-    {
-        options.Password.RequiredLength = 15;
-        options.Password.RequireDigit = false;
-        options.Password.RequireLowercase = false;
-        options.Password.RequireUppercase = false;
-        options.Password.RequireNonAlphanumeric = false;
-        options.Lockout.MaxFailedAccessAttempts = 5;
-        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-    })
-    .AddRoles<IdentityRole<Guid>>()
-    .AddEntityFrameworkStores<KapitelShelfDBContext>()
-    .AddSignInManager();
+builder.Services.AddKapitelShelfAuthentication(settings, builder.Environment);
 
 // mapper
 builder.Services.AddSingleton<Mapper>();
@@ -142,7 +129,7 @@ builder.Services.AddSingleton<IOneDriveLogic, OneDriveLogic>();
 builder.Services.AddSingleton<IProcessUtils, ProcessUtils>();
 builder.Services.AddSingleton<IDynamicSettingsManager, DynamicSettingsManager>();
 
-builder.Services.AddScoped<AccountsLogic>();
+builder.Services.AddScoped<IAccountsLogic, AccountsLogic>();
 
 // background tasks using Quartz.NET
 builder.Services.Configure<QuartzOptions>(builder.Configuration.GetSection("Quartz"));
@@ -185,9 +172,19 @@ var app = builder.Build();
 // Create setup code
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    var accountsLogic = scope.ServiceProvider.GetRequiredService<AccountsLogic>();
+    var accountsLogic = scope.ServiceProvider.GetRequiredService<IAccountsLogic>();
     await accountsLogic.InitializeSetupAsync(settings.SetupCode, settings.DataDir);
 }
+
+// Use the public url for redirects and cookies, because a reverse proxy can terminate tls and strip a path prefix.
+var publicUrl = new Uri(settings.Domain);
+app.Use((context, next) =>
+{
+    context.Request.Scheme = publicUrl.Scheme;
+    context.Request.Host = new HostString(publicUrl.Authority);
+    context.Request.PathBase = publicUrl.AbsolutePath.TrimEnd('/');
+    return next(context);
+});
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -205,6 +202,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

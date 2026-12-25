@@ -20,6 +20,11 @@ namespace KapitelShelf.Api.Settings
         public string Domain { get; set; } = null!;
 
         /// <summary>
+        /// Gets or sets the kapitelshelf frontend domain. Only required if the frontend and api use different hosts.
+        /// </summary>
+        public string? FrontendDomain { get; set; }
+
+        /// <summary>
         /// Gets or sets the kapitelshelf data directory.
         /// </summary>
         public string DataDir { get; set; } = null!;
@@ -38,5 +43,10 @@ namespace KapitelShelf.Api.Settings
         /// Gets or sets the translation settings.
         /// </summary>
         public TranslationSettings Translation { get; set; } = new();
+
+        /// <summary>
+        /// Gets or sets the external OpenID Connect login providers.
+        /// </summary>
+        public List<OpenIdConnectProviderSettings> OpenIdConnectProviders { get; set; } = [];
     }
 }

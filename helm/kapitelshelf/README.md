@@ -162,6 +162,7 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 | global.deployPostgresql | bool | `false` | [DEPRECATED] Whether to deploy a bundled PostgreSQL instance using the Bitnami PostgreSQL subchart.<br /> Set to `false` if you want KapitelShelf to connect to your own external PostgreSQL database |
 | global.deployWiktApi | bool | `false` | Whether to deploy bundled WiktApi for book reader definitions |
 | global.namespace | string | `"kapitelshelf"` | The helm chart will be deployed into this namespace |
+| global.openIdConnectProviders | list | `[]` | External OpenID Connect login providers, e.g. Keycloak.<br /> See [External Login](../../docs/installation.md#external-login-openid-connect) for more information.<br /> e.g.<br /> openIdConnectProviders:<br />   - name: keycloak<br />     displayName: Keycloak<br />     authority: https://keycloak.example.com/realms/myrealm<br />     clientId: kapitelshelf<br />     clientSecret: my-client-secret<br /> |
 | global.storage.size | string | `"20Gi"` | Size of the KapitelShelf storage |
 
 ### LibreTranslate Values

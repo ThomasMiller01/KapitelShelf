@@ -26,6 +26,8 @@ Instructions for AI coding agents (Codex and similar) working in this repository
 ## Working Rules for Codex
 
 - Read before editing: inspect adjacent files and follow local patterns.
+- Before implementing a change, search for existing code, components, utilities, and workflows that address the requirement. Reuse or extend them where practical, and add new code only when necessary.
+- Keep solutions proportionate to the problem. If supporting a rare edge case or minority use case would require significant complexity, ask the user how to proceed before implementing it; explain the tradeoff and suggest a practical option.
 - Keep diffs small and avoid unrelated cleanup.
 - Do not rename/move files unless required by the task.
 - Do not manually edit generated API client files in `frontend/src/lib/api/KapitelShelf.Api` unless the task explicitly asks for it.
