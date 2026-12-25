@@ -109,8 +109,6 @@ To choose your own initial administrator setup code, set `KapitelShelf__SetupCod
 
 > [Why is KapitelShelf only available on Android and not on iOS?](./faq.md#why-is-kapitelshelf-only-available-on-android-and-not-on-ios)
 
-> ⚠️ The mobile app does not support [logging in](./references/accounts.md) yet, which the KapitelShelf API now requires. Until it does, open the web app in the browser of your device.
-
 > ⚠️ To use the mobile app, you must first have a KapitelShelf backend up and running.
 
 The easiest way to do this is by using either:
@@ -129,7 +127,9 @@ Once installed, open the app. You'll be prompted to configure the URL of your Ka
 
 <img src="./.attachments/installation/mobile/setup-backend.jpg" alt="Setup backend" width="300"/>
 
-You can change this later by opening **Settings** > **General** in the left sidebar and clicking the **Change API URL** button:
+Then [log in](./references/accounts.md#log-in) with your account, like in the web app.
+
+You can change the URL on the login page. While logged in as an administrator, you can also change it by opening **Settings** > **General** in the left sidebar and clicking the **Change API URL** button:
 
 <img src="./.attachments/installation/mobile/change-backend.jpg" alt="Change API URL" width="300"/>
 

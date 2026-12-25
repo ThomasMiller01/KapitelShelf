@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { Navigate, useRoutes } from "react-router-dom";
 
-import { RequireAdmin, RequireAuth } from "./features/auth";
+import { RequireAdmin, RequireAuth, useAppLogin } from "./features/auth";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { SetupPage } from "./pages/auth/SetupPage";
 import BookDetailPage from "./pages/book/BookDetailPage";
@@ -44,6 +44,7 @@ const AppRoutes = (): ReactElement | null => {
   // singletons
   useGlobalApiPoller();
   useSessionStart();
+  useAppLogin();
 
   return useRoutes(
     IsMobileApp() && !IsMobileApiBaseUrlConfigured()

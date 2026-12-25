@@ -2,10 +2,13 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.Account;
@@ -44,6 +47,9 @@ public class AuthenticationTests
     private const string Password = "a long test passphrase";
     private const string NewPassword = "another long test passphrase";
 
+    private const string AppOrigin = "https://localhost";
+    private const string AppVerifier = "the-secret-of-the-app";
+
     private static readonly string[] ProviderNames = ["family", "friends"];
 
     private static readonly string[] PublicEndpoints =
@@ -54,6 +60,7 @@ public class AuthenticationTests
         "GET /auth/providers",
         "GET /auth/providers/{name}/login",
         "GET /auth/external-callback",
+        "POST /auth/app-login",
         "POST /auth/logout",
         "GET /health/live",
         "GET /health/ready",
@@ -351,6 +358,8 @@ public class AuthenticationTests
     /// <returns>A task.</returns>
     [TestCase(null, true)]
     [TestCase("https://books.example.com", true)]
+    [TestCase(AppOrigin, true)]
+    [TestCase("http://localhost", false)]
     [TestCase("https://evil.example.com", false)]
     [TestCase("http://books.example.com", false)]
     [TestCase("null", false)]
@@ -476,6 +485,7 @@ public class AuthenticationTests
     /// <param name="allowsCredentials">Whether cookies are allowed.</param>
     /// <returns>A task.</returns>
     [TestCase("https://books.example.com", "https://books.example.com", true)]
+    [TestCase(AppOrigin, AppOrigin, true)]
     [TestCase("https://evil.example.com", "*", false)]
     public async Task Cors_AllowsCredentialsOnlyForFrontend(string origin, string allowedOrigin, bool allowsCredentials)
     {
@@ -758,6 +768,140 @@ public class AuthenticationTests
         Assert.That(HasLoginCookie(rejected), Is.False);
     }
 
+    /// <summary>
+    /// Verifies that the login is remembered, and that only the mobile app gets a cross-site cookie.
+    /// </summary>
+    /// <param name="origin">The origin header.</param>
+    /// <param name="sameSite">The expected same site mode.</param>
+    /// <returns>A task.</returns>
+    [TestCase("https://books.example.com", "samesite=lax")]
+    [TestCase(AppOrigin, "samesite=none")]
+    public async Task LocalLogin_IsRemembered(string origin, string sameSite)
+    {
+        await this.SetupAdminAsync();
+
+        var login = await SendAsync(this.client, HttpMethod.Post, "/auth/login", origin, new LoginDTO { Username = "admin", Password = Password });
+        AssertIsRemembered(login, sameSite);
+
+        // changing the own password renews the cookie
+        var changed = await SendAsync(this.client, HttpMethod.Put, "/auth/password", origin, new ChangePasswordDTO { CurrentPassword = Password, NewPassword = NewPassword });
+        AssertIsRemembered(changed, sameSite);
+
+        // the cookie can only be deleted with the same mode
+        var logout = await SendAsync(this.client, HttpMethod.Post, "/auth/logout", origin);
+        Assert.That(
+            logout.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith(".AspNetCore.Identity.Application=;", StringComparison.Ordinal)),
+            Does.Contain("expires=Thu, 01 Jan 1970").And.Contain(sameSite));
+    }
+
+    /// <summary>
+    /// Verifies that external logins on the web are remembered.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ExternalLogin_IsRemembered()
+    {
+        await this.CreateExternalReaderAsync();
+
+        AssertIsRemembered(await this.ExternalLoginAsync("family", "1", "reader"), "samesite=lax");
+    }
+
+    /// <summary>
+    /// Verifies that an external login of the mobile app returns to it, and can only be completed once by the same app.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ExternalLogin_ReturnsToApp_AndIsCompletedThere()
+    {
+        await this.CreateExternalReaderAsync();
+        using var app = this.CreateClient();
+
+        // the browser itself is not logged in
+        var callback = await this.ExternalAppLoginAsync("1", "reader");
+        Assert.That(HasLoginCookie(callback), Is.False);
+        var code = GetAppLoginCode(callback);
+
+        var login = await AssertStatusAsync(CompleteAppLoginAsync(app, code), HttpStatusCode.NoContent);
+        AssertIsRemembered(login, "samesite=none");
+        await AssertStatusAsync(app.GetAsync("/auth/me"), HttpStatusCode.OK, "reader");
+        await AssertStatusAsync(CompleteAppLoginAsync(app, code), HttpStatusCode.Unauthorized, "ExternalLoginFailed");
+
+        // an intercepted code is useless, and does not work for the app afterwards
+        code = GetAppLoginCode(await this.ExternalAppLoginAsync("1", "reader"));
+        await AssertStatusAsync(CompleteAppLoginAsync(app, code, "wrong"), HttpStatusCode.Unauthorized, "ExternalLoginFailed");
+        await AssertStatusAsync(CompleteAppLoginAsync(app, code), HttpStatusCode.Unauthorized, "ExternalLoginFailed");
+
+        // the provider returns to the app after the logout
+        var logout = await SendAsync(app, HttpMethod.Post, "/auth/logout", AppOrigin);
+        var query = QueryHelpers.ParseQuery(new Uri((await logout.Content.ReadFromJsonAsync<LogoutDTO>())!.RedirectUrl!).Query);
+        var loggedOut = await app.GetAsync($"/signout-callback-oidc/family?state={Uri.EscapeDataString(query["state"].ToString())}");
+        Assert.That(loggedOut.Headers.Location!.OriginalString, Is.EqualTo("kapitelshelf://auth/callback"));
+    }
+
+    /// <summary>
+    /// Verifies that the mobile app gets the same errors as the web.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ExternalLogin_InApp_ExplainsErrors()
+    {
+        var id = await this.CreateExternalReaderAsync();
+        using var app = this.CreateClient();
+
+        var pending = GetAppLoginCode(await this.ExternalAppLoginAsync("2", "other"));
+        await AssertStatusAsync(CompleteAppLoginAsync(app, pending), HttpStatusCode.Unauthorized, "ApprovalPending");
+
+        await this.SetDisabledAsync(id, true);
+        var disabled = GetAppLoginCode(await this.ExternalAppLoginAsync("1", "reader"));
+        await AssertStatusAsync(CompleteAppLoginAsync(app, disabled), HttpStatusCode.Unauthorized, "AccountDisabled");
+    }
+
+    /// <summary>
+    /// Verifies that a login that was cancelled at the provider returns to where it was started.
+    /// </summary>
+    /// <param name="query">The query of the login.</param>
+    /// <param name="expected">The url opened afterwards.</param>
+    /// <returns>A task.</returns>
+    [TestCase("", "/login?error=ExternalLoginFailed")]
+    [TestCase("?appChallenge=abc", "kapitelshelf://auth/callback?error=ExternalLoginFailed")]
+    public async Task CancelledExternalLogin_ReturnsToOrigin(string query, string expected)
+    {
+        var start = await AssertStatusAsync(this.client.GetAsync($"/auth/providers/family/login{query}"), HttpStatusCode.Redirect);
+        var state = QueryHelpers.ParseQuery(start.Headers.Location!.Query)["state"].ToString();
+        var correlation = start.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith(".AspNetCore.Correlation.", StringComparison.Ordinal)).Split(';')[0];
+
+        using var browser = this.CreateClient();
+        browser.DefaultRequestHeaders.Add("Cookie", correlation);
+        var denied = await AssertStatusAsync(
+            browser.GetAsync($"/signin-oidc/family?error=access_denied&state={Uri.EscapeDataString(state)}"),
+            HttpStatusCode.Redirect);
+
+        // the ingress strips the path prefix
+        var callback = await browser.GetAsync(denied.Headers.Location!.OriginalString.Replace("/api/", "/", StringComparison.Ordinal));
+        Assert.That(callback.Headers.Location!.OriginalString, Is.EqualTo(expected));
+    }
+
+    private static void AssertIsRemembered(HttpResponseMessage response, string sameSite)
+    {
+        var cookie = response.Headers.GetValues("Set-Cookie").Single(IsLoginCookie);
+        var expires = cookie.Split("; ").Single(x => x.StartsWith("expires=", StringComparison.Ordinal))["expires=".Length..];
+        Assert.Multiple(() =>
+        {
+            Assert.That(DateTimeOffset.Parse(expires, CultureInfo.InvariantCulture), Is.EqualTo(DateTimeOffset.UtcNow.AddDays(14)).Within(TimeSpan.FromMinutes(5)));
+            Assert.That(cookie, Does.Contain(sameSite).And.Contain("secure").And.Contain("httponly"));
+        });
+    }
+
+    private static string GetAppLoginCode(HttpResponseMessage callback)
+    {
+        const string prefix = "kapitelshelf://auth/callback?code=";
+        Assert.That(callback.Headers.Location?.OriginalString, Does.StartWith(prefix));
+        return callback.Headers.Location!.OriginalString[prefix.Length..];
+    }
+
+    private static Task<HttpResponseMessage> CompleteAppLoginAsync(HttpClient client, string code, string verifier = AppVerifier) =>
+        SendAsync(client, HttpMethod.Post, "/auth/app-login", AppOrigin, new CompleteAppLoginDTO { Code = code, Verifier = verifier });
+
     private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string url, string? origin, object? body = null)
     {
         using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
@@ -800,6 +944,19 @@ public class AuthenticationTests
 
     // The ingress strips the path prefix, so the cookie container must not see the public cookie path.
     private HttpClient CreateClient() => this.factory.CreateDefaultClient(new Uri("https://books.example.com"), new CookieHandler());
+
+    private Task<HttpResponseMessage> ExternalAppLoginAsync(string subject, string username) =>
+        this.ExternalLoginAsync("family", subject, username, $"?appChallenge={Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(AppVerifier)))}");
+
+    private async Task<Guid> CreateExternalReaderAsync()
+    {
+        await this.SetupAdminAsync();
+        await this.ExternalLoginAsync("family", "1", "reader");
+        await this.LoginAdminAsync();
+        var id = await this.GetAccountIdAsync("reader");
+        await this.SetRoleAsync(id, AccountRoles.User);
+        return id;
+    }
 
     private async Task SetupAdminAsync()
     {

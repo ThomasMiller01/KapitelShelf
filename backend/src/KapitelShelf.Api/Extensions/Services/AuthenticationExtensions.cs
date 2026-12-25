@@ -77,6 +77,18 @@ public static class AuthenticationExtensions
 
                     return Task.CompletedTask;
                 };
+
+                // a cancelled login returns to where it was started, which can be the mobile app
+                options.Events.OnAccessDenied = context =>
+                {
+                    if (context.ReturnUrl is { } returnUrl)
+                    {
+                        context.Response.Redirect(returnUrl);
+                        context.HandleResponse();
+                    }
+
+                    return Task.CompletedTask;
+                };
                 options.CorrelationCookie.SameSite = SameSiteMode.Lax;
                 options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                 options.NonceCookie.SameSite = SameSiteMode.Lax;
@@ -102,6 +114,9 @@ public static class AuthenticationExtensions
             .AddEntityFrameworkStores<KapitelShelfDBContext>()
             .AddSignInManager();
 
+        // short-lived codes for external logins of the mobile app
+        services.AddMemoryCache();
+
         // check the session on every request, so that disabling an account or changing its role applies immediately
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
         services.AddScoped<ISecurityStampValidator, SessionValidator>();
@@ -111,6 +126,31 @@ public static class AuthenticationExtensions
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         return services;
+    }
+
+    /// <summary>
+    /// Let the mobile app keep the login cookie. It runs on a different site than the api, so the cookie needs
+    /// SameSite=None there. Other clients keep the stricter default. Must run before the authentication.
+    /// </summary>
+    /// <param name="app">The application builder.</param>
+    /// <returns>The same application builder, to allow chaining.</returns>
+    public static IApplicationBuilder UseAppCookies(this IApplicationBuilder app)
+    {
+        static void AllowApp(HttpContext context, CookieOptions options)
+        {
+            var settings = context.RequestServices.GetRequiredService<KapitelShelfSettings>();
+            if (context.Request.Headers.Origin == settings.Mobile.AppOrigin)
+            {
+                options.SameSite = SameSiteMode.None;
+                options.Secure = true;
+            }
+        }
+
+        return app.UseCookiePolicy(new CookiePolicyOptions
+        {
+            OnAppendCookie = context => AllowApp(context.Context, context.CookieOptions),
+            OnDeleteCookie = context => AllowApp(context.Context, context.CookieOptions),
+        });
     }
 
     /// <summary>

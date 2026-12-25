@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+
+import { Capacitor } from "@capacitor/core";
 import { ThemeProvider } from "@mui/material";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -23,13 +26,52 @@ import { AuthProvider } from "./shared/contexts/AuthProvider";
 import { NotificationProvider } from "./shared/contexts/notification/NotificationProvider";
 import { UserProfileProvider } from "./shared/contexts/UserProfileContext";
 import { UserSettingsProvider } from "./shared/contexts/UserSettingsContext";
-import * as MobileUtils from "./shared/utils/MobileUtils";
+import { UrlToFile } from "./shared/utils/FileUtils";
 import { theme } from "./styles/Theme";
 
 // the book reader needs this on import, jsdom does not support it
 vi.hoisted(() => {
   URL.createObjectURL = (): string => "blob:";
+  URL.revokeObjectURL = (): void => undefined;
 });
+
+// the native parts of the mobile app
+const native = vi.hoisted(() => ({
+  open: vi.fn(),
+  clearAllCookies: vi.fn(),
+  downloadFile: vi.fn(),
+  launchUrl: undefined as string | undefined,
+  onUrlOpen: undefined as ((event: { url: string }) => void) | undefined,
+}));
+vi.mock("@capacitor/app", () => ({
+  App: {
+    addListener: async (
+      _: string,
+      handler: (event: { url: string }) => void
+    ) => {
+      native.onUrlOpen = handler;
+      return { remove: vi.fn() };
+    },
+    getLaunchUrl: async () =>
+      native.launchUrl ? { url: native.launchUrl } : undefined,
+  },
+}));
+vi.mock("@capacitor/browser", () => ({ Browser: { open: native.open } }));
+vi.mock("@capacitor/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@capacitor/core")>()),
+  CapacitorCookies: { clearAllCookies: native.clearAllCookies },
+}));
+vi.mock("@capacitor/file-transfer", () => ({
+  FileTransfer: { downloadFile: native.downloadFile },
+}));
+vi.mock("@capacitor/filesystem", () => ({
+  Directory: { Documents: "DOCUMENTS" },
+  Filesystem: {
+    getUri: async ({ path }: { path: string }) => ({
+      uri: `file:///Documents/${path}`,
+    }),
+  },
+}));
 
 const PASSWORD = "a long test passphrase";
 const SETUP_CODE = "test-setup-code-for-the-deployment-12345";
@@ -73,6 +115,12 @@ const reply = (config: InternalAxiosRequestConfig): [number, unknown] => {
       }
       session = true;
       return [204, undefined];
+    case "POST /auth/app-login":
+      if (body.code !== "valid") {
+        return [401, [{ code: body.code, description: "failed" }]];
+      }
+      session = true;
+      return [204, undefined];
     case "POST /auth/logout":
       session = false;
       return [200, { redirectUrl: providerLogoutUrl }];
@@ -82,6 +130,15 @@ const reply = (config: InternalAxiosRequestConfig): [number, unknown] => {
       return [200, PROFILES[0]];
     case "GET /users/2":
       return [200, PROFILES[1]];
+    case "GET /books/1":
+      return [
+        200,
+        {
+          id: "1",
+          title: "Book",
+          location: { type: 1, fileInfo: { fileName: "a/b.epub" } },
+        },
+      ];
     case "GET /tasks":
       return [
         200,
@@ -282,16 +339,6 @@ describe("login", () => {
       expect(screen.queryByText(message)).toBeNull();
     }
   );
-
-  it("is not required in the mobile app", async () => {
-    vi.spyOn(MobileUtils, "IsMobileApp").mockReturnValue(true);
-    vi.spyOn(MobileUtils, "IsMobileApiBaseUrlConfigured").mockReturnValue(true);
-    renderApp();
-
-    await screen.findByText("Alice");
-    expect(requests.some((x) => x.url?.includes("/auth"))).toBe(false);
-    expect(requests.some((x) => x.withCredentials)).toBe(false);
-  });
 });
 
 describe("setup", () => {
@@ -776,5 +823,156 @@ describe("sidebar", () => {
     await waitFor(() =>
       expect(screen.queryByRole("link", { name: "General" })).toBeNull()
     );
+  });
+});
+
+describe("mobile app", () => {
+  const API_URL_KEY = "kapitelshelf.mobile.api-base-url";
+  const VERIFIER_KEY = "kapitelshelf.mobile.login-verifier";
+  const API_URL = "https://books.example.com";
+  const CALLBACK = "kapitelshelf://auth/callback";
+
+  const returnToApp = (query: string): void =>
+    act(() => native.onUrlOpen?.({ url: `${CALLBACK}${query}` }));
+
+  beforeEach(() => {
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
+    localStorage.setItem(API_URL_KEY, API_URL);
+    native.launchUrl = undefined;
+    native.onUrlOpen = undefined;
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("requires a local login, and sends cookies", async () => {
+    renderApp();
+    await submitLogin();
+
+    await screen.findByText("Alice");
+    expect(requests.every((x) => x.withCredentials === true)).toBe(true);
+  });
+
+  it("asks for the backend before the login", async () => {
+    localStorage.removeItem(API_URL_KEY);
+    renderApp();
+
+    await screen.findByText("Configure Backend");
+    expect(requests.some((x) => x.url?.includes("/auth/me"))).toBe(false);
+  });
+
+  it("logs in with an external provider in the browser", async () => {
+    renderApp();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Log in with Keycloak" })
+    );
+    await waitFor(() => expect(native.open).toHaveBeenCalled());
+
+    // the provider only gets the hash of the verifier
+    const verifier = localStorage.getItem(VERIFIER_KEY)!;
+    const challenge = createHash("sha256").update(verifier).digest("hex");
+    expect(native.open).toHaveBeenCalledWith({
+      url: `${API_URL}/auth/providers/keycloak/login?appChallenge=${challenge}`,
+    });
+
+    returnToApp("?code=valid");
+    await screen.findByText("Alice");
+    const request = requests.find((x) => x.url?.endsWith("/auth/app-login"));
+    expect(JSON.parse(request?.data as string)).toEqual({
+      code: "valid",
+      verifier,
+    });
+    expect(localStorage.getItem(VERIFIER_KEY)).toBeNull();
+  });
+
+  it("completes the login after android closed the app", async () => {
+    localStorage.setItem(VERIFIER_KEY, "verifier");
+    native.launchUrl = `${CALLBACK}?code=valid`;
+    renderApp();
+
+    await screen.findByText("Alice");
+  });
+
+  it.each([
+    ["?code=ApprovalPending", /waiting for approval/],
+    ["?code=AccountDisabled", /account is disabled/],
+    ["?error=ExternalLoginFailed", /cancelled or has expired/],
+  ])("explains the failed external login %s", async (query, message) => {
+    localStorage.setItem(VERIFIER_KEY, "verifier");
+    renderApp();
+    await screen.findByLabelText("Password");
+
+    returnToApp(query);
+    await screen.findByText(message);
+  });
+
+  it("ignores logins that it did not start", async () => {
+    renderApp();
+    await screen.findByLabelText("Password");
+
+    returnToApp("?code=valid");
+    returnToApp("");
+    expect(requests.some((x) => x.url?.endsWith("/auth/app-login"))).toBe(
+      false
+    );
+  });
+
+  it("also logs out of the provider in the browser", async () => {
+    session = true;
+    providerLogoutUrl = "https://keycloak.example.com/logout";
+    renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: /Log out/ }));
+
+    await screen.findByLabelText("Password");
+    await waitFor(() =>
+      expect(native.open).toHaveBeenCalledWith({ url: providerLogoutUrl })
+    );
+  });
+
+  it.each([false, true])(
+    "can change the backend while logged out (offline: %s)",
+    async (isOffline) => {
+      offline = isOffline;
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILES[0]));
+      renderApp();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Change API URL" })
+      );
+
+      await waitFor(() => expect(localStorage.getItem(API_URL_KEY)).toBeNull());
+      expect(native.clearAllCookies).toHaveBeenCalled();
+      expect(localStorage.getItem(PROFILE_KEY)).toBeNull();
+    }
+  );
+
+  it("downloads books with the login of the app", async () => {
+    session = true;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILES[0]));
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () => new Response("cover")
+    );
+    renderApp("/library/books/1");
+    fireEvent.click(await screen.findByRole("button", { name: "Download" }));
+
+    await waitFor(() =>
+      expect(native.downloadFile).toHaveBeenCalledWith({
+        url: `${API_URL}/books/1/file`,
+        path: "file:///Documents/a_b.epub",
+      })
+    );
+  });
+
+  it("only sends the login to the api when loading files", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => new Response("x"));
+    await UrlToFile(`${API_URL}/books/1/cover`);
+    await UrlToFile("https://other.example.com/cover.png");
+
+    expect(fetchMock.mock.calls.map((x) => x[1]?.credentials)).toEqual([
+      "include",
+      "same-origin",
+    ]);
   });
 });

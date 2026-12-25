@@ -15,6 +15,7 @@ using KapitelShelf.Data.Resources;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace KapitelShelf.Api.Logic;
 
@@ -25,13 +26,17 @@ namespace KapitelShelf.Api.Logic;
 /// <param name="userManager">The user manager.</param>
 /// <param name="signInManager">The sign in manager.</param>
 /// <param name="notifications">The notifications logic.</param>
+/// <param name="cache">The memory cache.</param>
 public class AccountsLogic(
     IDbContextFactory<KapitelShelfDBContext> dbContextFactory,
     UserManager<IdentityUser<Guid>> userManager,
     SignInManager<IdentityUser<Guid>> signInManager,
-    INotificationsLogic notifications) : IAccountsLogic
+    INotificationsLogic notifications,
+    IMemoryCache cache) : IAccountsLogic
 {
     private const string ExternalProviderKey = "ExternalProvider";
+
+    private static readonly TimeSpan AppLoginLifetime = TimeSpan.FromMinutes(2);
 
     // a disabled account is locked forever, unlike the temporary lockout after too many failed logins
     private static readonly DateTimeOffset DisabledLockoutEnd = DateTimeOffset.MaxValue;
@@ -43,6 +48,8 @@ public class AccountsLogic(
     private readonly SignInManager<IdentityUser<Guid>> signInManager = signInManager;
 
     private readonly INotificationsLogic notifications = notifications;
+
+    private readonly IMemoryCache cache = cache;
 
     /// <inheritdoc/>
     public Task<SignInResult> CheckPasswordAsync(IdentityUser<Guid> account, string password) => this.signInManager.CheckPasswordSignInAsync(account, password, lockoutOnFailure: true);
@@ -131,7 +138,7 @@ public class AccountsLogic(
             return ApprovalPending();
         }
 
-        await this.signInManager.SignInAsync(account, isPersistent: false);
+        await this.signInManager.SignInAsync(account, isPersistent: true);
         return IdentityResult.Success;
     }
 
@@ -148,60 +155,38 @@ public class AccountsLogic(
     /// <inheritdoc/>
     public async Task<IdentityResult> ExternalLoginAsync()
     {
-        var login = await this.signInManager.GetExternalLoginInfoAsync();
+        var login = await this.TakeExternalLoginAsync();
+        return login is null ? ExternalLoginExpired() : await this.ExternalLoginAsync(login);
+    }
+
+    /// <inheritdoc/>
+    public async Task<string?> CreateAppLoginCodeAsync(string challenge)
+    {
+        var login = await this.TakeExternalLoginAsync();
         if (login is null)
         {
-            return Failed("ExternalLoginFailed", "The external login was cancelled or has expired.");
+            return null;
         }
 
-        // the external cookie is only needed once
-        await this.signInManager.Context.SignOutAsync(IdentityConstants.ExternalScheme);
+        var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        this.cache.Set(AppLoginKey(code), (login, challenge), AppLoginLifetime);
+        return code;
+    }
 
-        if (await this.IsSetupRequiredAsync())
+    /// <inheritdoc/>
+    public async Task<IdentityResult> CompleteAppLoginAsync(string code, string verifier)
+    {
+        if (!this.cache.TryGetValue<(ExternalLoginInfo Login, string Challenge)>(AppLoginKey(code), out var appLogin))
         {
-            return Failed("SetupRequired", "The first administrator must be created before using an external login.");
+            return ExternalLoginExpired();
         }
 
-        var account = await this.userManager.FindByLoginAsync(login.LoginProvider, login.ProviderKey);
-        if (account is null)
-        {
-            var (result, username) = await this.CreateExternalAccountAsync(login);
-            if (!result.Succeeded)
-            {
-                return result;
-            }
+        this.cache.Remove(AppLoginKey(code));
 
-            // profiles are not linked to accounts, so this cannot be limited to administrators
-            _ = this.notifications.AddNotification(
-                "AccountWaitingForApproval",
-                messageArgs: [username!, login.ProviderDisplayName ?? login.LoginProvider],
-                type: NotificationTypeDto.Info,
-                severity: NotificationSeverityDto.High,
-                source: "Accounts");
-            return ApprovalPending();
-        }
-
-        if (IsDisabled(account))
-        {
-            return Failed("AccountDisabled", "The account is disabled.");
-        }
-
-        if (!await this.IsApprovedAsync(account))
-        {
-            return ApprovalPending();
-        }
-
-        if (!await this.signInManager.CanSignInAsync(account) || await this.userManager.IsLockedOutAsync(account))
-        {
-            return Failed("ExternalLoginFailed", "The account is not allowed to log in.");
-        }
-
-        // remember the provider and its id token, both are needed to log out of the provider
-        var properties = new AuthenticationProperties();
-        properties.SetString(ExternalProviderKey, login.LoginProvider);
-        properties.StoreTokens(login.AuthenticationTokens ?? []);
-        await this.signInManager.SignInAsync(account, properties, login.LoginProvider);
-        return IdentityResult.Success;
+        // another app can intercept the code, but does not know the verifier
+        return string.Equals(Convert.ToHexString(Digest(verifier)), appLogin.Challenge, StringComparison.OrdinalIgnoreCase)
+            ? await this.ExternalLoginAsync(appLogin.Login)
+            : ExternalLoginExpired();
     }
 
     /// <inheritdoc/>
@@ -420,6 +405,10 @@ public class AccountsLogic(
 
     private static bool IsDisabled(IdentityUser<Guid> account) => account.LockoutEnd == DisabledLockoutEnd;
 
+    private static string AppLoginKey(string code) => $"AppLogin:{code}";
+
+    private static IdentityResult ExternalLoginExpired() => Failed("ExternalLoginFailed", "The external login was cancelled or has expired.");
+
     private static byte[] Digest(string code) => SHA256.HashData(Encoding.UTF8.GetBytes(code));
 
     private static IQueryable<AccountDTO> QueryAccounts(KapitelShelfDBContext context) => context.Users
@@ -549,5 +538,66 @@ public class AccountsLogic(
         }
 
         return (result, account.UserName);
+    }
+
+    private async Task<ExternalLoginInfo?> TakeExternalLoginAsync()
+    {
+        var login = await this.signInManager.GetExternalLoginInfoAsync();
+        if (login is not null)
+        {
+            // the external cookie is only needed once
+            await this.signInManager.Context.SignOutAsync(IdentityConstants.ExternalScheme);
+        }
+
+        return login;
+    }
+
+    private async Task<IdentityResult> ExternalLoginAsync(ExternalLoginInfo login)
+    {
+        if (await this.IsSetupRequiredAsync())
+        {
+            return Failed("SetupRequired", "The first administrator must be created before using an external login.");
+        }
+
+        var account = await this.userManager.FindByLoginAsync(login.LoginProvider, login.ProviderKey);
+        if (account is null)
+        {
+            var (result, username) = await this.CreateExternalAccountAsync(login);
+            if (!result.Succeeded)
+            {
+                return result;
+            }
+
+            // profiles are not linked to accounts, so this cannot be limited to administrators
+            _ = this.notifications.AddNotification(
+                "AccountWaitingForApproval",
+                messageArgs: [username!, login.ProviderDisplayName ?? login.LoginProvider],
+                type: NotificationTypeDto.Info,
+                severity: NotificationSeverityDto.High,
+                source: "Accounts");
+            return ApprovalPending();
+        }
+
+        if (IsDisabled(account))
+        {
+            return Failed("AccountDisabled", "The account is disabled.");
+        }
+
+        if (!await this.IsApprovedAsync(account))
+        {
+            return ApprovalPending();
+        }
+
+        if (!await this.signInManager.CanSignInAsync(account) || await this.userManager.IsLockedOutAsync(account))
+        {
+            return Failed("ExternalLoginFailed", "The account is not allowed to log in.");
+        }
+
+        // remember the provider and its id token, both are needed to log out of the provider
+        var properties = new AuthenticationProperties { IsPersistent = true };
+        properties.SetString(ExternalProviderKey, login.LoginProvider);
+        properties.StoreTokens(login.AuthenticationTokens ?? []);
+        await this.signInManager.SignInAsync(account, properties, login.LoginProvider);
+        return IdentityResult.Success;
     }
 }

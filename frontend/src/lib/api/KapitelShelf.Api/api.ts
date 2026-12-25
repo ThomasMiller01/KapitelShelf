@@ -449,6 +449,25 @@ export type CloudTypeDTO = typeof CloudTypeDTO[keyof typeof CloudTypeDTO];
 
 
 /**
+ * Completes an external login that the mobile app started in the browser.
+ * @export
+ * @interface CompleteAppLoginDTO
+ */
+export interface CompleteAppLoginDTO {
+    /**
+     * Gets or sets the one-time code that the browser returned to the app.
+     * @type {string}
+     * @memberof CompleteAppLoginDTO
+     */
+    'code': string;
+    /**
+     * Gets or sets the secret of the app that belongs to the challenge the login was started with.
+     * @type {string}
+     * @memberof CompleteAppLoginDTO
+     */
+    'verifier': string;
+}
+/**
  * The configure cloud dto.
  * @export
  * @interface ConfigureCloudDTO
@@ -2454,12 +2473,47 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
     return {
         /**
          * 
-         * @summary Complete an external login.
-         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @summary Complete an external login in the mobile app.
+         * @param {CompleteAppLoginDTO} [completeAppLoginDTO] The one-time code and the secret of the app.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        authExternalCallbackGet: async (returnUrl?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        authAppLoginPost: async (completeAppLoginDTO?: CompleteAppLoginDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/app-login`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(completeAppLoginDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Complete an external login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The challenge of the mobile app, if it started the login.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authExternalCallbackGet: async (returnUrl?: string, appChallenge?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/auth/external-callback`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -2474,6 +2528,10 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
 
             if (returnUrl !== undefined) {
                 localVarQueryParameter['returnUrl'] = returnUrl;
+            }
+
+            if (appChallenge !== undefined) {
+                localVarQueryParameter['appChallenge'] = appChallenge;
             }
 
 
@@ -2650,10 +2708,11 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
          * @summary Start an external login. Open this in the browser, it redirects to the provider.
          * @param {string} name The provider name.
          * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        authProvidersNameLoginGet: async (name: string, returnUrl?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        authProvidersNameLoginGet: async (name: string, returnUrl?: string, appChallenge?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'name' is not null or undefined
             assertParamExists('authProvidersNameLoginGet', 'name', name)
             const localVarPath = `/auth/providers/{name}/login`
@@ -2671,6 +2730,10 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
 
             if (returnUrl !== undefined) {
                 localVarQueryParameter['returnUrl'] = returnUrl;
+            }
+
+            if (appChallenge !== undefined) {
+                localVarQueryParameter['appChallenge'] = appChallenge;
             }
 
 
@@ -2696,13 +2759,27 @@ export const AuthApiFp = function(configuration?: Configuration) {
     return {
         /**
          * 
-         * @summary Complete an external login.
-         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @summary Complete an external login in the mobile app.
+         * @param {CompleteAppLoginDTO} [completeAppLoginDTO] The one-time code and the secret of the app.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async authExternalCallbackGet(returnUrl?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.authExternalCallbackGet(returnUrl, options);
+        async authAppLoginPost(completeAppLoginDTO?: CompleteAppLoginDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authAppLoginPost(completeAppLoginDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authAppLoginPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Complete an external login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The challenge of the mobile app, if it started the login.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authExternalCallbackGet(returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authExternalCallbackGet(returnUrl, appChallenge, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['AuthApi.authExternalCallbackGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -2774,11 +2851,12 @@ export const AuthApiFp = function(configuration?: Configuration) {
          * @summary Start an external login. Open this in the browser, it redirects to the provider.
          * @param {string} name The provider name.
          * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async authProvidersNameLoginGet(name: string, returnUrl?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.authProvidersNameLoginGet(name, returnUrl, options);
+        async authProvidersNameLoginGet(name: string, returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authProvidersNameLoginGet(name, returnUrl, appChallenge, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['AuthApi.authProvidersNameLoginGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -2795,13 +2873,24 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
     return {
         /**
          * 
-         * @summary Complete an external login.
-         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @summary Complete an external login in the mobile app.
+         * @param {CompleteAppLoginDTO} [completeAppLoginDTO] The one-time code and the secret of the app.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        authExternalCallbackGet(returnUrl?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
-            return localVarFp.authExternalCallbackGet(returnUrl, options).then((request) => request(axios, basePath));
+        authAppLoginPost(completeAppLoginDTO?: CompleteAppLoginDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authAppLoginPost(completeAppLoginDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Complete an external login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The challenge of the mobile app, if it started the login.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authExternalCallbackGet(returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authExternalCallbackGet(returnUrl, appChallenge, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -2855,11 +2944,12 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
          * @summary Start an external login. Open this in the browser, it redirects to the provider.
          * @param {string} name The provider name.
          * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        authProvidersNameLoginGet(name: string, returnUrl?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
-            return localVarFp.authProvidersNameLoginGet(name, returnUrl, options).then((request) => request(axios, basePath));
+        authProvidersNameLoginGet(name: string, returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authProvidersNameLoginGet(name, returnUrl, appChallenge, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -2873,14 +2963,27 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
 export class AuthApi extends BaseAPI {
     /**
      * 
-     * @summary Complete an external login.
-     * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+     * @summary Complete an external login in the mobile app.
+     * @param {CompleteAppLoginDTO} [completeAppLoginDTO] The one-time code and the secret of the app.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AuthApi
      */
-    public authExternalCallbackGet(returnUrl?: string, options?: RawAxiosRequestConfig) {
-        return AuthApiFp(this.configuration).authExternalCallbackGet(returnUrl, options).then((request) => request(this.axios, this.basePath));
+    public authAppLoginPost(completeAppLoginDTO?: CompleteAppLoginDTO, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authAppLoginPost(completeAppLoginDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Complete an external login.
+     * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+     * @param {string} [appChallenge] The challenge of the mobile app, if it started the login.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authExternalCallbackGet(returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authExternalCallbackGet(returnUrl, appChallenge, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -2945,12 +3048,13 @@ export class AuthApi extends BaseAPI {
      * @summary Start an external login. Open this in the browser, it redirects to the provider.
      * @param {string} name The provider name.
      * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+     * @param {string} [appChallenge] The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AuthApi
      */
-    public authProvidersNameLoginGet(name: string, returnUrl?: string, options?: RawAxiosRequestConfig) {
-        return AuthApiFp(this.configuration).authProvidersNameLoginGet(name, returnUrl, options).then((request) => request(this.axios, this.basePath));
+    public authProvidersNameLoginGet(name: string, returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authProvidersNameLoginGet(name, returnUrl, appChallenge, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

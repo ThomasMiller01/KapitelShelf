@@ -5,9 +5,10 @@ export const UrlToFile = async (url: string): Promise<File> => {
   const fileName = url.split("/").pop() ?? "unknown";
 
   // send the login cookie, but only to the api
-  const APIUrl = import.meta.env.VITE_KAPITELSHELF_API;
-  const isApiUrl =
-    !IsMobileApp() && Boolean(APIUrl) && url.startsWith(`${APIUrl}/`);
+  const APIUrl = IsMobileApp()
+    ? GetMobileApiBaseUrl()
+    : import.meta.env.VITE_KAPITELSHELF_API;
+  const isApiUrl = Boolean(APIUrl) && url.startsWith(`${APIUrl}/`);
 
   const res = await fetch(url, {
     credentials: isApiUrl ? "include" : "same-origin",

@@ -23,6 +23,8 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
 {
     private readonly IAccountsLogic accountsLogic = accountsLogic;
 
+    private readonly MobileSettings mobileSettings = settings.Mobile;
+
     private readonly string? frontendUrl = settings.GetFrontendUrl();
 
     private string LoginPageUrl => $"{this.frontendUrl?.TrimEnd('/')}/login";
@@ -66,13 +68,14 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// </summary>
     /// <param name="name">The provider name.</param>
     /// <param name="returnUrl">The local or frontend url to open after the login. Defaults to the frontend.</param>
+    /// <param name="appChallenge">The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.</param>
     /// <returns>A redirect to the provider.</returns>
     [HttpGet("providers/{name}/login")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ExternalLogin(string name, string? returnUrl = null)
+    public async Task<IActionResult> ExternalLogin(string name, string? returnUrl = null, string? appChallenge = null)
     {
         returnUrl ??= this.frontendUrl ?? "/";
         var externalProviders = await this.accountsLogic.GetExternalProvidersAsync();
@@ -86,7 +89,7 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
             return BadRequest();
         }
 
-        var callbackUrl = Url.Action(nameof(this.ExternalLoginCallback), new { returnUrl });
+        var callbackUrl = Url.Action(nameof(this.ExternalLoginCallback), new { returnUrl, appChallenge });
         return Challenge(this.accountsLogic.ConfigureExternalLogin(name, callbackUrl), name);
     }
 
@@ -94,13 +97,22 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     /// Complete an external login.
     /// </summary>
     /// <param name="returnUrl">The local or frontend url to open after the login. Defaults to the frontend.</param>
+    /// <param name="appChallenge">The challenge of the mobile app, if it started the login.</param>
     /// <returns>A redirect to the return url, or to the login page of the frontend with an error code if the login failed.</returns>
     [HttpGet("external-callback")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ExternalLoginCallback(string? returnUrl = null)
+    public async Task<IActionResult> ExternalLoginCallback(string? returnUrl = null, string? appChallenge = null)
     {
+        if (appChallenge is not null)
+        {
+            var code = await this.accountsLogic.CreateAppLoginCodeAsync(appChallenge);
+            return Redirect(code is null
+                ? $"{this.mobileSettings.AppUrl}?error=ExternalLoginFailed"
+                : $"{this.mobileSettings.AppUrl}?code={code}");
+        }
+
         returnUrl ??= this.frontendUrl ?? "/";
         if (!this.IsAllowedReturnUrl(returnUrl))
         {
@@ -119,14 +131,34 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
     }
 
     /// <summary>
+    /// Complete an external login in the mobile app.
+    /// </summary>
+    /// <param name="request">The one-time code and the secret of the app.</param>
+    /// <returns>The login result.</returns>
+    [HttpPost("app-login")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> CompleteAppLogin(CompleteAppLoginDTO request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var result = await this.accountsLogic.CompleteAppLoginAsync(request.Code, request.Verifier);
+        return result.Succeeded ? NoContent() : Unauthorized(result.Errors);
+    }
+
+    /// <summary>
     /// Log out. For an external account, open the returned url in the browser to also log out of the provider.
     /// </summary>
     /// <returns>The logout result.</returns>
     [HttpPost("logout")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(LogoutDTO), StatusCodes.Status200OK)]
-    public async Task<ActionResult<LogoutDTO>> Logout() =>
-        new LogoutDTO { RedirectUrl = await this.accountsLogic.LogoutAsync(this.LoginPageUrl) };
+    public async Task<ActionResult<LogoutDTO>> Logout()
+    {
+        var returnUrl = Request.Headers.Origin == this.mobileSettings.AppOrigin ? this.mobileSettings.AppUrl : this.LoginPageUrl;
+        return new LogoutDTO { RedirectUrl = await this.accountsLogic.LogoutAsync(returnUrl) };
+    }
 
     /// <summary>
     /// Get the current account.

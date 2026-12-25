@@ -2,6 +2,7 @@ import { Container, Paper, Stack } from "@mui/material";
 import type { ReactElement, ReactNode } from "react";
 
 import FancyText from "../../../shared/components/FancyText";
+import { ChangeApiUrlButton } from "./ChangeApiUrlButton";
 
 interface AuthCardProps {
   title: string;
@@ -22,6 +23,7 @@ export const AuthCard = ({ title, children }: AuthCardProps): ReactElement => (
       <Stack spacing={2.5}>
         <FancyText variant="h4">{title}</FancyText>
         {children}
+        <ChangeApiUrlButton />
       </Stack>
     </Paper>
   </Container>
