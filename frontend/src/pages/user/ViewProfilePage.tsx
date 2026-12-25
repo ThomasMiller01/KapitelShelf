@@ -5,7 +5,7 @@ import { Box, Container, Divider } from "@mui/material";
 import { type ReactElement, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { AccountDetails } from "../../features/auth";
+import { AccountDetails } from "../../features/accounts";
 import { ProfileDetails, useDeleteUser } from "../../features/user";
 import ConfirmDialog from "../../shared/components/base/feedback/ConfirmDialog";
 import { IconButtonWithTooltip } from "../../shared/components/base/IconButtonWithTooltip";

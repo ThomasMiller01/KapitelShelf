@@ -53,6 +53,12 @@ export interface AccountDTO {
      * @memberof AccountDTO
      */
     'provider'?: string | null;
+    /**
+     * Gets or sets a value indicating whether an administrator disabled the account.
+     * @type {boolean}
+     * @memberof AccountDTO
+     */
+    'isDisabled'?: boolean;
 }
 /**
  * The ai generate categories and tags result dto.
@@ -329,6 +335,25 @@ export type CategorySortByDTO = typeof CategorySortByDTO[keyof typeof CategorySo
 
 
 /**
+ * A password change of the logged in user.
+ * @export
+ * @interface ChangePasswordDTO
+ */
+export interface ChangePasswordDTO {
+    /**
+     * Gets or sets the current password.
+     * @type {string}
+     * @memberof ChangePasswordDTO
+     */
+    'currentPassword': string;
+    /**
+     * Gets or sets the new password.
+     * @type {string}
+     * @memberof ChangePasswordDTO
+     */
+    'newPassword': string;
+}
+/**
  * The cloud storage dto.
  * @export
  * @interface CloudStorageDTO
@@ -435,6 +460,31 @@ export interface ConfigureCloudDTO {
      * @memberof ConfigureCloudDTO
      */
     'oAuthClientId'?: string | null;
+}
+/**
+ * A new local account.
+ * @export
+ * @interface CreateAccountDTO
+ */
+export interface CreateAccountDTO {
+    /**
+     * Gets or sets the account name.
+     * @type {string}
+     * @memberof CreateAccountDTO
+     */
+    'username': string;
+    /**
+     * Gets or sets the initial password.
+     * @type {string}
+     * @memberof CreateAccountDTO
+     */
+    'password': string;
+    /**
+     * Gets or sets the role (Admin or User).
+     * @type {string}
+     * @memberof CreateAccountDTO
+     */
+    'role': string;
 }
 /**
  * The create dto for a author.
@@ -1264,6 +1314,19 @@ export interface ReadingLocationDTO {
     'contentOffset'?: number | null;
 }
 /**
+ * A new password set by an administrator.
+ * @export
+ * @interface ResetPasswordDTO
+ */
+export interface ResetPasswordDTO {
+    /**
+     * Gets or sets the new password.
+     * @type {string}
+     * @memberof ResetPasswordDTO
+     */
+    'newPassword': string;
+}
+/**
  * The series dto.
  * @export
  * @interface SeriesDTO
@@ -1355,6 +1418,19 @@ export const SeriesSortByDTO = {
 export type SeriesSortByDTO = typeof SeriesSortByDTO[keyof typeof SeriesSortByDTO];
 
 
+/**
+ * Whether an account is disabled.
+ * @export
+ * @interface SetAccountDisabledDTO
+ */
+export interface SetAccountDisabledDTO {
+    /**
+     * Gets or sets a value indicating whether the account is disabled.
+     * @type {boolean}
+     * @memberof SetAccountDisabledDTO
+     */
+    'disabled': boolean;
+}
 /**
  * The role to assign to an account.
  * @export
@@ -1644,6 +1720,19 @@ export interface TranslationResult {
     'detectedLanguage'?: DetectedLanguage;
 }
 /**
+ * The editable details of an account.
+ * @export
+ * @interface UpdateAccountDTO
+ */
+export interface UpdateAccountDTO {
+    /**
+     * Gets or sets the account name.
+     * @type {string}
+     * @memberof UpdateAccountDTO
+     */
+    'username': string;
+}
+/**
  * The book dto.
  * @export
  * @interface UserBookMetadataDTO
@@ -1822,6 +1911,154 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
     return {
         /**
          * 
+         * @summary Delete an account.
+         * @param {string} accountId The account id.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdDelete: async (accountId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdDelete', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Disable or enable an account. A disabled account cannot log in and is logged out everywhere.
+         * @param {string} accountId The account id.
+         * @param {SetAccountDisabledDTO} [setAccountDisabledDTO] Whether the account is disabled.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdDisabledPut: async (accountId: string, setAccountDisabledDTO?: SetAccountDisabledDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdDisabledPut', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}/disabled`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(setAccountDisabledDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Reset the password of a local account of another user.
+         * @param {string} accountId The account id.
+         * @param {ResetPasswordDTO} [resetPasswordDTO] The new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdPasswordPut: async (accountId: string, resetPasswordDTO?: ResetPasswordDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdPasswordPut', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}/password`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(resetPasswordDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Edit the details of a local account.
+         * @param {string} accountId The account id.
+         * @param {UpdateAccountDTO} [updateAccountDTO] The new details.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdPut: async (accountId: string, updateAccountDTO?: UpdateAccountDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdPut', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(updateAccountDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Set or remove the role of an account. Assigning a role approves the account.
          * @param {string} accountId The account id.
          * @param {SetAccountRoleDTO} [setAccountRoleDTO] The role.
@@ -1888,6 +2125,40 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * 
+         * @summary Create a local account.
+         * @param {CreateAccountDTO} [createAccountDTO] The account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsPost: async (createAccountDTO?: CreateAccountDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/accounts`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(createAccountDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -1898,6 +2169,61 @@ export const AccountsApiAxiosParamCreator = function (configuration?: Configurat
 export const AccountsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = AccountsApiAxiosParamCreator(configuration)
     return {
+        /**
+         * 
+         * @summary Delete an account.
+         * @param {string} accountId The account id.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdDelete(accountId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdDelete(accountId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdDelete']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Disable or enable an account. A disabled account cannot log in and is logged out everywhere.
+         * @param {string} accountId The account id.
+         * @param {SetAccountDisabledDTO} [setAccountDisabledDTO] Whether the account is disabled.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdDisabledPut(accountId: string, setAccountDisabledDTO?: SetAccountDisabledDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdDisabledPut(accountId, setAccountDisabledDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdDisabledPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Reset the password of a local account of another user.
+         * @param {string} accountId The account id.
+         * @param {ResetPasswordDTO} [resetPasswordDTO] The new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdPasswordPut(accountId: string, resetPasswordDTO?: ResetPasswordDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdPasswordPut(accountId, resetPasswordDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdPasswordPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Edit the details of a local account.
+         * @param {string} accountId The account id.
+         * @param {UpdateAccountDTO} [updateAccountDTO] The new details.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdPut(accountId: string, updateAccountDTO?: UpdateAccountDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdPut(accountId, updateAccountDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
         /**
          * 
          * @summary Set or remove the role of an account. Assigning a role approves the account.
@@ -1924,6 +2250,19 @@ export const AccountsApiFp = function(configuration?: Configuration) {
             const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * 
+         * @summary Create a local account.
+         * @param {CreateAccountDTO} [createAccountDTO] The account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsPost(createAccountDTO?: CreateAccountDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsPost(createAccountDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -1934,6 +2273,49 @@ export const AccountsApiFp = function(configuration?: Configuration) {
 export const AccountsApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
     const localVarFp = AccountsApiFp(configuration)
     return {
+        /**
+         * 
+         * @summary Delete an account.
+         * @param {string} accountId The account id.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdDelete(accountId: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdDelete(accountId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Disable or enable an account. A disabled account cannot log in and is logged out everywhere.
+         * @param {string} accountId The account id.
+         * @param {SetAccountDisabledDTO} [setAccountDisabledDTO] Whether the account is disabled.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdDisabledPut(accountId: string, setAccountDisabledDTO?: SetAccountDisabledDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdDisabledPut(accountId, setAccountDisabledDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Reset the password of a local account of another user.
+         * @param {string} accountId The account id.
+         * @param {ResetPasswordDTO} [resetPasswordDTO] The new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdPasswordPut(accountId: string, resetPasswordDTO?: ResetPasswordDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdPasswordPut(accountId, resetPasswordDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Edit the details of a local account.
+         * @param {string} accountId The account id.
+         * @param {UpdateAccountDTO} [updateAccountDTO] The new details.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdPut(accountId: string, updateAccountDTO?: UpdateAccountDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdPut(accountId, updateAccountDTO, options).then((request) => request(axios, basePath));
+        },
         /**
          * 
          * @summary Set or remove the role of an account. Assigning a role approves the account.
@@ -1954,6 +2336,16 @@ export const AccountsApiFactory = function (configuration?: Configuration, baseP
         accountsGet(options?: RawAxiosRequestConfig): AxiosPromise<Array<AccountDTO>> {
             return localVarFp.accountsGet(options).then((request) => request(axios, basePath));
         },
+        /**
+         * 
+         * @summary Create a local account.
+         * @param {CreateAccountDTO} [createAccountDTO] The account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsPost(createAccountDTO?: CreateAccountDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsPost(createAccountDTO, options).then((request) => request(axios, basePath));
+        },
     };
 };
 
@@ -1964,6 +2356,57 @@ export const AccountsApiFactory = function (configuration?: Configuration, baseP
  * @extends {BaseAPI}
  */
 export class AccountsApi extends BaseAPI {
+    /**
+     * 
+     * @summary Delete an account.
+     * @param {string} accountId The account id.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdDelete(accountId: string, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdDelete(accountId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Disable or enable an account. A disabled account cannot log in and is logged out everywhere.
+     * @param {string} accountId The account id.
+     * @param {SetAccountDisabledDTO} [setAccountDisabledDTO] Whether the account is disabled.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdDisabledPut(accountId: string, setAccountDisabledDTO?: SetAccountDisabledDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdDisabledPut(accountId, setAccountDisabledDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Reset the password of a local account of another user.
+     * @param {string} accountId The account id.
+     * @param {ResetPasswordDTO} [resetPasswordDTO] The new password.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdPasswordPut(accountId: string, resetPasswordDTO?: ResetPasswordDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdPasswordPut(accountId, resetPasswordDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Edit the details of a local account.
+     * @param {string} accountId The account id.
+     * @param {UpdateAccountDTO} [updateAccountDTO] The new details.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdPut(accountId: string, updateAccountDTO?: UpdateAccountDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdPut(accountId, updateAccountDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
     /**
      * 
      * @summary Set or remove the role of an account. Assigning a role approves the account.
@@ -1986,6 +2429,18 @@ export class AccountsApi extends BaseAPI {
      */
     public accountsGet(options?: RawAxiosRequestConfig) {
         return AccountsApiFp(this.configuration).accountsGet(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Create a local account.
+     * @param {CreateAccountDTO} [createAccountDTO] The account.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsPost(createAccountDTO?: CreateAccountDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsPost(createAccountDTO, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -2128,6 +2583,40 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
         },
         /**
          * 
+         * @summary Change the password of the current account. All other sessions of the account are logged out.
+         * @param {ChangePasswordDTO} [changePasswordDTO] The current and new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authPasswordPut: async (changePasswordDTO?: ChangePasswordDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/password`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(changePasswordDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary List the external login providers.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -2257,6 +2746,19 @@ export const AuthApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Change the password of the current account. All other sessions of the account are logged out.
+         * @param {ChangePasswordDTO} [changePasswordDTO] The current and new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authPasswordPut(changePasswordDTO?: ChangePasswordDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authPasswordPut(changePasswordDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authPasswordPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary List the external login providers.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -2328,6 +2830,16 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
          */
         authMeGet(options?: RawAxiosRequestConfig): AxiosPromise<AccountDTO> {
             return localVarFp.authMeGet(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Change the password of the current account. All other sessions of the account are logged out.
+         * @param {ChangePasswordDTO} [changePasswordDTO] The current and new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authPasswordPut(changePasswordDTO?: ChangePasswordDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authPasswordPut(changePasswordDTO, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -2403,6 +2915,18 @@ export class AuthApi extends BaseAPI {
      */
     public authMeGet(options?: RawAxiosRequestConfig) {
         return AuthApiFp(this.configuration).authMeGet(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Change the password of the current account. All other sessions of the account are logged out.
+     * @param {ChangePasswordDTO} [changePasswordDTO] The current and new password.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authPasswordPut(changePasswordDTO?: ChangePasswordDTO, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authPasswordPut(changePasswordDTO, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

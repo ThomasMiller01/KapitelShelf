@@ -18,6 +18,7 @@ import { NotificationsPage } from "./pages/notifications/NotificationsPage";
 import SearchResultsPage from "./pages/SearchResultsPage";
 import EditSeriesDetailPage from "./pages/series/EditSeriesDetailPage";
 import SeriesDetailPage from "./pages/series/SeriesDetailPage";
+import { AccountsPage } from "./pages/settings/AccountsPage";
 import { CloudStoragesPage } from "./pages/settings/CloudStoragesPage";
 import { ManageLibraryPage } from "./pages/settings/ManageLibrary";
 import { SettingsPage } from "./pages/settings/SettingsPage";
@@ -106,6 +107,14 @@ const AppRoutes = (): ReactElement | null => {
                     ),
                   },
                   {
+                    path: "accounts",
+                    element: (
+                      <RequireAdmin>
+                        <AccountsPage />
+                      </RequireAdmin>
+                    ),
+                  },
+                  {
                     path: "tasks",
                     element: <TasksPage />,
                   },
@@ -156,7 +165,7 @@ const AppRoutes = (): ReactElement | null => {
               </RequireAuth>
             ),
           },
-        ]
+        ],
   );
 };
 

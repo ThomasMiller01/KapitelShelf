@@ -7,11 +7,10 @@ using FuzzySharp;
 using KapitelShelf.Api.DTOs.MetadataScraper;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.MetadataScraper;
-using KapitelShelf.Api.Logic.MetadataScraper;
 
 [assembly: InternalsVisibleTo("KapitelShelf.Api.Tests")]
 
-namespace KapitelShelf.Api.Logic;
+namespace KapitelShelf.Api.Logic.MetadataScraper;
 
 /// <summary>
 /// Book metadata scraper factory.

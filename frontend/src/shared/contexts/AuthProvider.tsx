@@ -15,7 +15,7 @@ import { IsMobileApp } from "../utils/MobileUtils";
 import { MINUTE_MS } from "../utils/TimeUtils";
 import { useApi } from "./ApiProvider";
 
-const ACCOUNT_KEY = ["auth-account"];
+export const ACCOUNT_KEY = ["auth-account"];
 const ADMIN_ROLE = "Admin";
 
 export interface AuthContextProps {

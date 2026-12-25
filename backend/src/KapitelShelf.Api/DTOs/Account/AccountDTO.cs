@@ -28,4 +28,9 @@ public class AccountDTO
     /// Gets or sets the external provider the account came from, or null for a local account.
     /// </summary>
     public string? Provider { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether an administrator disabled the account.
+    /// </summary>
+    public bool IsDisabled { get; set; }
 }

@@ -3,7 +3,7 @@ import { isAxiosError } from "axios";
 import type { IdentityError } from "../../../lib/api/KapitelShelf.Api/api";
 
 /**
- * Get a readable message for a failed login or setup.
+ * Get a readable message for a failed login, setup or account change.
  */
 export const AuthErrorMessage = (error: Error): string => {
   if (!isAxiosError(error)) {
@@ -14,7 +14,7 @@ export const AuthErrorMessage = (error: Error): string => {
     return "KapitelShelf could not be reached. Please check your connection and try again.";
   }
 
-  // rejected logins and setups explain the reason
+  // rejected requests explain the reason
   const { data } = error.response;
   if (Array.isArray(data)) {
     const descriptions = (data as IdentityError[])
@@ -45,6 +45,12 @@ export const ExternalLoginError = (code: string | null): LoginError | null => {
         severity: "warning",
         message:
           "Your account is waiting for approval. You can log in once an administrator has approved it.",
+      };
+    case "AccountDisabled":
+      return {
+        severity: "error",
+        message:
+          "Your account is disabled. Please contact your administrator.",
       };
     case "DuplicateUserName":
       return {

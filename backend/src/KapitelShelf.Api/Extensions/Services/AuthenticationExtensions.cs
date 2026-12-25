@@ -102,6 +102,10 @@ public static class AuthenticationExtensions
             .AddEntityFrameworkStores<KapitelShelfDBContext>()
             .AddSignInManager();
 
+        // check the session on every request, so that disabling an account or changing its role applies immediately
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
+        services.AddScoped<ISecurityStampValidator, SessionValidator>();
+
         // every endpoint requires a login, unless it is explicitly marked as public
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());

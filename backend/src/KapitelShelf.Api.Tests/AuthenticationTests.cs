@@ -41,6 +41,7 @@ public class AuthenticationTests
 {
     private const string SetupCode = "test-setup-code-for-the-deployment-12345";
     private const string Password = "a long test passphrase";
+    private const string NewPassword = "another long test passphrase";
 
     private static readonly string[] ProviderNames = ["family", "friends"];
 
@@ -491,6 +492,238 @@ public class AuthenticationTests
         }
     }
 
+    /// <summary>
+    /// Verifies that administrators can create and edit local accounts, and regular users cannot.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Accounts_CanBeCreatedAndEdited_OnlyByAdmins()
+    {
+        await this.SetupAdminAsync();
+        await this.LoginAdminAsync();
+
+        await AssertStatusAsync(this.CreateAccountAsync("reader", "short"), HttpStatusCode.BadRequest, "PasswordTooShort");
+        await AssertStatusAsync(this.CreateAccountAsync("reader", Password, "Unknown"), HttpStatusCode.BadRequest);
+        await AssertStatusAsync(this.CreateAccountAsync("reader"), HttpStatusCode.NoContent);
+        await AssertStatusAsync(this.CreateAccountAsync("Reader"), HttpStatusCode.BadRequest, "DuplicateUserName");
+        var id = await this.GetAccountIdAsync("reader");
+
+        using var reader = this.CreateClient();
+        await AssertStatusAsync(LoginAsync(reader, "reader"), HttpStatusCode.NoContent);
+        foreach (var (method, url, body) in new (HttpMethod, string, object?)[]
+        {
+            (HttpMethod.Get, "/accounts", null),
+            (HttpMethod.Post, "/accounts", new CreateAccountDTO { Username = "other", Password = Password, Role = AccountRoles.Admin }),
+            (HttpMethod.Put, $"/accounts/{id}", new UpdateAccountDTO { Username = "other" }),
+            (HttpMethod.Put, $"/accounts/{id}/role", new SetAccountRoleDTO { Role = AccountRoles.Admin }),
+            (HttpMethod.Put, $"/accounts/{id}/disabled", new SetAccountDisabledDTO { Disabled = true }),
+            (HttpMethod.Put, $"/accounts/{id}/password", new ResetPasswordDTO { NewPassword = NewPassword }),
+            (HttpMethod.Delete, $"/accounts/{id}", null),
+        })
+        {
+            await AssertStatusAsync(SendAsync(reader, method, url, null, body), HttpStatusCode.Forbidden);
+        }
+
+        await AssertStatusAsync(this.RenameAsync(id, "admin"), HttpStatusCode.BadRequest, "DuplicateUserName");
+        await AssertStatusAsync(this.RenameAsync(Guid.NewGuid(), "other"), HttpStatusCode.NotFound);
+        await AssertStatusAsync(this.RenameAsync(id, "bookworm"), HttpStatusCode.NoContent);
+        await AssertStatusAsync(LoginAsync(reader, "reader"), HttpStatusCode.Unauthorized);
+        await AssertStatusAsync(LoginAsync(reader, "bookworm"), HttpStatusCode.NoContent);
+
+        // the own session survives renaming the own account
+        await AssertStatusAsync(this.RenameAsync(await this.GetAccountIdAsync("admin"), "boss"), HttpStatusCode.NoContent);
+        await AssertStatusAsync(this.client.GetAsync("/auth/me"), HttpStatusCode.OK, "boss");
+    }
+
+    /// <summary>
+    /// Verifies that disabling, demoting, resetting the password or deleting immediately ends the sessions of the account.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task AccountChanges_InvalidateSessionsImmediately()
+    {
+        await this.SetupAdminAsync();
+        await this.LoginAdminAsync();
+        await this.CreateAccountAsync("reader", role: AccountRoles.Admin);
+        var id = await this.GetAccountIdAsync("reader");
+        using var reader = this.CreateClient();
+
+        async Task AssertEndsSessionAsync(Func<Task<HttpResponseMessage>> change, string password)
+        {
+            await AssertStatusAsync(LoginAsync(reader, "reader", password), HttpStatusCode.NoContent);
+            await AssertStatusAsync(reader.GetAsync("/auth/me"), HttpStatusCode.OK);
+            await AssertStatusAsync(change(), HttpStatusCode.NoContent);
+            await AssertStatusAsync(reader.GetAsync("/auth/me"), HttpStatusCode.Unauthorized);
+        }
+
+        await AssertEndsSessionAsync(() => this.SetRoleAsync(id, AccountRoles.User), Password);
+        await AssertEndsSessionAsync(() => this.SetDisabledAsync(id, true), Password);
+        await AssertStatusAsync(LoginAsync(reader, "reader"), HttpStatusCode.Unauthorized);
+        Assert.That((await this.GetAccountsAsync()).Single(x => x.Id == id).IsDisabled, Is.True);
+
+        // neither failed logins nor a new password enable the account
+        for (var index = 0; index < 6; index++)
+        {
+            await LoginAsync(reader, "reader", "wrong");
+        }
+
+        await AssertStatusAsync(this.ResetPasswordAsync(id, Password), HttpStatusCode.NoContent);
+        await AssertStatusAsync(LoginAsync(reader, "reader"), HttpStatusCode.Unauthorized);
+
+        await AssertStatusAsync(this.SetDisabledAsync(id, false), HttpStatusCode.NoContent);
+        await AssertStatusAsync(this.client.PutAsJsonAsync($"/accounts/{id}/disabled", new { }), HttpStatusCode.BadRequest);
+
+        // an invalid password keeps the old one, a valid one also ends the lockout
+        await AssertStatusAsync(this.ResetPasswordAsync(id, "short"), HttpStatusCode.BadRequest, "PasswordTooShort");
+        await AssertEndsSessionAsync(() => this.ResetPasswordAsync(id, NewPassword), Password);
+        for (var index = 0; index < 5; index++)
+        {
+            await LoginAsync(reader, "reader", "wrong");
+        }
+
+        await AssertStatusAsync(LoginAsync(reader, "reader", NewPassword), HttpStatusCode.Unauthorized);
+        Assert.That((await this.GetAccountsAsync()).Single(x => x.Id == id).IsDisabled, Is.False);
+        await AssertStatusAsync(this.ResetPasswordAsync(id, NewPassword), HttpStatusCode.NoContent);
+
+        await AssertEndsSessionAsync(() => this.client.DeleteAsync($"/accounts/{id}"), NewPassword);
+        await AssertStatusAsync(LoginAsync(reader, "reader", NewPassword), HttpStatusCode.Unauthorized);
+        await AssertStatusAsync(this.client.DeleteAsync($"/accounts/{id}"), HttpStatusCode.NotFound);
+    }
+
+    /// <summary>
+    /// Verifies that a valid session does not issue new cookies, which could undo a logout.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ValidSession_IsNotRenewedOnEveryRequest()
+    {
+        await this.SetupAdminAsync();
+        await this.LoginAdminAsync();
+
+        var response = await AssertStatusAsync(this.client.GetAsync("/auth/me"), HttpStatusCode.OK);
+        Assert.That(HasLoginCookie(response), Is.False);
+    }
+
+    /// <summary>
+    /// Verifies that administrators cannot lock themselves out.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task OwnAccount_CannotBeDisabledDeletedOrReset()
+    {
+        await this.SetupAdminAsync();
+        await this.LoginAdminAsync();
+        var id = await this.GetAccountIdAsync("admin");
+
+        await AssertStatusAsync(this.SetDisabledAsync(id, true), HttpStatusCode.BadRequest, "CannotDisableOwnAccount");
+        await AssertStatusAsync(this.client.DeleteAsync($"/accounts/{id}"), HttpStatusCode.BadRequest, "CannotDeleteOwnAccount");
+        await AssertStatusAsync(this.ResetPasswordAsync(id, NewPassword), HttpStatusCode.BadRequest, "CannotResetOwnPassword");
+        await AssertStatusAsync(this.client.GetAsync("/auth/me"), HttpStatusCode.OK);
+    }
+
+    /// <summary>
+    /// Verifies that the last active administrator is kept, even when administrators remove each other at the same time.
+    /// </summary>
+    /// <param name="action">The action.</param>
+    /// <returns>A task.</returns>
+    [TestCase("demote")]
+    [TestCase("disable")]
+    [TestCase("delete")]
+    public async Task LastActiveAdministrator_CannotBeRemoved(string action)
+    {
+        await this.SetupAdminAsync();
+        await this.LoginAdminAsync();
+        await this.CreateAccountAsync("second", role: AccountRoles.Admin);
+        await this.CreateAccountAsync("disabled", role: AccountRoles.Admin);
+        await this.SetDisabledAsync(await this.GetAccountIdAsync("disabled"), true);
+        var ids = new[] { await this.GetAccountIdAsync("admin"), await this.GetAccountIdAsync("second") };
+
+        // both requests passed the authorization already
+        async Task<IdentityResult> RemoveAsync(Guid actor, Guid target)
+        {
+            await using var scope = this.factory.Services.CreateAsyncScope();
+            var accounts = scope.ServiceProvider.GetRequiredService<IAccountsLogic>();
+            var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, $"{actor}")], "test"));
+            return action switch
+            {
+                "demote" => await accounts.SetRoleAsync(principal, target, AccountRoles.User),
+                "disable" => await accounts.SetDisabledAsync(principal, target, true),
+                _ => await accounts.DeleteAccountAsync(principal, target),
+            };
+        }
+
+        var results = await Task.WhenAll(RemoveAsync(ids[0], ids[1]), RemoveAsync(ids[1], ids[0]));
+
+        // exactly one of them succeeds
+        Assert.That(results.Select(x => x.Errors.FirstOrDefault()?.Code), Is.EquivalentTo(new[] { null, "LastAdministrator" }));
+    }
+
+    /// <summary>
+    /// Verifies that users can change their own password with the current one, which ends their other sessions.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task OwnPassword_CanBeChanged_WithCurrentPassword()
+    {
+        await this.SetupAdminAsync();
+        await this.LoginAdminAsync();
+        await this.CreateAccountAsync("reader");
+        using var reader = this.CreateClient();
+        using var otherDevice = this.CreateClient();
+        await LoginAsync(reader, "reader");
+        await LoginAsync(otherDevice, "reader");
+
+        Task<HttpResponseMessage> ChangeAsync(string current, string next) =>
+            reader.PutAsJsonAsync("/auth/password", new ChangePasswordDTO { CurrentPassword = current, NewPassword = next });
+
+        await AssertStatusAsync(ChangeAsync("wrong", NewPassword), HttpStatusCode.BadRequest, "PasswordMismatch");
+        await AssertStatusAsync(ChangeAsync(Password, "short"), HttpStatusCode.BadRequest, "PasswordTooShort");
+        await AssertStatusAsync(otherDevice.GetAsync("/auth/me"), HttpStatusCode.OK);
+
+        await AssertStatusAsync(ChangeAsync(Password, NewPassword), HttpStatusCode.NoContent);
+        await AssertStatusAsync(reader.GetAsync("/auth/me"), HttpStatusCode.OK);
+        await AssertStatusAsync(otherDevice.GetAsync("/auth/me"), HttpStatusCode.Unauthorized);
+        await AssertStatusAsync(LoginAsync(otherDevice, "reader"), HttpStatusCode.Unauthorized);
+        await AssertStatusAsync(LoginAsync(otherDevice, "reader", NewPassword), HttpStatusCode.NoContent);
+
+        // guessing the password with an open session locks the account
+        for (var index = 0; index < 5; index++)
+        {
+            await ChangeAsync("wrong", Password);
+        }
+
+        await AssertStatusAsync(ChangeAsync(NewPassword, Password), HttpStatusCode.BadRequest, "PasswordMismatch");
+    }
+
+    /// <summary>
+    /// Verifies that disabled external accounts cannot log in, and that external accounts get no local password or username.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ExternalAccount_CanBeDisabled_ButNotRenamedOrGivenPassword()
+    {
+        await this.SetupAdminAsync();
+        await this.ExternalLoginAsync("family", "1", "reader");
+        await this.LoginAdminAsync();
+        var id = await this.GetAccountIdAsync("reader");
+        await this.SetRoleAsync(id, AccountRoles.User);
+
+        await AssertStatusAsync(this.ResetPasswordAsync(id, NewPassword), HttpStatusCode.BadRequest, "NoLocalPassword");
+        await AssertStatusAsync(this.RenameAsync(id, "bookworm"), HttpStatusCode.BadRequest, "ExternalUsername");
+        var login = await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Redirect);
+        using var reader = this.CreateClient();
+        reader.DefaultRequestHeaders.Add("Cookie", login.Headers.GetValues("Set-Cookie").Single(IsLoginCookie).Split(';')[0]);
+        await AssertStatusAsync(
+            reader.PutAsJsonAsync("/auth/password", new ChangePasswordDTO { CurrentPassword = Password, NewPassword = NewPassword }),
+            HttpStatusCode.BadRequest,
+            "NoLocalPassword");
+
+        await AssertStatusAsync(this.SetDisabledAsync(id, true), HttpStatusCode.NoContent);
+        await AssertStatusAsync(reader.GetAsync("/auth/me"), HttpStatusCode.Unauthorized);
+        var rejected = await AssertExternalLoginFailedAsync(this.ExternalLoginAsync("family", "1", "reader"), "AccountDisabled");
+        Assert.That(HasLoginCookie(rejected), Is.False);
+    }
+
     private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string url, string? origin, object? body = null)
     {
         using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
@@ -521,6 +754,9 @@ public class AuthenticationTests
         return response;
     }
 
+    private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string username, string password = Password) =>
+        client.PostAsJsonAsync("/auth/login", new LoginDTO { Username = username, Password = password });
+
     // a deleted cookie has an empty value
     private static bool IsLoginCookie(string cookie) => cookie.StartsWith(".AspNetCore.Identity.Application=", StringComparison.Ordinal)
         && !cookie.StartsWith(".AspNetCore.Identity.Application=;", StringComparison.Ordinal);
@@ -543,6 +779,22 @@ public class AuthenticationTests
 
     private Task<HttpResponseMessage> SetRoleAsync(Guid accountId, string? role) =>
         this.client.PutAsJsonAsync($"/accounts/{accountId}/role", new SetAccountRoleDTO { Role = role });
+
+    private Task<HttpResponseMessage> CreateAccountAsync(string username, string password = Password, string role = AccountRoles.User) =>
+        this.client.PostAsJsonAsync("/accounts", new CreateAccountDTO { Username = username, Password = password, Role = role });
+
+    private Task<HttpResponseMessage> RenameAsync(Guid accountId, string username) =>
+        this.client.PutAsJsonAsync($"/accounts/{accountId}", new UpdateAccountDTO { Username = username });
+
+    private Task<HttpResponseMessage> SetDisabledAsync(Guid accountId, bool disabled) =>
+        this.client.PutAsJsonAsync($"/accounts/{accountId}/disabled", new SetAccountDisabledDTO { Disabled = disabled });
+
+    private Task<HttpResponseMessage> ResetPasswordAsync(Guid accountId, string password) =>
+        this.client.PutAsJsonAsync($"/accounts/{accountId}/password", new ResetPasswordDTO { NewPassword = password });
+
+    private async Task<List<AccountDTO>> GetAccountsAsync() => (await this.client.GetFromJsonAsync<List<AccountDTO>>("/accounts"))!;
+
+    private async Task<Guid> GetAccountIdAsync(string username) => (await this.GetAccountsAsync()).Single(x => x.Username == username).Id;
 
     private async Task<string?> GetSecurityStampAsync(Guid accountId)
     {

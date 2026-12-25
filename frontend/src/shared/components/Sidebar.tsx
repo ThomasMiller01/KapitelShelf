@@ -5,6 +5,7 @@ import DevicesIcon from "@mui/icons-material/Devices";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import HomeIcon from "@mui/icons-material/Home";
 import LibraryBooksIcon from "@mui/icons-material/LibraryBooks";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import SettingsIcon from "@mui/icons-material/Settings";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
 import TuneIcon from "@mui/icons-material/Tune";
@@ -106,6 +107,15 @@ export const Sidebar = ({ open, onClose }: SidebarProps): ReactElement => {
               onClose={isMobile ? onClose : undefined}
               nestingLevel={1}
             />
+            {isAdmin && (
+              <SidebarLinkItem
+                name="Accounts"
+                icon={<ManageAccountsIcon />}
+                link="/settings/accounts"
+                onClose={isMobile ? onClose : undefined}
+                nestingLevel={1}
+              />
+            )}
           </SidebarLinkItem>
         </List>
         <List>

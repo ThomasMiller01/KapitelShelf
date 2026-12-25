@@ -72,6 +72,9 @@ interface ManageItemsTableProps extends Actions {
   isLoading: boolean;
   totalItems?: number;
 
+  // all items are already loaded, so page, sort and filter them here, without a selection
+  clientSide?: boolean;
+
   // layout
   columns: GridColDef<any>[];
   itemName?: string;
@@ -94,6 +97,7 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
   items,
   isLoading,
   totalItems,
+  clientSide = false,
 
   // layout
   columns: baseColumns,
@@ -114,14 +118,17 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
   onRowEdit,
 }) => {
   const columns = useMemo(
-    () => [
-      {
-        ...GRID_CHECKBOX_SELECTION_COL_DEF,
-        hideable: true,
-      },
-      ...baseColumns,
-    ],
-    [baseColumns],
+    () =>
+      clientSide
+        ? baseColumns
+        : [
+            {
+              ...GRID_CHECKBOX_SELECTION_COL_DEF,
+              hideable: true,
+            },
+            ...baseColumns,
+          ],
+    [baseColumns, clientSide],
   );
 
   const [visibleColumns, setVisibleColumns] = useSetting(
@@ -161,7 +168,7 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
         // data
         rows={items}
         columns={columns}
-        rowCount={totalItems ?? 0}
+        rowCount={clientSide ? undefined : (totalItems ?? 0)}
         loading={isLoading}
         // styling
         density="compact"
@@ -184,7 +191,7 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
           setVisibleColumns(newVisibleColumns);
         }}
         // selection
-        checkboxSelection
+        checkboxSelection={!clientSide}
         onRowSelectionModelChange={(newRowSelectionModel) =>
           setSelected(
             Array.from(newRowSelectionModel.ids).map((x) => String(x)),
@@ -192,9 +199,10 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
         }
         disableRowSelectionOnClick
         // pagination
-        paginationMode="server"
+        paginationMode={clientSide ? "client" : "server"}
+        initialState={{ pagination: { paginationModel } }}
         pageSizeOptions={[15, 25, 50]}
-        paginationModel={paginationModel}
+        paginationModel={clientSide ? undefined : paginationModel}
         onPaginationModelChange={(model) =>
           setItemsTableParams?.({
             nextPage: model.page + 1,
@@ -202,9 +210,9 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
           })
         }
         // sorting
-        disableColumnSorting={!sorting}
-        sortingMode="server"
-        sortModel={sortModel}
+        disableColumnSorting={!sorting && !clientSide}
+        sortingMode={clientSide ? "client" : "server"}
+        sortModel={clientSide ? undefined : sortModel}
         onSortModelChange={(sortingModel) => {
           const first = sortingModel[0];
 
@@ -223,8 +231,8 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
         }}
         // filter
         disableColumnFilter
-        filterMode="server"
-        filterModel={filterModel}
+        filterMode={clientSide ? "client" : "server"}
+        filterModel={clientSide ? undefined : filterModel}
         onFilterModelChange={(model, _) =>
           setItemsTableParams?.({
             nextFilter: model.quickFilterValues?.join(" "),
@@ -265,7 +273,7 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
             itemName,
             deleteAction,
             additionalActions,
-            showQuickFilter: filter !== undefined,
+            showQuickFilter: clientSide || filter !== undefined,
           },
         }}
         // Styling

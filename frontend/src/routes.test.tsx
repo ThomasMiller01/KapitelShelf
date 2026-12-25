@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import axios, {
   AxiosError,
@@ -46,6 +47,7 @@ let offline: boolean;
 let providerLogoutUrl: string | null;
 let accountProvider: string | null;
 let requests: InternalAxiosRequestConfig[];
+let accounts: Record<string, unknown>[];
 
 const reply = (config: InternalAxiosRequestConfig): [number, unknown] => {
   const body = config.data ? JSON.parse(config.data as string) : undefined;
@@ -96,7 +98,25 @@ const reply = (config: InternalAxiosRequestConfig): [number, unknown] => {
     case "GET /cloudstorage/isconfigured":
       return [200, true];
     case "GET /accounts":
-      return session ? [200, []] : [401, ""];
+      return session ? [200, accounts] : [401, ""];
+    case "POST /accounts":
+      if (accounts.some((x) => x.username === body.username)) {
+        return [400, [{ description: "Username is already taken." }]];
+      }
+      accounts = [...accounts, { id: "d", isDisabled: false, ...body }];
+      return [204, undefined];
+    case "PUT /accounts/b/disabled":
+      accounts = accounts.map((x) =>
+        x.id === "b" ? { ...x, isDisabled: body.disabled } : x
+      );
+      return [204, undefined];
+    case "DELETE /accounts/b":
+      accounts = accounts.filter((x) => x.id !== "b");
+      return [204, undefined];
+    case "PUT /auth/password":
+      return body.currentPassword === PASSWORD
+        ? [204, undefined]
+        : [400, [{ description: "The current password is wrong." }]];
     default:
       return [200, []];
   }
@@ -166,6 +186,11 @@ beforeEach(() => {
   providerLogoutUrl = null;
   accountProvider = null;
   requests = [];
+  accounts = [
+    { id: "a", username: "admin", role: "Admin", isDisabled: false },
+    { id: "b", username: "reader", role: "User", isDisabled: false },
+    { id: "c", username: "guest", provider: "keycloak", isDisabled: false },
+  ];
   localStorage.clear();
 
   // use the desktop layout, jsdom has no layout
@@ -238,6 +263,7 @@ describe("login", () => {
 
   it.each([
     ["ApprovalPending", /waiting for approval/, "Warning"],
+    ["AccountDisabled", /account is disabled/, "Error"],
     ["DuplicateUserName", /already used by another account/, "Error"],
     ["Unknown", /The login failed/, "Error"],
   ])(
@@ -385,12 +411,12 @@ describe("session", () => {
 
 describe("account section", () => {
   it.each([
-    ["Admin", null, "Administrator", "Username and password"],
-    ["User", "keycloak", "User", "Keycloak"],
+    ["Admin", null, "Administrator", "KapitelShelf"],
+    ["User", "keycloak", "User", "keycloak"],
     ["User", "removed", "User", "removed"],
   ])(
-    "shows role %s and login %s below the profile",
-    async (accountRole, provider, roleText, loginText) => {
+    "shows role %s and provider %s below the profile",
+    async (accountRole, provider, roleText, providerText) => {
       role = accountRole;
       accountProvider = provider;
       session = true;
@@ -400,7 +426,9 @@ describe("account section", () => {
       await screen.findByRole("heading", { name: "Account" });
       screen.getByText("admin");
       screen.getByText(roleText);
-      await screen.findByText(loginText);
+      // the app name is also shown in the sidebar
+      const property = screen.getByText("Provider").parentElement;
+      expect(property?.textContent).toContain(providerText);
 
       fireEvent.click(screen.getByRole("button", { name: "Log out" }));
       await screen.findByRole("button", { name: "Log in" });
@@ -478,6 +506,251 @@ describe("permissions", () => {
     fireEvent.click(await screen.findByRole("link", { name: "Settings" }));
     await screen.findByRole("link", { name: "General" });
     expect(session).toBe(true);
+  });
+});
+
+describe("account management", () => {
+  const click = (name: string | RegExp): void => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  };
+  const clickMore = async (account: string, name: string): Promise<void> => {
+    // the page is not accessible until the previous dialog or menu is closed
+    fireEvent.click(
+      await screen.findByRole("button", { name: `More actions for ${account}` })
+    );
+    fireEvent.click(await screen.findByRole("menuitem", { name }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  };
+  const accountRequests = (method: string): InternalAxiosRequestConfig[] =>
+    requests.filter(
+      (x) => x.method === method && /\/(accounts|auth)/.test(x.url ?? "")
+    );
+  const lastRequest = (method: string): [string, unknown] => {
+    const request = accountRequests(method).pop();
+    return [
+      new URL(request?.url ?? "", "http://localhost").pathname,
+      request?.data && JSON.parse(request.data as string),
+    ];
+  };
+
+  beforeEach(() => {
+    session = true;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILES[0]));
+  });
+
+  it("is hidden from regular users", async () => {
+    role = "User";
+    renderApp("/settings/accounts");
+
+    await screen.findByText(/Welcome to your personal library/);
+    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+    await screen.findByText("Scheduled Tasks");
+    expect(screen.queryByRole("link", { name: "Accounts" })).toBeNull();
+    expect(requests.some((x) => x.url?.endsWith("/accounts"))).toBe(false);
+  });
+
+  it("lists accounts by provider, and protects the own one", async () => {
+    accounts.push({ id: "e", username: "old", provider: "removed" });
+    renderApp("/settings/accounts");
+
+    const local = within(
+      await screen.findByRole("region", { name: "KapitelShelf accounts" })
+    );
+    const external = within(
+      await screen.findByRole("region", { name: "Keycloak accounts" })
+    );
+    const removed = within(
+      screen.getByRole("region", { name: "removed accounts" })
+    );
+    await local.findByText("admin (you)");
+    local.getByText("reader");
+    local.getByRole("button", { name: "Create account" });
+    expect(local.queryByText("guest")).toBeNull();
+    external.getByText("guest");
+    external.getByText("Waiting for approval");
+    expect(
+      external.queryByRole("button", { name: "Create account" })
+    ).toBeNull();
+    removed.getByText("old");
+
+    // hidden for the own account
+    screen.getByRole("button", { name: "Edit admin" });
+    expect(
+      screen.queryByRole("button", { name: "More actions for admin" })
+    ).toBeNull();
+
+    click("More actions for guest");
+    await screen.findByRole("menuitem", { name: "Disable" });
+    expect(
+      screen.queryByRole("menuitem", { name: "Reset password" })
+    ).toBeNull();
+  });
+
+  it("moves the status and edit button on mobile", async () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    }));
+    renderApp("/settings/accounts");
+
+    await screen.findByText("guest");
+    screen.getByRole("img", { name: "Waiting for approval" });
+    screen.getByRole("img", { name: "Administrator" });
+    screen.getByRole("button", { name: "Approve guest" });
+    expect(screen.queryByRole("columnheader", { name: "Status" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit admin" })).toBeNull();
+
+    // the own account can only be edited
+    click("More actions for admin");
+    await screen.findByRole("menuitem", { name: "Edit" });
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+  });
+
+  it("filters accounts", async () => {
+    renderApp("/settings/accounts");
+    const local = within(
+      await screen.findByRole("region", { name: "KapitelShelf accounts" })
+    );
+    await local.findByText("reader");
+
+    fireEvent.change(local.getByPlaceholderText("Search..."), {
+      target: { value: "adm" },
+    });
+    await waitFor(() => expect(local.queryByText("reader")).toBeNull());
+    local.getByText("admin (you)");
+  });
+
+  it("approves accounts with a role", async () => {
+    renderApp("/settings/accounts");
+    await screen.findByText("guest");
+    expect(screen.queryByRole("button", { name: "Approve reader" })).toBeNull();
+
+    click("Approve guest");
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Role" }));
+    fireEvent.click(
+      await screen.findByRole("option", { name: "Administrator" })
+    );
+    click("Approve");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(lastRequest("put")).toEqual(["/accounts/c/role", { role: "Admin" }]);
+  });
+
+  it("creates accounts", async () => {
+    renderApp("/settings/accounts");
+    await screen.findByText("reader");
+
+    click("Create account");
+    fill("Username", "reader");
+    fill("Password", "short");
+    click("Create");
+    await screen.findByText("Password must have at least 15 characters");
+    fill("Password", PASSWORD);
+    click("Create");
+    await screen.findByText("Username is already taken.");
+
+    fill("Username", "bookworm");
+    click("Create");
+    await screen.findByText("bookworm");
+    expect(lastRequest("post")).toEqual([
+      "/accounts",
+      { username: "bookworm", password: PASSWORD, role: "User" },
+    ]);
+  });
+
+  it("only sends the changed details", async () => {
+    renderApp("/settings/accounts");
+    await screen.findByText("guest");
+
+    click("Edit guest");
+    expect(screen.queryByLabelText("Username")).toBeNull();
+    expect(
+      screen.getByRole("combobox", { name: "Role" }).textContent
+    ).toContain("No access");
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Role" }));
+    fireEvent.click(await screen.findByRole("option", { name: "User" }));
+    click("Save");
+    await waitFor(() => expect(screen.queryByText("Edit guest")).toBeNull());
+    expect(lastRequest("put")).toEqual(["/accounts/c/role", { role: "User" }]);
+
+    click("Edit reader");
+    fill("Username", "bookworm");
+    click("Save");
+    await waitFor(() => expect(screen.queryByText("Edit reader")).toBeNull());
+    expect(lastRequest("put")).toEqual([
+      "/accounts/b",
+      { username: "bookworm" },
+    ]);
+    expect(accountRequests("put")).toHaveLength(2);
+  });
+
+  it("disables, enables, resets and deletes accounts", async () => {
+    renderApp("/settings/accounts");
+    await screen.findByText("reader");
+
+    await clickMore("reader", "Disable");
+    click("Disable");
+    await screen.findByText("Disabled");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await clickMore("reader", "Enable");
+    click("Enable");
+    await waitFor(() => expect(screen.queryByText("Disabled")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await clickMore("reader", "Reset password");
+    fill("New password", PASSWORD);
+    click("Reset password");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(lastRequest("put")).toEqual([
+      "/accounts/b/password",
+      { newPassword: PASSWORD },
+    ]);
+
+    await clickMore("reader", "Delete");
+    click("Delete");
+    await waitFor(() => expect(screen.queryByText("reader")).toBeNull());
+  });
+
+  it("lets users change their own password", async () => {
+    role = "User";
+    renderApp("/profile");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Change password" })
+    );
+
+    fill("Current password", "wrong");
+    fill("New password", "another long test passphrase");
+    fill("Repeat new password", "something else");
+    click("Change password");
+    await screen.findByText("Passwords do not match");
+    fill("Repeat new password", "another long test passphrase");
+    click("Change password");
+    await screen.findByText("The current password is wrong.");
+
+    fill("Current password", PASSWORD);
+    click("Change password");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(lastRequest("put")).toEqual([
+      "/auth/password",
+      {
+        currentPassword: PASSWORD,
+        newPassword: "another long test passphrase",
+      },
+    ]);
+  });
+
+  it("offers no password change for external accounts", async () => {
+    accountProvider = "keycloak";
+    renderApp("/profile");
+
+    await screen.findByRole("heading", { name: "Account" });
+    expect(
+      screen.queryByRole("button", { name: "Change password" })
+    ).toBeNull();
   });
 });
 

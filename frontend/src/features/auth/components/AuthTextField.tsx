@@ -12,7 +12,15 @@ type AuthTextFieldProps<T extends FieldValues> = {
   control: Control<T>;
 } & Pick<
   TextFieldProps,
-  "label" | "type" | "autoComplete" | "autoFocus" | "disabled" | "helperText"
+  | "label"
+  | "type"
+  | "autoComplete"
+  | "autoFocus"
+  | "disabled"
+  | "helperText"
+  | "select"
+  | "children"
+  | "slotProps"
 >;
 
 export const AuthTextField = <T extends FieldValues>({

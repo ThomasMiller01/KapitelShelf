@@ -5,10 +5,9 @@
 using KapitelShelf.Api.DTOs.Location;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.WatchlistScraper;
-using KapitelShelf.Api.Logic.WatchlistScraper;
 using KapitelShelf.Api.Mappings;
 
-namespace KapitelShelf.Api.Logic;
+namespace KapitelShelf.Api.Logic.WatchlistScraper;
 
 /// <summary>
 /// Resolves the scraper for a watched series' location type.
