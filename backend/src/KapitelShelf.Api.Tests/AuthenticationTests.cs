@@ -3,8 +3,10 @@
 // </copyright>
 
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text.Json.Nodes;
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.Account;
 using KapitelShelf.Api.Logic;
@@ -13,10 +15,12 @@ using KapitelShelf.Data;
 using KapitelShelf.Data.Resources;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +43,20 @@ public class AuthenticationTests
     private const string Password = "a long test passphrase";
 
     private static readonly string[] ProviderNames = ["family", "friends"];
+
+    private static readonly string[] PublicEndpoints =
+    [
+        "GET /setup",
+        "POST /setup",
+        "POST /auth/login",
+        "GET /auth/providers",
+        "GET /auth/providers/{name}/login",
+        "GET /auth/external-callback",
+        "POST /auth/logout",
+        "GET /health/live",
+        "GET /health/ready",
+        "GET /health/startup",
+    ];
 
     private PostgreSqlContainer postgres = null!;
     private DirectoryInfo dataDirectory = null!;
@@ -353,12 +371,100 @@ public class AuthenticationTests
     }
 
     /// <summary>
-    /// Verifies that apps without a login, such as the mobile app, can still send changes.
+    /// Verifies that every endpoint requires a login, except for the ones listed here.
     /// </summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task Changes_AreAccepted_FromOtherOriginsWithoutLogin() =>
-        await AssertStatusAsync(SendAsync(this.client, HttpMethod.Post, "/users", "https://localhost", new { username = "reader", color = "#ffffff" }), HttpStatusCode.Created);
+    public async Task Endpoints_RequireLogin_UnlessPublic()
+    {
+        var endpoints = this.factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["GET"])
+                .Select(method => (
+                    Method: method,
+                    Route: $"/{endpoint.RoutePattern.RawText!.TrimStart('/')}",
+                    IsPublic: endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)))
+            .ToList();
+
+        Assert.That(endpoints.Where(x => x.IsPublic).Select(x => $"{x.Method} {x.Route}"), Is.EquivalentTo(PublicEndpoints));
+
+        foreach (var (method, route, _) in endpoints.Where(x => !x.IsPublic))
+        {
+            var url = string.Join('/', route.Split('/').Select(x => x.StartsWith('{') ? $"{Guid.NewGuid()}" : x));
+            var response = await SendAsync(this.client, new HttpMethod(method), url, null);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), $"{method} {route}");
+        }
+    }
+
+    /// <summary>
+    /// Verifies that the health checks work without a login.
+    /// </summary>
+    /// <param name="url">The url.</param>
+    /// <returns>A task.</returns>
+    [TestCase("/health/live")]
+    [TestCase("/health/ready")]
+    [TestCase("/health/startup")]
+    public async Task HealthChecks_WorkWithoutLogin(string url) =>
+        await AssertStatusAsync(this.client.GetAsync(url), HttpStatusCode.OK, "Healthy");
+
+    /// <summary>
+    /// Verifies that regular users can manage the library, but not the installation.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task RegularUsers_CanManageLibrary_ButNotInstallation()
+    {
+        await this.SetupAdminAsync();
+        await this.ExternalLoginAsync("family", "1", "reader");
+        await this.LoginAdminAsync();
+        var accounts = await this.client.GetFromJsonAsync<List<AccountDTO>>("/accounts");
+        var readerId = accounts!.Single(x => x.Username == "reader").Id;
+        await this.SetRoleAsync(readerId, AccountRoles.User);
+        var login = await this.ExternalLoginAsync("family", "1", "reader");
+        using var reader = this.CreateClient();
+        reader.DefaultRequestHeaders.Add("Cookie", login.Headers.GetValues("Set-Cookie").Single(IsLoginCookie).Split(';')[0]);
+
+        // manage the shared library
+        var created = await AssertStatusAsync(reader.PostAsJsonAsync("/books", new { title = "Shared book", description = "Everyone can edit it" }), HttpStatusCode.Created);
+        var book = await created.Content.ReadFromJsonAsync<JsonObject>();
+        var bookUrl = $"/books/{book!["id"]}";
+        await AssertStatusAsync(this.client.GetAsync(bookUrl), HttpStatusCode.OK, "Shared book");
+        book["title"] = "Renamed book";
+        await AssertStatusAsync(reader.PutAsJsonAsync(bookUrl, book), HttpStatusCode.NoContent);
+        using (var cover = new MultipartFormDataContent())
+        {
+            var image = new ByteArrayContent([1, 2, 3]);
+            image.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            cover.Add(image, "coverFile", "cover.png");
+            await AssertStatusAsync(reader.PostAsync($"{bookUrl}/cover", cover), HttpStatusCode.OK);
+        }
+
+        // the frontend can read the cover with the login cookie
+        var download = await SendAsync(reader, HttpMethod.Get, $"{bookUrl}/cover", "https://books.example.com");
+        Assert.Multiple(() =>
+        {
+            Assert.That(download.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(download.Headers.GetValues("Access-Control-Allow-Origin").Single(), Is.EqualTo("https://books.example.com"));
+            Assert.That(download.Headers.Contains("Access-Control-Allow-Credentials"), Is.True);
+        });
+        await AssertStatusAsync(this.CreateClient().GetAsync($"{bookUrl}/cover"), HttpStatusCode.Unauthorized);
+        await AssertStatusAsync(reader.DeleteAsync(bookUrl), HttpStatusCode.NoContent);
+
+        // read the settings, for example to know which features are enabled
+        await AssertStatusAsync(reader.GetAsync("/settings"), HttpStatusCode.OK);
+
+        // configure cloud storages, and view the tasks
+        await AssertStatusAsync(reader.PutAsJsonAsync("/cloudstorage/configure?cloudType=0", new { oAuthClientId = "id" }), HttpStatusCode.NoContent);
+        await AssertStatusAsync(reader.GetAsync("/tasks"), HttpStatusCode.OK);
+
+        // administer the installation
+        await AssertStatusAsync(reader.PutAsJsonAsync($"/settings/{Guid.NewGuid()}", true), HttpStatusCode.Forbidden);
+        await AssertStatusAsync(reader.GetAsync("/accounts"), HttpStatusCode.Forbidden);
+        await AssertStatusAsync(
+            reader.PutAsJsonAsync($"/accounts/{readerId}/role", new SetAccountRoleDTO { Role = AccountRoles.Admin }),
+            HttpStatusCode.Forbidden);
+
+        await AssertStatusAsync(this.client.PutAsJsonAsync($"/settings/{Guid.NewGuid()}", true), HttpStatusCode.NotFound);
+    }
 
     /// <summary>
     /// Verifies that only the frontend can read responses to requests with the login cookie.

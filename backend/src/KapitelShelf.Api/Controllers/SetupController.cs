@@ -4,6 +4,7 @@
 
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.Logic.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +16,7 @@ namespace KapitelShelf.Api.Controllers;
 /// <param name="accountsLogic">Accounts logic.</param>
 [ApiController]
 [Route("setup")]
+[AllowAnonymous]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class SetupController(IAccountsLogic accountsLogic) : ControllerBase
 {

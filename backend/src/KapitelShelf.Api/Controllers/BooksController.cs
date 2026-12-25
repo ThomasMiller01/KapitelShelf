@@ -10,7 +10,6 @@ using KapitelShelf.Api.DTOs.User;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.Storage;
 using KapitelShelf.Api.Resources;
-using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KapitelShelf.Api.Controllers;
@@ -356,7 +355,6 @@ public class BooksController(
     /// <param name="bookId">The id of the book to get the cover for.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet("{bookId}/cover")]
-    [EnableCors("CorsPolicy")]
     public async Task<IActionResult> GetBookCover(Guid bookId)
     {
         try
@@ -421,7 +419,6 @@ public class BooksController(
     /// <param name="bookId">The id of the book to get the file for.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet("{bookId}/file")]
-    [EnableCors("CorsPolicy")]
     public async Task<IActionResult> GetBookFile(Guid bookId)
     {
         try

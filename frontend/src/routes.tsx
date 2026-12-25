@@ -107,11 +107,7 @@ const AppRoutes = (): ReactElement | null => {
                   },
                   {
                     path: "tasks",
-                    element: (
-                      <RequireAdmin>
-                        <TasksPage />
-                      </RequireAdmin>
-                    ),
+                    element: <TasksPage />,
                   },
                   {
                     path: "cloudstorages",
