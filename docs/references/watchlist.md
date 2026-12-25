@@ -68,6 +68,7 @@ flowchart TD
 - At startup and after each automatic run finishes, KapitelShelf picks a new wait of 15 to 45 minutes. Manual checks and checks of newly added series leave the automatic schedule unchanged.
 - Amazon watchlist requests start at least one minute apart across all three kinds of checks.
 - KapitelShelf requests up to 50 books from the first Amazon series page. Books on later pages may be missed.
+- Only volumes after the latest one in your library are checked. Missing earlier volumes are skipped.
 - Owned books and released watchlist volumes need no detail requests. Details for upcoming volumes and books with unknown dates are reused for seven days.
 - After a block without a retry time, KapitelShelf waits an hour. **Update now** respects the same wait. Restarting KapitelShelf clears retry deadlines and finished task history.
 
