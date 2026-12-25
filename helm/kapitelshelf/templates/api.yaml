@@ -43,6 +43,10 @@ spec:
               value: {{ include "kapitelshelf.database.password" . | quote }}
             - name: KapitelShelf__Domain
               value: {{ include "kapitelshelf.api.host" . | quote }}
+            {{- if .Values.frontend.ingress.enabled }}
+            - name: KapitelShelf__FrontendDomain
+              value: "{{ ternary "https" "http" (not (empty .Values.frontend.ingress.tls)) }}://{{ .Values.frontend.ingress.host }}{{ .Values.frontend.ingress.path }}"
+            {{- end }}
             {{- if .Values.global.deployLibreTranslate }}
             - name: KapitelShelf__Translation__BaseUrl
               value: "http://{{ include "kapitelshelf.libretranslate.name" . }}:{{ .Values.libretranslate.service.port }}"

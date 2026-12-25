@@ -223,6 +223,52 @@ public class AuthenticationTests
         await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Forbidden);
     }
 
+    /// <summary>
+    /// Verifies that the login only returns to local urls and the frontend.
+    /// </summary>
+    /// <param name="domain">The api domain.</param>
+    /// <param name="frontendDomain">The optional frontend domain.</param>
+    /// <param name="returnUrl">The return url.</param>
+    /// <param name="expected">The url opened after the login, or null if the return url is rejected.</param>
+    /// <returns>A task.</returns>
+    [TestCase("http://localhost:5261", null, null, "http://localhost:5173")]
+    [TestCase("http://localhost:5261", null, "http://localhost:5173/library", "http://localhost:5173/library")]
+    [TestCase("http://localhost:5261", null, "http://localhost:5174/", null)]
+    [TestCase("https://books.example.com/api", null, null, "/")]
+    [TestCase("https://books.example.com/api", null, "/library", "/library")]
+    [TestCase("https://books.example.com/api", null, "http://localhost:5173/", null)]
+    [TestCase("https://api.example.com", "https://books.example.com", null, "https://books.example.com")]
+    [TestCase("https://api.example.com", "https://books.example.com", "https://books.example.com/library", "https://books.example.com/library")]
+    [TestCase("https://api.example.com", "https://books.example.com", "https://books.example.com.evil.com/", null)]
+    [TestCase("https://api.example.com", "https://books.example.com", "https://books.example.com@evil.com/", null)]
+    public async Task ReturnUrl_AllowsOnlyLocalUrlsAndFrontend(string domain, string? frontendDomain, string? returnUrl, string? expected)
+    {
+        await this.SetupAdminAsync();
+        await this.ExternalLoginAsync("family", "1", "reader");
+        await this.LoginAdminAsync();
+        var accounts = await this.client.GetFromJsonAsync<List<AccountDTO>>("/accounts");
+        await this.SetRoleAsync(accounts!.Single(x => x.Username == "reader").Id, AccountRoles.User);
+
+        var original = this.factory;
+        this.factory = original.WithWebHostBuilder(builder => builder
+            .UseSetting("KapitelShelf:Domain", domain)
+            .UseSetting("KapitelShelf:FrontendDomain", frontendDomain));
+        try
+        {
+            using var browser = this.CreateClient();
+            var query = returnUrl is null ? string.Empty : $"?returnUrl={Uri.EscapeDataString(returnUrl)}";
+            var status = expected is not null ? HttpStatusCode.Redirect : HttpStatusCode.BadRequest;
+            await AssertStatusAsync(browser.GetAsync($"/auth/providers/family/login{query}"), status);
+
+            var callback = await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader", query), status);
+            Assert.That(callback.Headers.Location?.OriginalString, Is.EqualTo(expected));
+        }
+        finally
+        {
+            this.factory = original;
+        }
+    }
+
     private static async Task<HttpResponseMessage> AssertStatusAsync(Task<HttpResponseMessage> request, HttpStatusCode status, string content = "")
     {
         var response = await request;
@@ -268,7 +314,7 @@ public class AuthenticationTests
     /// <summary>
     /// Completes an external login with the external cookie that the OpenID Connect handler issues.
     /// </summary>
-    private async Task<HttpResponseMessage> ExternalLoginAsync(string provider, string subject, string username)
+    private async Task<HttpResponseMessage> ExternalLoginAsync(string provider, string subject, string username, string query = "")
     {
         await using var scope = this.factory.Services.CreateAsyncScope();
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -278,7 +324,7 @@ public class AuthenticationTests
 
         using var external = this.CreateClient();
         external.DefaultRequestHeaders.Add("Cookie", context.Response.Headers.SetCookie.Single()!.Split(';')[0]);
-        return await external.GetAsync("/auth/external-callback");
+        return await external.GetAsync($"/auth/external-callback{query}");
     }
 
     private sealed class CookieHandler : DelegatingHandler

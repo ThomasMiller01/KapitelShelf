@@ -1987,7 +1987,7 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
         /**
          * 
          * @summary Complete an external login.
-         * @param {string} [returnUrl] The local url to open after the login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
@@ -2147,7 +2147,7 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
          * 
          * @summary Start an external login. Open this in the browser, it redirects to the provider.
          * @param {string} name The provider name.
-         * @param {string} [returnUrl] The local url to open after the login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
@@ -2195,7 +2195,7 @@ export const AuthApiFp = function(configuration?: Configuration) {
         /**
          * 
          * @summary Complete an external login.
-         * @param {string} [returnUrl] The local url to open after the login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
@@ -2258,7 +2258,7 @@ export const AuthApiFp = function(configuration?: Configuration) {
          * 
          * @summary Start an external login. Open this in the browser, it redirects to the provider.
          * @param {string} name The provider name.
-         * @param {string} [returnUrl] The local url to open after the login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
@@ -2281,7 +2281,7 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
         /**
          * 
          * @summary Complete an external login.
-         * @param {string} [returnUrl] The local url to open after the login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
@@ -2329,7 +2329,7 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
          * 
          * @summary Start an external login. Open this in the browser, it redirects to the provider.
          * @param {string} name The provider name.
-         * @param {string} [returnUrl] The local url to open after the login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
@@ -2349,7 +2349,7 @@ export class AuthApi extends BaseAPI {
     /**
      * 
      * @summary Complete an external login.
-     * @param {string} [returnUrl] The local url to open after the login.
+     * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AuthApi
@@ -2407,7 +2407,7 @@ export class AuthApi extends BaseAPI {
      * 
      * @summary Start an external login. Open this in the browser, it redirects to the provider.
      * @param {string} name The provider name.
-     * @param {string} [returnUrl] The local url to open after the login.
+     * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AuthApi

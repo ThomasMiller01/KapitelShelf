@@ -129,6 +129,8 @@ The steps below use Keycloak. Replace `https://kapitelshelf.example.com/api` wit
 
 > ⚠️ With Docker, set `KapitelShelf__Domain` to the exact address you use to open the KapitelShelf API in your browser. With Helm, this is set for you.
 
+> ℹ️ Do you use Docker with different addresses for KapitelShelf and its API, for example `https://books.example.com` and `https://api.example.com`? Then also set `KapitelShelf__FrontendDomain` to the address you use to open KapitelShelf.
+
 ### 1. Prepare Keycloak
 
 1. Open your realm and create a new **OpenID Connect** client named `kapitelshelf`.

@@ -4,6 +4,7 @@
 
 using KapitelShelf.Api.DTOs.Account;
 using KapitelShelf.Api.Logic.Interfaces;
+using KapitelShelf.Api.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -14,12 +15,18 @@ namespace KapitelShelf.Api.Controllers.Authentication;
 /// Local and external login.
 /// </summary>
 /// <param name="accountsLogic">Accounts logic.</param>
+/// <param name="settings">The settings.</param>
 [ApiController]
 [Route("auth")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AuthController(IAccountsLogic accountsLogic) : ControllerBase
+public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings settings) : ControllerBase
 {
     private readonly IAccountsLogic accountsLogic = accountsLogic;
+
+    // a local installation runs the frontend on its default port, otherwise it shares the host with the api
+    private readonly string? frontendUrl = !string.IsNullOrEmpty(settings.FrontendDomain)
+        ? settings.FrontendDomain
+        : new Uri(settings.Domain).IsLoopback ? "http://localhost:5173" : null;
 
     /// <summary>
     /// Log in with a local account.
@@ -50,21 +57,22 @@ public class AuthController(IAccountsLogic accountsLogic) : ControllerBase
     /// Start an external login. Open this in the browser, it redirects to the provider.
     /// </summary>
     /// <param name="name">The provider name.</param>
-    /// <param name="returnUrl">The local url to open after the login.</param>
+    /// <param name="returnUrl">The local or frontend url to open after the login. Defaults to the frontend.</param>
     /// <returns>A redirect to the provider.</returns>
     [HttpGet("providers/{name}/login")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ExternalLogin(string name, string returnUrl = "/")
+    public async Task<IActionResult> ExternalLogin(string name, string? returnUrl = null)
     {
+        returnUrl ??= this.frontendUrl ?? "/";
         var externalProviders = await this.accountsLogic.GetExternalProvidersAsync();
         if (!externalProviders.Any(x => x.Name == name))
         {
             return NotFound();
         }
 
-        if (!Url.IsLocalUrl(returnUrl))
+        if (!this.IsAllowedReturnUrl(returnUrl))
         {
             return BadRequest();
         }
@@ -76,22 +84,23 @@ public class AuthController(IAccountsLogic accountsLogic) : ControllerBase
     /// <summary>
     /// Complete an external login.
     /// </summary>
-    /// <param name="returnUrl">The local url to open after the login.</param>
+    /// <param name="returnUrl">The local or frontend url to open after the login. Defaults to the frontend.</param>
     /// <returns>A redirect to the return url.</returns>
     [HttpGet("external-callback")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> ExternalLoginCallback(string returnUrl = "/")
+    public async Task<IActionResult> ExternalLoginCallback(string? returnUrl = null)
     {
-        if (!Url.IsLocalUrl(returnUrl))
+        returnUrl ??= this.frontendUrl ?? "/";
+        if (!this.IsAllowedReturnUrl(returnUrl))
         {
             return BadRequest();
         }
 
         var result = await this.accountsLogic.ExternalLoginAsync();
-        return result.Succeeded ? LocalRedirect(returnUrl) : this.LoginError(result);
+        return result.Succeeded ? Redirect(returnUrl) : this.LoginError(result);
     }
 
     /// <summary>
@@ -119,6 +128,11 @@ public class AuthController(IAccountsLogic accountsLogic) : ControllerBase
         var account = await this.accountsLogic.GetCurrentAccountAsync(User);
         return account is null ? Unauthorized() : account;
     }
+
+    private bool IsAllowedReturnUrl(string returnUrl) => Url.IsLocalUrl(returnUrl)
+        || (this.frontendUrl is not null
+            && Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri)
+            && uri.GetLeftPart(UriPartial.Authority) == new Uri(this.frontendUrl).GetLeftPart(UriPartial.Authority));
 
     private ObjectResult LoginError(IdentityResult result) => StatusCode(
         result.Errors.First().Code switch

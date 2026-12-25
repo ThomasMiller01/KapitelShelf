@@ -376,10 +376,9 @@
           {
             "name": "returnUrl",
             "in": "query",
-            "description": "The local url to open after the login.",
+            "description": "The local or frontend url to open after the login. Defaults to the frontend.",
             "schema": {
-              "type": "string",
-              "default": "/"
+              "type": "string"
             }
           }
         ],
@@ -440,10 +439,9 @@
           {
             "name": "returnUrl",
             "in": "query",
-            "description": "The local url to open after the login.",
+            "description": "The local or frontend url to open after the login. Defaults to the frontend.",
             "schema": {
-              "type": "string",
-              "default": "/"
+              "type": "string"
             }
           }
         ],
