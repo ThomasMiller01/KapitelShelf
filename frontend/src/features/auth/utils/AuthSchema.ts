@@ -26,16 +26,18 @@ const SetupCodeSchema = yup
 export const IsSetupCodeValid = (code: string): boolean =>
   SetupCodeSchema.isValidSync(code);
 
+export const NewPasswordSchema = yup
+  .string()
+  .required("Password is required")
+  .min(
+    MIN_PASSWORD_LENGTH,
+    `Password must have at least ${MIN_PASSWORD_LENGTH} characters`,
+  );
+
 export const SetupSchema = yup.object({
   code: SetupCodeSchema,
   username: yup.string().required("Username is required"),
-  password: yup
-    .string()
-    .required("Password is required")
-    .min(
-      MIN_PASSWORD_LENGTH,
-      `Password must have at least ${MIN_PASSWORD_LENGTH} characters`
-    ),
+  password: NewPasswordSchema,
   confirmPassword: yup
     .string()
     .required("Please repeat the password")

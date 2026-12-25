@@ -13,6 +13,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     restoreMocks: true,
+    // finding elements by role in large tables is slow in jsdom
+    testTimeout: 20000,
     env: { VITE_KAPITELSHELF_API: 'http://kapitelshelf.test' },
     // node cannot import the css files of this package
     server: { deps: { inline: ['@mui/x-data-grid'] } },

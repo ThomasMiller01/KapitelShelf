@@ -141,6 +141,23 @@ public class AuthController(IAccountsLogic accountsLogic, KapitelShelfSettings s
         return account is null ? Unauthorized() : account;
     }
 
+    /// <summary>
+    /// Change the password of the current account. All other sessions of the account are logged out.
+    /// </summary>
+    /// <param name="request">The current and new password.</param>
+    /// <returns>The result.</returns>
+    [HttpPut("password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(IEnumerable<IdentityError>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePassword(ChangePasswordDTO request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var result = await this.accountsLogic.ChangePasswordAsync(User, request.CurrentPassword, request.NewPassword);
+        return result.Succeeded ? NoContent() : BadRequest(result.Errors);
+    }
+
     private bool IsAllowedReturnUrl(string returnUrl) => Url.IsLocalUrl(returnUrl)
         || (this.frontendUrl is not null
             && Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri)

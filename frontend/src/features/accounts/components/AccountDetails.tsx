@@ -1,14 +1,17 @@
+import LockResetIcon from "@mui/icons-material/LockReset";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { Button, Container, Stack, Typography } from "@mui/material";
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 
 import { Property } from "../../../shared/components/base/Property";
 import { useAuth } from "../../../shared/hooks/useAuth";
-import { useLogout } from "../hooks/useLogout";
+import { useLogout } from "../../auth";
+import { ChangePasswordDialog } from "./dialogs/ChangePasswordDialog";
 
 export const AccountDetails = (): ReactElement | null => {
   const { account, isAdmin } = useAuth();
   const { mutate: logout, isPending } = useLogout();
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   // there is no account in the mobile app
   if (!account) {
@@ -32,16 +35,32 @@ export const AccountDetails = (): ReactElement | null => {
           {account.provider ?? "KapitelShelf"}
         </Property>
       </Stack>
-      <Button
-        variant="outlined"
-        startIcon={<LogoutIcon />}
-        onClick={() => logout()}
-        loading={isPending}
-        loadingPosition="start"
-        size="small"
-      >
-        Log out
-      </Button>
+      <Stack direction="row" spacing={1}>
+        {/* external accounts have no password in KapitelShelf */}
+        {!account.provider && (
+          <Button
+            variant="outlined"
+            startIcon={<LockResetIcon />}
+            onClick={() => setPasswordOpen(true)}
+            size="small"
+          >
+            Change password
+          </Button>
+        )}
+        <Button
+          variant="outlined"
+          startIcon={<LogoutIcon />}
+          onClick={() => logout()}
+          loading={isPending}
+          loadingPosition="start"
+          size="small"
+        >
+          Log out
+        </Button>
+      </Stack>
+      {passwordOpen && (
+        <ChangePasswordDialog onClose={() => setPasswordOpen(false)} />
+      )}
     </Container>
   );
 };

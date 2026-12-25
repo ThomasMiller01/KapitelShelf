@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Transactions;
 using KapitelShelf.Api.DTOs.Account;
+using KapitelShelf.Api.DTOs.Notifications;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Data;
 using KapitelShelf.Data.Models.Internal;
@@ -23,18 +24,25 @@ namespace KapitelShelf.Api.Logic;
 /// <param name="dbContextFactory">The dbContext factory.</param>
 /// <param name="userManager">The user manager.</param>
 /// <param name="signInManager">The sign in manager.</param>
+/// <param name="notifications">The notifications logic.</param>
 public class AccountsLogic(
     IDbContextFactory<KapitelShelfDBContext> dbContextFactory,
     UserManager<IdentityUser<Guid>> userManager,
-    SignInManager<IdentityUser<Guid>> signInManager) : IAccountsLogic
+    SignInManager<IdentityUser<Guid>> signInManager,
+    INotificationsLogic notifications) : IAccountsLogic
 {
     private const string ExternalProviderKey = "ExternalProvider";
+
+    // a disabled account is locked forever, unlike the temporary lockout after too many failed logins
+    private static readonly DateTimeOffset DisabledLockoutEnd = DateTimeOffset.MaxValue;
 
     private readonly IDbContextFactory<KapitelShelfDBContext> dbContextFactory = dbContextFactory;
 
     private readonly UserManager<IdentityUser<Guid>> userManager = userManager;
 
     private readonly SignInManager<IdentityUser<Guid>> signInManager = signInManager;
+
+    private readonly INotificationsLogic notifications = notifications;
 
     /// <inheritdoc/>
     public Task<SignInResult> CheckPasswordAsync(IdentityUser<Guid> account, string password) => this.signInManager.CheckPasswordSignInAsync(account, password, lockoutOnFailure: true);
@@ -100,17 +108,7 @@ public class AccountsLogic(
                 : Failed("AccountsAlreadyExist", "Administrator setup has already been completed.");
         }
 
-        var account = new IdentityUser<Guid>
-        {
-            Id = Guid.NewGuid(),
-            UserName = username,
-        };
-        var result = await this.userManager.CreateAsync(account, password);
-        if (result.Succeeded)
-        {
-            result = await this.userManager.AddToRoleAsync(account, AccountRoles.Admin);
-        }
-
+        var result = await this.CreateLocalAccountAsync(username, password, AccountRoles.Admin);
         if (result.Succeeded)
         {
             transaction.Complete();
@@ -125,7 +123,7 @@ public class AccountsLogic(
         var account = await this.userManager.FindByNameAsync(username);
         if (account is null || !(await this.CheckPasswordAsync(account, password)).Succeeded)
         {
-            return Failed("InvalidCredentials", "The username or password is invalid, or the account is temporarily locked.");
+            return Failed("InvalidCredentials", "The username or password is invalid, or the account is locked or disabled.");
         }
 
         if (!await this.IsApprovedAsync(account))
@@ -167,8 +165,25 @@ public class AccountsLogic(
         var account = await this.userManager.FindByLoginAsync(login.LoginProvider, login.ProviderKey);
         if (account is null)
         {
-            var result = await this.CreateExternalAccountAsync(login);
-            return result.Succeeded ? ApprovalPending() : result;
+            var (result, username) = await this.CreateExternalAccountAsync(login);
+            if (!result.Succeeded)
+            {
+                return result;
+            }
+
+            // profiles are not linked to accounts, so this cannot be limited to administrators
+            _ = this.notifications.AddNotification(
+                "AccountWaitingForApproval",
+                messageArgs: [username!, login.ProviderDisplayName ?? login.LoginProvider],
+                type: NotificationTypeDto.Info,
+                severity: NotificationSeverityDto.High,
+                source: "Accounts");
+            return ApprovalPending();
+        }
+
+        if (IsDisabled(account))
+        {
+            return Failed("AccountDisabled", "The account is disabled.");
         }
 
         if (!await this.IsApprovedAsync(account))
@@ -239,25 +254,157 @@ public class AccountsLogic(
     /// <inheritdoc/>
     public async Task<IdentityResult> SetRoleAsync(ClaimsPrincipal principal, Guid accountId, string? role)
     {
-        if (this.userManager.GetUserId(principal) == accountId.ToString())
+        if (this.IsOwnAccount(principal, accountId))
         {
             return Failed("CannotChangeOwnRole", "You cannot change your own role.");
         }
 
+        return await this.ChangeAccountAsync(accountId, removesAdmin: role != AccountRoles.Admin, async account =>
+        {
+            var result = await this.userManager.RemoveFromRolesAsync(account, await this.userManager.GetRolesAsync(account));
+            if (result.Succeeded && role is not null)
+            {
+                result = await this.userManager.AddToRoleAsync(account, role);
+            }
+
+            // changing the security stamp invalidates existing sessions
+            return result.Succeeded ? await this.userManager.UpdateSecurityStampAsync(account) : result;
+        });
+    }
+
+    /// <inheritdoc/>
+    public async Task<IdentityResult> CreateAccountAsync(string username, string password, string role)
+    {
+        using var transaction = CreateTransaction();
+        var result = await this.CreateLocalAccountAsync(username, password, role);
+        if (result.Succeeded)
+        {
+            transaction.Complete();
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IdentityResult> UpdateAccountAsync(ClaimsPrincipal principal, Guid accountId, string username)
+    {
         var account = await this.userManager.FindByIdAsync(accountId.ToString());
         if (account is null)
         {
-            return Failed("AccountNotFound", "The account does not exist.");
+            return AccountNotFound();
         }
 
-        var result = await this.userManager.RemoveFromRolesAsync(account, await this.userManager.GetRolesAsync(account));
-        if (result.Succeeded && role is not null)
+        if (account.UserName == username)
         {
-            result = await this.userManager.AddToRoleAsync(account, role);
+            return IdentityResult.Success;
         }
 
-        // changing the security stamp invalidates existing sessions
-        return result.Succeeded ? await this.userManager.UpdateSecurityStampAsync(account) : result;
+        if (!await this.userManager.HasPasswordAsync(account))
+        {
+            return Failed("ExternalUsername", "The username of this account is managed by its external provider.");
+        }
+
+        // this also changes the security stamp
+        var result = await this.userManager.SetUserNameAsync(account, username);
+        if (result.Succeeded && this.IsOwnAccount(principal, accountId))
+        {
+            await this.signInManager.RefreshSignInAsync(account);
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IdentityResult> SetDisabledAsync(ClaimsPrincipal principal, Guid accountId, bool disabled)
+    {
+        if (this.IsOwnAccount(principal, accountId))
+        {
+            return Failed("CannotDisableOwnAccount", "You cannot disable or enable your own account.");
+        }
+
+        return await this.ChangeAccountAsync(accountId, removesAdmin: disabled, async account =>
+        {
+            if (IsDisabled(account) == disabled)
+            {
+                return IdentityResult.Success;
+            }
+
+            var result = await this.userManager.SetLockoutEndDateAsync(account, disabled ? DisabledLockoutEnd : null);
+            return result.Succeeded ? await this.userManager.UpdateSecurityStampAsync(account) : result;
+        });
+    }
+
+    /// <inheritdoc/>
+    public async Task<IdentityResult> ResetPasswordAsync(ClaimsPrincipal principal, Guid accountId, string newPassword)
+    {
+        if (this.IsOwnAccount(principal, accountId))
+        {
+            return Failed("CannotResetOwnPassword", "Change your own password with your current password instead.");
+        }
+
+        return await this.ChangeAccountAsync(accountId, removesAdmin: false, async account =>
+        {
+            if (!await this.userManager.HasPasswordAsync(account))
+            {
+                return NoLocalPassword();
+            }
+
+            // both also change the security stamp
+            var result = await this.userManager.RemovePasswordAsync(account);
+            if (result.Succeeded)
+            {
+                result = await this.userManager.AddPasswordAsync(account, newPassword);
+            }
+
+            // unlock the account after too many failed logins, but keep it disabled
+            if (result.Succeeded && !IsDisabled(account))
+            {
+                result = await this.userManager.SetLockoutEndDateAsync(account, null);
+            }
+
+            return result.Succeeded ? await this.userManager.ResetAccessFailedCountAsync(account) : result;
+        });
+    }
+
+    /// <inheritdoc/>
+    public async Task<IdentityResult> DeleteAccountAsync(ClaimsPrincipal principal, Guid accountId)
+    {
+        if (this.IsOwnAccount(principal, accountId))
+        {
+            return Failed("CannotDeleteOwnAccount", "You cannot delete your own account.");
+        }
+
+        return await this.ChangeAccountAsync(accountId, removesAdmin: true, this.userManager.DeleteAsync);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IdentityResult> ChangePasswordAsync(ClaimsPrincipal principal, string currentPassword, string newPassword)
+    {
+        var account = await this.userManager.GetUserAsync(principal);
+        if (account is null)
+        {
+            return AccountNotFound();
+        }
+
+        if (!await this.userManager.HasPasswordAsync(account))
+        {
+            return NoLocalPassword();
+        }
+
+        // count failed attempts, otherwise a stolen session could be used to guess the password
+        if (!(await this.CheckPasswordAsync(account, currentPassword)).Succeeded)
+        {
+            return Failed("PasswordMismatch", "The current password is wrong, or the account is temporarily locked.");
+        }
+
+        // this also changes the security stamp, so only the current session stays logged in
+        var result = await this.userManager.ChangePasswordAsync(account, currentPassword, newPassword);
+        if (result.Succeeded)
+        {
+            await this.signInManager.RefreshSignInAsync(account);
+        }
+
+        return result;
     }
 
     private static IdentityResult Failed(string code, string description) =>
@@ -265,6 +412,13 @@ public class AccountsLogic(
 
     private static IdentityResult ApprovalPending() =>
         Failed("ApprovalPending", "An administrator must approve this account before it can be used.");
+
+    private static IdentityResult AccountNotFound() => Failed("AccountNotFound", "The account does not exist.");
+
+    private static IdentityResult NoLocalPassword() =>
+        Failed("NoLocalPassword", "This account logs in with an external provider and has no password in KapitelShelf.");
+
+    private static bool IsDisabled(IdentityUser<Guid> account) => account.LockoutEnd == DisabledLockoutEnd;
 
     private static byte[] Digest(string code) => SHA256.HashData(Encoding.UTF8.GetBytes(code));
 
@@ -282,6 +436,7 @@ public class AccountsLogic(
                 .Where(y => y.UserId == x.Id)
                 .Select(y => y.LoginProvider)
                 .FirstOrDefault(),
+            IsDisabled = x.LockoutEnd == DisabledLockoutEnd,
         });
 
     private static Task<int> CompleteSetupAsync(IQueryable<AdminSetupModel> setup) => setup
@@ -314,7 +469,66 @@ public class AccountsLogic(
 
     private async Task<bool> IsApprovedAsync(IdentityUser<Guid> account) => (await this.userManager.GetRolesAsync(account)).Count > 0;
 
-    private async Task<IdentityResult> CreateExternalAccountAsync(ExternalLoginInfo login)
+    private bool IsOwnAccount(ClaimsPrincipal principal, Guid accountId) => this.userManager.GetUserId(principal) == accountId.ToString();
+
+    /// <summary>
+    /// Change an account, but never remove the last active administrator.
+    /// </summary>
+    /// <param name="accountId">The id of the account to change.</param>
+    /// <param name="removesAdmin">Whether the account is no active administrator after the change.</param>
+    /// <param name="change">The change, it is rolled back if it fails.</param>
+    /// <returns>The result.</returns>
+    private async Task<IdentityResult> ChangeAccountAsync(Guid accountId, bool removesAdmin, Func<IdentityUser<Guid>, Task<IdentityResult>> change)
+    {
+        using var transaction = CreateTransaction();
+        await using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        if (removesAdmin)
+        {
+            // lock the role until the transaction ends, otherwise two administrators could remove each other at the same time
+            var adminRole = context.Roles.Where(x => x.Name == AccountRoles.Admin);
+            await adminRole.ExecuteUpdateAsync(x => x.SetProperty(y => y.Name, y => y.Name));
+
+            var activeAdmins = await context.UserRoles
+                .Where(x => adminRole.Any(y => y.Id == x.RoleId))
+                .Join(context.Users, x => x.UserId, x => x.Id, (_, x) => x)
+                .Where(x => x.LockoutEnd == null || x.LockoutEnd != DisabledLockoutEnd)
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            if (activeAdmins.Count == 1 && activeAdmins[0] == accountId)
+            {
+                return Failed("LastAdministrator", "The last active administrator cannot be deleted, disabled or demoted.");
+            }
+        }
+
+        var account = await this.userManager.FindByIdAsync(accountId.ToString());
+        if (account is null)
+        {
+            return AccountNotFound();
+        }
+
+        var result = await change(account);
+        if (result.Succeeded)
+        {
+            transaction.Complete();
+        }
+
+        return result;
+    }
+
+    private async Task<IdentityResult> CreateLocalAccountAsync(string username, string password, string role)
+    {
+        var account = new IdentityUser<Guid>
+        {
+            Id = Guid.NewGuid(),
+            UserName = username,
+        };
+        var result = await this.userManager.CreateAsync(account, password);
+        return result.Succeeded ? await this.userManager.AddToRoleAsync(account, role) : result;
+    }
+
+    private async Task<(IdentityResult Result, string? Username)> CreateExternalAccountAsync(ExternalLoginInfo login)
     {
         var account = new IdentityUser<Guid>
         {
@@ -334,6 +548,6 @@ public class AccountsLogic(
             transaction.Complete();
         }
 
-        return result;
+        return (result, account.UserName);
     }
 }

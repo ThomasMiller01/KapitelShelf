@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Testcontainers.PostgreSql;
 
 namespace KapitelShelf.Api.Tests;
@@ -50,6 +51,7 @@ public class AccountIdentityTests
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<KapitelShelfDBContext>().AddSignInManager();
+        services.AddSingleton(Substitute.For<INotificationsLogic>());
         services.AddScoped<IAccountsLogic, AccountsLogic>();
         await using var provider = services.BuildServiceProvider();
         var profile = new UserModel { Id = Guid.NewGuid(), Username = "reader" };

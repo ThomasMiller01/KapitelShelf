@@ -14,7 +14,7 @@ Log in to KapitelShelf with a username and password, or with an external provide
 
 Your role belongs to your account. It stays the same when you switch between [User Profiles](./user-profiles.md).
 
-> ℹ️ The KapitelShelf API checks the login and role as well. Scripts that use the API also have to log in, see [Approve a User](#approve-a-user) for an example. Without a login, only the login itself, the first setup, and the health checks are available.
+> ℹ️ The KapitelShelf API checks the login and role as well. Scripts that use the API also have to log in.
 
 > ⚠️ The mobile app does not support logging in yet. It cannot load any data from this version of the KapitelShelf API. Use the web app in the browser of your device instead.
 
@@ -47,50 +47,73 @@ Open the profile menu in the top-right corner and click **Log out**. You also fi
 
 If you logged in with an external provider, you are also logged out there. This can log you out of other apps that use the same provider.
 
-## Approve a User
+## Change Your Password
 
-You approve users by giving them a role. The user must have tried to log in once before.
+1. Open the profile menu in the top-right corner and click your profile name.
+2. In the **Account** section, click **Change password**.
+3. Enter your current password and a new one with at least 15 characters.
 
-The commands below use `http://localhost:5261`. Replace it with the address of your KapitelShelf API and run them in a terminal.
+You stay logged in, but are logged out on all other devices.
 
-1. Log in as administrator:
+If you log in with an external provider, change your password there instead. If you forgot your password, ask an administrator to [reset it](#reset-a-password).
 
-   ```bash
-   curl -c cookies.txt -X POST http://localhost:5261/auth/login \
-       -H "Content-Type: application/json" \
-       -d '{"username": "admin", "password": "your-password"}'
-   ```
+## Manage Accounts
 
-   If the command prints nothing, you are logged in. Your login is saved in `cookies.txt`. Keep this file private and delete it when you are done.
+Administrators manage all accounts under **Settings** > **Accounts** in the sidebar.
 
-2. List all accounts and copy the `id` of the user. Users waiting for approval have the role `null`.
+Accounts with a KapitelShelf password are listed first, followed by one list for each external provider.
 
-   ```bash
-   curl -b cookies.txt http://localhost:5261/accounts
-   ```
+There is no public registration. New users get access in one of two ways:
 
-3. Give the user a role, either `User` or `Admin`. Replace `account-id` with the `id` you copied.
+- You [create an account](#create-an-account) for them.
+- They log in with an external provider and you [approve them](#approve-a-user).
 
-   ```bash
-   curl -b cookies.txt -X PUT http://localhost:5261/accounts/account-id/role \
-       -H "Content-Type: application/json" \
-       -d '{"role": "User"}'
-   ```
+All changes apply immediately. Changing the username, role, or password of a user, or disabling or deleting the account, logs the user out everywhere.
 
-4. Ask the user to log in again.
+> ℹ️ KapitelShelf always keeps at least one active administrator. You cannot change the role of your own account, disable it, or delete it. Another administrator has to do this.
 
-## Change or Remove Access
+### Create an Account
 
-Use the same command as in step 3 above with a different role. To remove access, use `{"role": null}`.
+1. Click **Create account** above the **KapitelShelf** list.
+2. Enter a username and a password with at least 15 characters, and select a role.
+3. Tell the user the username and password. They can [change the password](#change-your-password) after logging in.
 
-If the user is currently logged in, the change can take up to 30 minutes. You cannot change your own role.
+### Approve a User
+
+Users who log in with an external provider for the first time are shown as **Waiting for approval**. KapitelShelf also sends a [notification](./notifications.md) to all user profiles when such an account is created.
+
+1. Click **Approve** next to the user.
+2. Select a role and click **Approve**.
+3. Ask the user to log in again.
+
+### Change the Username or Role
+
+Click **Edit** next to the user. The username of an external account is managed by its provider and cannot be changed here.
+
+To remove access, select the role **No access**. The account then waits for approval again.
+
+### Reset a Password
+
+Open the three-dot menu next to the user, click **Reset password**, enter a new password, and tell it to the user. This also unlocks an account that is locked after too many wrong passwords.
+
+Accounts from an external provider have no password in KapitelShelf.
+
+### Disable or Delete an Account
+
+Open the three-dot menu next to the user:
+
+- **Disable** blocks the user from logging in until you enable the account again.
+- **Delete** removes the account permanently. Books and [User Profiles](./user-profiles.md) are kept.
+
+> ⚠️ A deleted user of an external provider can log in there again, which creates a new account waiting for approval. Disable the account to block the user permanently.
 
 ## Troubleshooting
 
-| Problem                                      | What to do                                                                                                                       |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| "Your account is waiting for approval"       | Ask an administrator to [approve you](#approve-a-user).                                                                          |
-| "Your username is already used"              | Another account already uses this username. Use a different username at your provider.                                           |
-| The provider reports an invalid redirect URI | Check both [redirect URIs](../installation.md#1-prepare-keycloak) at the provider and the address of your KapitelShelf API.         |
-| "KapitelShelf could not be reached"          | Check that the API is running and that KapitelShelf knows the [address of the frontend](../installation.md#frontend-address).    |
-| "Your browser did not keep the login"        | Allow cookies for KapitelShelf. Also check that `KapitelShelf__Domain` is the address your browser uses to open the API.         |
+| Problem                                      | What to do                                                                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| "Your account is waiting for approval"       | Ask an administrator to [approve you](#approve-a-user).                                                                       |
+| "Your account is disabled"                   | Ask an administrator to [enable it](#disable-or-delete-an-account).                                                           |
+| "Your username is already used"              | Another account already uses this username. Use a different username at your provider.                                        |
+| The provider reports an invalid redirect URI | Check both [redirect URIs](../installation.md#1-prepare-keycloak) at the provider and the address of your KapitelShelf API.   |
+| "KapitelShelf could not be reached"          | Check that the API is running and that KapitelShelf knows the [address of the frontend](../installation.md#frontend-address). |
+| "Your browser did not keep the login"        | Allow cookies for KapitelShelf. Also check that `KapitelShelf__Domain` is the address your browser uses to open the API.      |

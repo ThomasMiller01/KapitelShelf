@@ -101,4 +101,57 @@ public interface IAccountsLogic
     /// <param name="role">The role, or null to remove it.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     Task<IdentityResult> SetRoleAsync(ClaimsPrincipal principal, Guid accountId, string? role);
+
+    /// <summary>
+    /// Creates a local account.
+    /// </summary>
+    /// <param name="username">The account name.</param>
+    /// <param name="password">The account password.</param>
+    /// <param name="role">The role.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<IdentityResult> CreateAccountAsync(string username, string password, string role);
+
+    /// <summary>
+    /// Renames a local account and invalidates its sessions, except for the current one.
+    /// </summary>
+    /// <param name="principal">The logged in user.</param>
+    /// <param name="accountId">The id of the account to update.</param>
+    /// <param name="username">The new account name.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<IdentityResult> UpdateAccountAsync(ClaimsPrincipal principal, Guid accountId, string username);
+
+    /// <summary>
+    /// Disables or enables an account. Disabling it invalidates its sessions.
+    /// </summary>
+    /// <param name="principal">The logged in user.</param>
+    /// <param name="accountId">The id of the account to update.</param>
+    /// <param name="disabled">Whether the account is disabled.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<IdentityResult> SetDisabledAsync(ClaimsPrincipal principal, Guid accountId, bool disabled);
+
+    /// <summary>
+    /// Sets a new password for the local account of another user, unlocks it after too many failed logins and invalidates its sessions.
+    /// </summary>
+    /// <param name="principal">The logged in user.</param>
+    /// <param name="accountId">The id of the account to update.</param>
+    /// <param name="newPassword">The new password.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<IdentityResult> ResetPasswordAsync(ClaimsPrincipal principal, Guid accountId, string newPassword);
+
+    /// <summary>
+    /// Deletes an account and invalidates its sessions.
+    /// </summary>
+    /// <param name="principal">The logged in user.</param>
+    /// <param name="accountId">The id of the account to delete.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<IdentityResult> DeleteAccountAsync(ClaimsPrincipal principal, Guid accountId);
+
+    /// <summary>
+    /// Changes the password of the logged in user and invalidates all other sessions.
+    /// </summary>
+    /// <param name="principal">The logged in user.</param>
+    /// <param name="currentPassword">The current password.</param>
+    /// <param name="newPassword">The new password.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task<IdentityResult> ChangePasswordAsync(ClaimsPrincipal principal, string currentPassword, string newPassword);
 }

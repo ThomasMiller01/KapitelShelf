@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 
 import {
+  AccountsApi,
   AuthApi,
   AuthorsApi,
   BooksApi,
@@ -24,6 +25,7 @@ import { Configuration } from "../../lib/api/KapitelShelf.Api/configuration";
 import { GetMobileApiBaseUrl, IsMobileApp } from "../utils/MobileUtils";
 
 export interface ApiClients {
+  accounts: AccountsApi;
   auth: AuthApi;
   setup: SetupApi;
   books: BooksApi;
@@ -78,6 +80,7 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
     });
 
     return {
+      accounts: new AccountsApi(config),
       auth: new AuthApi(config),
       setup: new SetupApi(config),
       books: new BooksApi(config),
