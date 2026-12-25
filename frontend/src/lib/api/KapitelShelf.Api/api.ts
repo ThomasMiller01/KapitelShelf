@@ -860,6 +860,19 @@ export interface LoginDTO {
     'password': string;
 }
 /**
+ * The result of a logout.
+ * @export
+ * @interface LogoutDTO
+ */
+export interface LogoutDTO {
+    /**
+     * Gets or sets the url to open in the browser to also log out of the external provider, or null if that is not needed.
+     * @type {string}
+     * @memberof LogoutDTO
+     */
+    'redirectUrl'?: string | null;
+}
+/**
  * A dictionary lookup request.
  * @export
  * @interface MeaningRequest
@@ -2055,7 +2068,7 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
         },
         /**
          * 
-         * @summary Log out.
+         * @summary Log out. For an external account, open the returned url in the browser to also log out of the provider.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
@@ -2220,11 +2233,11 @@ export const AuthApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Log out.
+         * @summary Log out. For an external account, open the returned url in the browser to also log out of the provider.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async authLogoutPost(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+        async authLogoutPost(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<LogoutDTO>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.authLogoutPost(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['AuthApi.authLogoutPost']?.[localVarOperationServerIndex]?.url;
@@ -2300,11 +2313,11 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
         },
         /**
          * 
-         * @summary Log out.
+         * @summary Log out. For an external account, open the returned url in the browser to also log out of the provider.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        authLogoutPost(options?: RawAxiosRequestConfig): AxiosPromise<void> {
+        authLogoutPost(options?: RawAxiosRequestConfig): AxiosPromise<LogoutDTO> {
             return localVarFp.authLogoutPost(options).then((request) => request(axios, basePath));
         },
         /**
@@ -2372,7 +2385,7 @@ export class AuthApi extends BaseAPI {
 
     /**
      * 
-     * @summary Log out.
+     * @summary Log out. For an external account, open the returned url in the browser to also log out of the provider.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AuthApi

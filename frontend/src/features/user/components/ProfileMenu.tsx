@@ -1,5 +1,6 @@
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
+import LogoutIcon from "@mui/icons-material/Logout";
 import PeopleIcon from "@mui/icons-material/People";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
 import {
@@ -16,9 +17,11 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 import FancyText from "../../../shared/components/FancyText";
+import { useLogout } from "../../auth";
 import { NotificationsBadge } from "../../notifications/components/NotificationsBadge";
 import { NotificationsIcon } from "../../notifications/components/NotificationsIcon";
 import { TasksMenuItem } from "../../tasks/components/TasksMenuItem";
+import { useAuth } from "../../../shared/hooks/useAuth";
 import { useMobile } from "../../../shared/hooks/useMobile";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import { ApplyModeToMobile } from "../../../InitializeMobile";
@@ -30,6 +33,8 @@ import { ProfileImageTypeToSrc } from "../utils/UserProfileUtils";
 
 export const ProfileMenu = (): ReactElement => {
   const { profile, clearProfile } = useUserProfile();
+  const { account, isAdmin } = useAuth();
+  const { mutate: logout } = useLogout();
   const { isMobile } = useMobile();
 
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -126,7 +131,7 @@ export const ProfileMenu = (): ReactElement => {
         </MenuItem>
 
         {/* Tasks */}
-        <TasksMenuItem />
+        {isAdmin && <TasksMenuItem />}
 
         <Divider />
 
@@ -157,6 +162,16 @@ export const ProfileMenu = (): ReactElement => {
           </ListItemIcon>
           Switch Profile
         </MenuItem>
+
+        {/* Logout, there is no account in the mobile app */}
+        {account && (
+          <MenuItem onClick={() => logout()} sx={{ my: "6px" }}>
+            <ListItemIcon>
+              <LogoutIcon fontSize="small" />
+            </ListItemIcon>
+            Log out
+          </MenuItem>
+        )}
       </Menu>
     </React.Fragment>
   );

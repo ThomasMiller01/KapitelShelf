@@ -31,7 +31,7 @@ For docker-based setups, see the official Ollama documentation: [docs.ollama.com
 
 Once Ollama is running, configure it in KapitelShelf:
 
-In **KapitelShelf -> Settings -> AI**:
+In **KapitelShelf -> Settings -> General -> AI**:
 
 1. Enable AI features
 2. Select provider: **Ollama**

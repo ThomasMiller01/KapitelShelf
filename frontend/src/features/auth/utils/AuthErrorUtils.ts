@@ -1,0 +1,67 @@
+import { isAxiosError } from "axios";
+
+import type { IdentityError } from "../../../lib/api/KapitelShelf.Api/api";
+
+/**
+ * Get a readable message for a failed login or setup.
+ */
+export const AuthErrorMessage = (error: Error): string => {
+  if (!isAxiosError(error)) {
+    return error.message;
+  }
+
+  if (!error.response) {
+    return "KapitelShelf could not be reached. Please check your connection and try again.";
+  }
+
+  // rejected logins and setups explain the reason
+  const { data } = error.response;
+  if (Array.isArray(data)) {
+    const descriptions = (data as IdentityError[])
+      .map((x) => x.description)
+      .filter(Boolean);
+    if (descriptions.length > 0) {
+      return descriptions.join(" ");
+    }
+  }
+
+  return "Something went wrong. Please try again later.";
+};
+
+interface LoginError {
+  severity: "warning" | "error";
+  message: string;
+}
+
+/**
+ * Get the message for the error code of a failed external login.
+ */
+export const ExternalLoginError = (code: string | null): LoginError | null => {
+  switch (code) {
+    case null:
+      return null;
+    case "ApprovalPending":
+      return {
+        severity: "warning",
+        message:
+          "Your account is waiting for approval. You can log in once an administrator has approved it.",
+      };
+    case "DuplicateUserName":
+      return {
+        severity: "error",
+        message:
+          "Your username is already used by another account. Please contact your administrator.",
+      };
+    case "ExternalLoginFailed":
+      return {
+        severity: "error",
+        message: "The login was cancelled or has expired. Please try again.",
+      };
+    default:
+      return {
+        severity: "error",
+        message:
+          "The login failed. Please try again or contact your administrator.",
+      };
+  }
+};

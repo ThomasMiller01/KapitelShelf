@@ -78,6 +78,18 @@ builder.Services.AddCors(options =>
                 .AllowAnyHeader()
                 .AllowAnyMethod();
         });
+
+    // only the frontend may send the login cookie
+    options.AddPolicy(
+        name: "TrustedCorsPolicy",
+        policy =>
+        {
+            policy
+                .SetIsOriginAllowed(settings.IsTrustedOrigin)
+                .AllowCredentials()
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        });
 });
 
 // increase file size upload limit
@@ -195,7 +207,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors("CorsPolicy");
+app.UseWhen(context => settings.IsTrustedOrigin(context.Request.Headers.Origin.ToString()), x => x.UseCors("TrustedCorsPolicy"));
+app.UseWhen(context => !settings.IsTrustedOrigin(context.Request.Headers.Origin.ToString()), x => x.UseCors("CorsPolicy"));
 
 if (!app.Environment.IsDevelopment())
 {
@@ -203,6 +216,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseCsrfProtection();
 app.UseAuthorization();
 
 app.MapControllers();

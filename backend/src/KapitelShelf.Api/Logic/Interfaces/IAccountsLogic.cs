@@ -76,8 +76,9 @@ public interface IAccountsLogic
     /// <summary>
     /// Logs out the current account.
     /// </summary>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    Task LogoutAsync();
+    /// <param name="returnUrl">The url to open after logging out of the external provider.</param>
+    /// <returns>The url to log out of the external provider, or null for a local account.</returns>
+    Task<string?> LogoutAsync(string returnUrl);
 
     /// <summary>
     /// Retrieves all accounts.

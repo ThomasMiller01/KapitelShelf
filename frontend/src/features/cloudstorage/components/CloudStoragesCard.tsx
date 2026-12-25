@@ -24,6 +24,7 @@ import { useMutation } from "@tanstack/react-query";
 import type { AxiosResponse, RawAxiosRequestConfig } from "axios";
 import { type ReactElement, useState } from "react";
 
+import { useAuth } from "../../../shared/hooks/useAuth";
 import { useMobile } from "../../../shared/hooks/useMobile";
 import { useNotification } from "../../../shared/hooks/useNotification";
 import type { CloudStorageDTO } from "../../../lib/api/KapitelShelf.Api/api";
@@ -68,7 +69,11 @@ export const CloudStorageCard = ({
   update,
 }: CloudStorageCardProps): ReactElement => {
   const { isMobile } = useMobile();
+  const { isAdmin } = useAuth();
   const { triggerNavigate } = useNotification();
+
+  // only administrators can open the tasks
+  const tasksUrl = isAdmin ? "/settings/tasks" : undefined;
 
   const [openDirectoryDialog, setOpenDirectoryDialog] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
@@ -90,7 +95,7 @@ export const CloudStorageCard = ({
     triggerNavigate({
       operation: `Started Storage Sync`,
       itemName: CloudTypeToString(cloudstorage.type),
-      url: "/settings/tasks",
+      url: tasksUrl,
     });
   });
 
@@ -99,7 +104,7 @@ export const CloudStorageCard = ({
     triggerNavigate({
       operation: `Started Storage Scan`,
       itemName: CloudTypeToString(cloudstorage.type),
-      url: "/settings/tasks",
+      url: tasksUrl,
     });
   });
 
@@ -109,7 +114,7 @@ export const CloudStorageCard = ({
     triggerNavigate({
       operation: `Downloading from ${CloudTypeToString(cloudstorage.type)}`,
       itemName: directory,
-      url: "/settings/tasks",
+      url: tasksUrl,
     });
     setOpenDirectoryDialog(false);
   };

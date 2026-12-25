@@ -5,6 +5,7 @@
 using System.ComponentModel.DataAnnotations;
 using KapitelShelf.Api.Settings;
 using KapitelShelf.Data;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -54,6 +55,9 @@ public static class AuthenticationExtensions
                 options.ClientId = provider.ClientId;
                 options.ClientSecret = provider.ClientSecret;
                 options.CallbackPath = $"/signin-oidc/{provider.Name}";
+                options.SignedOutCallbackPath = $"/signout-callback-oidc/{provider.Name}";
+                options.RemoteSignOutPath = default; // a logout started by the provider is not supported
+                options.SignOutScheme = IdentityConstants.ApplicationScheme; // contains the id token for the logout
                 options.AccessDeniedPath = "/auth/external-callback";
                 options.RequireHttpsMetadata = !environment.IsDevelopment();
                 options.Scope.Add("email");
@@ -61,6 +65,17 @@ public static class AuthenticationExtensions
                 // the default form post needs SameSite=None cookies, which browsers only accept over https
                 options.ResponseType = OpenIdConnectResponseType.Code;
                 options.ResponseMode = OpenIdConnectResponseMode.Query;
+
+                // only keep the id token, the other tokens are not needed and make the cookies too large
+                options.Events.OnTokenValidated = context =>
+                {
+                    if (context.TokenEndpointResponse?.IdToken is { } idToken)
+                    {
+                        context.Properties!.StoreTokens([new AuthenticationToken { Name = OpenIdConnectParameterNames.IdToken, Value = idToken }]);
+                    }
+
+                    return Task.CompletedTask;
+                };
                 options.CorrelationCookie.SameSite = SameSiteMode.Lax;
                 options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                 options.NonceCookie.SameSite = SameSiteMode.Lax;
@@ -88,4 +103,29 @@ public static class AuthenticationExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Reject changes that another website sends with the login cookie of the user. Must run after the authentication.
+    /// </summary>
+    /// <param name="app">The application builder.</param>
+    /// <returns>The same application builder, to allow chaining.</returns>
+    public static IApplicationBuilder UseCsrfProtection(this IApplicationBuilder app) => app.Use((context, next) =>
+    {
+        var request = context.Request;
+        var isSafe = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method);
+
+        // the login itself is included, otherwise a website could log the user in to a different account
+        var isProtected = context.User.Identity?.IsAuthenticated == true || request.Path.StartsWithSegments("/auth");
+
+        // browsers always send the origin with a change, other clients do not attach cookies on their own
+        var origin = request.Headers.Origin.ToString();
+        var settings = context.RequestServices.GetRequiredService<KapitelShelfSettings>();
+        if (isSafe || !isProtected || string.IsNullOrEmpty(origin) || settings.IsTrustedOrigin(origin))
+        {
+            return next(context);
+        }
+
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    });
 }

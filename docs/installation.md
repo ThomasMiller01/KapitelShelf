@@ -32,7 +32,7 @@ For a detailed installation and configuration options see the Helm chart's [READ
 
 You can find an example `docker-compose.yaml` file in [examples/docker-compose](../examples/docker-compose/docker-compose.yaml).
 
-To choose the initial administrator setup code yourself, add `KapitelShelf__SetupCode` under `services.api.environment` before starting the containers. Set it to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. Keep the value private and use it during [administrator setup](./quickstart.md#1-create-the-first-administrator-account). If you omit it, the API generates a code in its data volume.
+To choose the initial administrator setup code yourself, add `KapitelShelf__SetupCode` under `services.api.environment` before starting the containers. Set it to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. Keep the value private and use it during [administrator setup](./quickstart.md#2-create-the-first-administrator-account). If you omit it, the API generates a code in its data volume.
 
 ## Docker (Standalone)
 
@@ -92,8 +92,18 @@ docker run -d \
 | `KapitelShelf__Database__Username` | `kapitelshelf`                  | `KapitelShelf.Database.Username` |
 | `KapitelShelf__Database__Password` | `kapitelshelf`                  | `KapitelShelf.Database.Password` |
 | `KapitelShelf__Domain`             | `http://localhost:5261`         | `KapitelShelf.Domain`            |
+| `KapitelShelf__FrontendDomain`     | `http://localhost:5173`         | `KapitelShelf.FrontendDomain`    |
 
-To choose your own initial administrator setup code, set `KapitelShelf__SetupCode` on the API container to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. For example, add `-e 'KapitelShelf__SetupCode=your-private-code'` to the API command above and replace the placeholder with your code. Keep the value private and use it during [administrator setup](./quickstart.md#1-create-the-first-administrator-account). If you omit it, the API generates a code in its data directory.
+#### Frontend Address
+
+For the login to work, the API must know the addresses you use in your browser. With Helm or on `http://localhost:5173`, there is nothing to do. Otherwise, set both on the API container:
+
+- `KapitelShelf__Domain`: the address of the API, for example `http://192.168.0.10:5261`
+- `KapitelShelf__FrontendDomain`: the address of KapitelShelf itself, for example `http://192.168.0.10:5173`
+
+> ⚠️ KapitelShelf cannot load data if you open it with an address that is not configured here. A different port also counts as a different address. Use the same domain for both, for example `https://books.example.com` and `https://api.example.com`, because browsers do not send the login between unrelated domains.
+
+To choose your own initial administrator setup code, set `KapitelShelf__SetupCode` on the API container to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. For example, add `-e 'KapitelShelf__SetupCode=your-private-code'` to the API command above and replace the placeholder with your code. Keep the value private and use it during [administrator setup](./quickstart.md#2-create-the-first-administrator-account). If you omit it, the API generates a code in its data directory.
 
 ## Mobile (Android)
 
@@ -117,7 +127,7 @@ Once installed, open the app. You'll be prompted to configure the URL of your Ka
 
 <img src="./.attachments/installation/mobile/setup-backend.jpg" alt="Setup backend" width="300"/>
 
-You can change this later by opening the **Settings** menu (left sidebar) and clicking the **Change API URL** button:
+You can change this later by opening **Settings** > **General** in the left sidebar and clicking the **Change API URL** button:
 
 <img src="./.attachments/installation/mobile/change-backend.jpg" alt="Change API URL" width="300"/>
 
@@ -129,9 +139,9 @@ The steps below use Keycloak. Replace `https://kapitelshelf.example.com/api` wit
 
 > ⚠️ With Docker, set `KapitelShelf__Domain` to the exact address you use to open the KapitelShelf API in your browser. With Helm, this is set for you.
 
-> ℹ️ Do you use Docker with different addresses for KapitelShelf and its API, for example `https://books.example.com` and `https://api.example.com`? Then also set `KapitelShelf__FrontendDomain` to the address you use to open KapitelShelf.
+> ℹ️ Do you use Docker with different addresses for KapitelShelf and its API? Then also set the [frontend address](#frontend-address).
 
-### 1. Prepare Keycloak
+### 1. Prepare Keycloak (or other provider)
 
 1. Open your realm and create a new **OpenID Connect** client named `kapitelshelf`.
 2. Turn on **Client authentication** and leave **Standard flow** enabled.
@@ -141,19 +151,25 @@ The steps below use Keycloak. Replace `https://kapitelshelf.example.com/api` wit
    https://kapitelshelf.example.com/api/signin-oidc/keycloak
    ```
 
-4. Save the client and copy the **Client secret** from the **Credentials** tab.
+4. Under **Valid post logout redirect URIs**, enter the same address with `/signout-callback-oidc/` instead. Without it, Keycloak shows an error when your users log out.
+
+   ```text
+   https://kapitelshelf.example.com/api/signout-callback-oidc/keycloak
+   ```
+
+5. Save the client and copy the **Client secret** from the **Credentials** tab.
 
 ### 2. Add the Provider to KapitelShelf
 
 You need the following details:
 
-| Setting       | What to enter                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Name          | A short, unique name, for example `keycloak`. Use only lowercase letters, numbers, and hyphens.                    |
-| Display name  | The name your users see, for example `Keycloak`.                                                                   |
-| Authority     | The address of your Keycloak realm, for example `https://keycloak.example.com/realms/myrealm`. HTTPS is required.  |
-| Client ID     | The name of the client you created, for example `kapitelshelf`.                                                    |
-| Client secret | The secret you copied from Keycloak.                                                                               |
+| Setting       | What to enter                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Name          | A short, unique name, for example `keycloak`. Use only lowercase letters, numbers, and hyphens.                   |
+| Display name  | The name your users see, for example `Keycloak`.                                                                  |
+| Authority     | The address of your Keycloak realm, for example `https://keycloak.example.com/realms/myrealm`. HTTPS is required. |
+| Client ID     | The name of the client you created, for example `kapitelshelf`.                                                   |
+| Client secret | The secret you copied from Keycloak.                                                                              |
 
 > ⚠️ Choose the name carefully and do not change it later. Otherwise, users of this provider can no longer access their accounts.
 
@@ -226,4 +242,4 @@ To use an existing self-hosted WiktApi service, keep `global.deployWiktApi` set 
 
 ### Check Availability
 
-Open **Settings** in KapitelShelf. The **Translations** and **Dictionary** sections show **Available** and list their languages once the API can retrieve them. If a service still shows **Not Available** after startup, check that its models or editions are ready and that the KapitelShelf API can reach its configured URL. Under **Translations**, use **Preferred Target** to set your preferred translation language.
+Open **Settings** > **General** in KapitelShelf. The **Translations** and **Dictionary** sections show **Available** and list their languages once the API can retrieve them. If a service still shows **Not Available** after startup, check that its models or editions are ready and that the KapitelShelf API can reach its configured URL. Under **Translations**, use **Preferred Target** to set your preferred translation language.

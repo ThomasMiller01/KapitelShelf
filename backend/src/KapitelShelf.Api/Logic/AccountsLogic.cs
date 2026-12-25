@@ -28,6 +28,8 @@ public class AccountsLogic(
     UserManager<IdentityUser<Guid>> userManager,
     SignInManager<IdentityUser<Guid>> signInManager) : IAccountsLogic
 {
+    private const string ExternalProviderKey = "ExternalProvider";
+
     private readonly IDbContextFactory<KapitelShelfDBContext> dbContextFactory = dbContextFactory;
 
     private readonly UserManager<IdentityUser<Guid>> userManager = userManager;
@@ -174,12 +176,48 @@ public class AccountsLogic(
             return ApprovalPending();
         }
 
-        var signIn = await this.signInManager.ExternalLoginSignInAsync(login.LoginProvider, login.ProviderKey, isPersistent: false, bypassTwoFactor: true);
-        return signIn.Succeeded ? IdentityResult.Success : Failed("ExternalLoginFailed", "The account is not allowed to log in.");
+        if (!await this.signInManager.CanSignInAsync(account) || await this.userManager.IsLockedOutAsync(account))
+        {
+            return Failed("ExternalLoginFailed", "The account is not allowed to log in.");
+        }
+
+        // remember the provider and its id token, both are needed to log out of the provider
+        var properties = new AuthenticationProperties();
+        properties.SetString(ExternalProviderKey, login.LoginProvider);
+        properties.StoreTokens(login.AuthenticationTokens ?? []);
+        await this.signInManager.SignInAsync(account, properties, login.LoginProvider);
+        return IdentityResult.Success;
     }
 
     /// <inheritdoc/>
-    public Task LogoutAsync() => this.signInManager.SignOutAsync();
+    public async Task<string?> LogoutAsync(string returnUrl)
+    {
+        var context = this.signInManager.Context;
+        var session = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        await this.signInManager.SignOutAsync();
+
+        var provider = session.Properties?.GetString(ExternalProviderKey);
+        if (provider is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            await context.SignOutAsync(provider, new AuthenticationProperties { RedirectUri = returnUrl });
+        }
+        catch (InvalidOperationException)
+        {
+            // the provider was removed, is not reachable or does not support a logout, the local logout is still done
+            return null;
+        }
+
+        // the frontend has to open the url itself, because it cannot follow a redirect to the provider
+        var redirectUrl = context.Response.Headers.Location.ToString();
+        context.Response.Headers.Location = default;
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        return redirectUrl;
+    }
 
     /// <inheritdoc/>
     public async Task<List<AccountDTO>> GetAccountsAsync()

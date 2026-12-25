@@ -89,7 +89,7 @@ public class AuthenticationTests
                 // the first provider needs no network access, the second one is unreachable
                 services.PostConfigure<OpenIdConnectOptions>("family", options => options.ConfigurationManager =
                     new StaticConfigurationManager<OpenIdConnectConfiguration>(
-                        new OpenIdConnectConfiguration { AuthorizationEndpoint = "https://family.example.com/authorize" }));
+                        new OpenIdConnectConfiguration { AuthorizationEndpoint = "https://family.example.com/authorize", EndSessionEndpoint = "https://family.example.com/logout" }));
             });
         });
         this.client = this.CreateClient();
@@ -130,7 +130,8 @@ public class AuthenticationTests
 
         await AssertStatusAsync(this.SetRoleAsync(admin.Id, null), HttpStatusCode.BadRequest, "CannotChangeOwnRole");
 
-        await this.client.PostAsync("/auth/logout", null);
+        var logout = await AssertStatusAsync(this.client.PostAsync("/auth/logout", null), HttpStatusCode.OK);
+        Assert.That((await logout.Content.ReadFromJsonAsync<LogoutDTO>())!.RedirectUrl, Is.Null);
         await AssertStatusAsync(this.client.GetAsync("/auth/me"), HttpStatusCode.Unauthorized);
     }
 
@@ -159,7 +160,7 @@ public class AuthenticationTests
     [Test]
     public async Task ExternalLogin_IsRejectedBeforeSetup()
     {
-        await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Conflict, "SetupRequired");
+        await AssertExternalLoginFailedAsync(this.ExternalLoginAsync("family", "1", "reader"), "SetupRequired");
 
         await this.SetupAdminAsync();
     }
@@ -189,12 +190,12 @@ public class AuthenticationTests
     public async Task ExternalLogin_NeedsRole_AndIsNeverLinkedByUsername()
     {
         await this.SetupAdminAsync();
-        var pending = await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Forbidden, "ApprovalPending");
+        var pending = await AssertExternalLoginFailedAsync(this.ExternalLoginAsync("family", "1", "reader"), "ApprovalPending");
         Assert.That(HasLoginCookie(pending), Is.False);
 
         // same username from another provider and same username as a local account
-        await AssertStatusAsync(this.ExternalLoginAsync("friends", "1", "reader"), HttpStatusCode.Conflict);
-        await AssertStatusAsync(this.ExternalLoginAsync("family", "2", "admin"), HttpStatusCode.Conflict);
+        await AssertExternalLoginFailedAsync(this.ExternalLoginAsync("friends", "1", "reader"), "DuplicateUserName");
+        await AssertExternalLoginFailedAsync(this.ExternalLoginAsync("family", "2", "admin"), "DuplicateUserName");
 
         await this.LoginAdminAsync();
         var accounts = await this.client.GetFromJsonAsync<List<AccountDTO>>("/accounts");
@@ -220,7 +221,56 @@ public class AuthenticationTests
         var stamp = await this.GetSecurityStampAsync(reader);
         await this.SetRoleAsync(reader, null);
         Assert.That(await this.GetSecurityStampAsync(reader), Is.Not.EqualTo(stamp));
-        await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Forbidden);
+        await AssertExternalLoginFailedAsync(this.ExternalLoginAsync("family", "1", "reader"), "ApprovalPending");
+    }
+
+    /// <summary>
+    /// Verifies that the logout of an external account also logs out of the provider, if it is reachable.
+    /// </summary>
+    /// <param name="provider">The provider.</param>
+    /// <param name="isReachable">Whether the provider is reachable.</param>
+    /// <returns>A task.</returns>
+    [TestCase("family", true)]
+    [TestCase("friends", false)]
+    public async Task ExternalLogout_AlsoLogsOutOfProvider(string provider, bool isReachable)
+    {
+        await this.SetupAdminAsync();
+        await this.ExternalLoginAsync(provider, "1", "reader");
+        await this.LoginAdminAsync();
+        var accounts = await this.client.GetFromJsonAsync<List<AccountDTO>>("/accounts");
+        await this.SetRoleAsync(accounts!.Single(x => x.Username == "reader").Id, AccountRoles.User);
+
+        var login = await this.ExternalLoginAsync(provider, "1", "reader");
+        using var reader = this.CreateClient();
+        reader.DefaultRequestHeaders.Add("Cookie", login.Headers.GetValues("Set-Cookie").Single(IsLoginCookie).Split(';')[0]);
+
+        var response = await AssertStatusAsync(reader.PostAsync("/auth/logout", null), HttpStatusCode.OK);
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Headers.GetValues("Set-Cookie"), Has.Some.StartsWith(".AspNetCore.Identity.Application=;"));
+            Assert.That(response.Headers.Location, Is.Null);
+        });
+
+        var redirectUrl = (await response.Content.ReadFromJsonAsync<LogoutDTO>())!.RedirectUrl;
+        if (!isReachable)
+        {
+            Assert.That(redirectUrl, Is.Null);
+            return;
+        }
+
+        var query = QueryHelpers.ParseQuery(new Uri(redirectUrl!).Query);
+        Assert.Multiple(() =>
+        {
+            Assert.That(redirectUrl, Does.StartWith("https://family.example.com/logout?"));
+            Assert.That(query["id_token_hint"].ToString(), Is.EqualTo("the-id-token"));
+            Assert.That(query["post_logout_redirect_uri"].ToString(), Is.EqualTo("https://books.example.com/api/signout-callback-oidc/family"));
+        });
+
+        // the provider returns to the api, which opens the login page
+        var callback = await AssertStatusAsync(
+            reader.GetAsync($"/signout-callback-oidc/family?state={Uri.EscapeDataString(query["state"].ToString())}"),
+            HttpStatusCode.Redirect);
+        Assert.That(callback.Headers.Location!.OriginalString, Is.EqualTo("/login"));
     }
 
     /// <summary>
@@ -250,6 +300,7 @@ public class AuthenticationTests
         await this.SetRoleAsync(accounts!.Single(x => x.Username == "reader").Id, AccountRoles.User);
 
         var original = this.factory;
+        var loginPage = $"{frontendDomain ?? (new Uri(domain).IsLoopback ? "http://localhost:5173" : string.Empty)}/login";
         this.factory = original.WithWebHostBuilder(builder => builder
             .UseSetting("KapitelShelf:Domain", domain)
             .UseSetting("KapitelShelf:FrontendDomain", frontendDomain));
@@ -262,11 +313,87 @@ public class AuthenticationTests
 
             var callback = await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader", query), status);
             Assert.That(callback.Headers.Location?.OriginalString, Is.EqualTo(expected));
+
+            // a failed login opens the login page of the frontend
+            await AssertExternalLoginFailedAsync(this.ExternalLoginAsync("family", "2", "other"), "ApprovalPending", loginPage);
         }
         finally
         {
             this.factory = original;
         }
+    }
+
+    /// <summary>
+    /// Verifies that only the frontend can send changes with the login cookie.
+    /// </summary>
+    /// <param name="origin">The origin header, or null to send none.</param>
+    /// <param name="isTrusted">Whether the request is accepted.</param>
+    /// <returns>A task.</returns>
+    [TestCase(null, true)]
+    [TestCase("https://books.example.com", true)]
+    [TestCase("https://evil.example.com", false)]
+    [TestCase("http://books.example.com", false)]
+    [TestCase("null", false)]
+    public async Task Changes_AreRejected_FromOtherOrigins(string? origin, bool isTrusted)
+    {
+        await this.SetupAdminAsync();
+        await this.LoginAdminAsync();
+        using var anonymous = this.CreateClient();
+
+        await AssertStatusAsync(SendAsync(this.client, HttpMethod.Get, "/auth/me", origin), HttpStatusCode.OK);
+        await AssertStatusAsync(
+            SendAsync(anonymous, HttpMethod.Post, "/auth/login", origin, new LoginDTO { Username = "admin", Password = Password }),
+            isTrusted ? HttpStatusCode.NoContent : HttpStatusCode.Forbidden);
+        await AssertStatusAsync(
+            SendAsync(this.client, HttpMethod.Post, "/users", origin, new { username = "reader", color = "#ffffff" }),
+            isTrusted ? HttpStatusCode.Created : HttpStatusCode.Forbidden);
+        await AssertStatusAsync(
+            SendAsync(this.client, HttpMethod.Post, "/auth/logout", origin),
+            isTrusted ? HttpStatusCode.OK : HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>
+    /// Verifies that apps without a login, such as the mobile app, can still send changes.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Changes_AreAccepted_FromOtherOriginsWithoutLogin() =>
+        await AssertStatusAsync(SendAsync(this.client, HttpMethod.Post, "/users", "https://localhost", new { username = "reader", color = "#ffffff" }), HttpStatusCode.Created);
+
+    /// <summary>
+    /// Verifies that only the frontend can read responses to requests with the login cookie.
+    /// </summary>
+    /// <param name="origin">The origin header.</param>
+    /// <param name="allowedOrigin">The expected allowed origin.</param>
+    /// <param name="allowsCredentials">Whether cookies are allowed.</param>
+    /// <returns>A task.</returns>
+    [TestCase("https://books.example.com", "https://books.example.com", true)]
+    [TestCase("https://evil.example.com", "*", false)]
+    public async Task Cors_AllowsCredentialsOnlyForFrontend(string origin, string allowedOrigin, bool allowsCredentials)
+    {
+        using var preflight = new HttpRequestMessage(HttpMethod.Options, "/auth/login");
+        preflight.Headers.Add("Origin", origin);
+        preflight.Headers.Add("Access-Control-Request-Method", "POST");
+
+        foreach (var response in new[] { await this.client.SendAsync(preflight), await SendAsync(this.client, HttpMethod.Get, "/version", origin) })
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(response.Headers.GetValues("Access-Control-Allow-Origin").Single(), Is.EqualTo(allowedOrigin));
+                Assert.That(response.Headers.Contains("Access-Control-Allow-Credentials"), Is.EqualTo(allowsCredentials));
+            });
+        }
+    }
+
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string url, string? origin, object? body = null)
+    {
+        using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
+        if (origin is not null)
+        {
+            request.Headers.Add("Origin", origin);
+        }
+
+        return await client.SendAsync(request);
     }
 
     private static async Task<HttpResponseMessage> AssertStatusAsync(Task<HttpResponseMessage> request, HttpStatusCode status, string content = "")
@@ -278,6 +405,13 @@ public class AuthenticationTests
             Assert.That(response.StatusCode, Is.EqualTo(status), body);
             Assert.That(body, Does.Contain(content));
         });
+        return response;
+    }
+
+    private static async Task<HttpResponseMessage> AssertExternalLoginFailedAsync(Task<HttpResponseMessage> request, string error, string loginPage = "/login")
+    {
+        var response = await AssertStatusAsync(request, HttpStatusCode.Redirect);
+        Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo($"{loginPage}?error={error}"));
         return response;
     }
 
@@ -320,6 +454,7 @@ public class AuthenticationTests
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, subject), new Claim("preferred_username", username)], provider);
         var properties = new AuthenticationProperties { Items = { ["LoginProvider"] = provider } };
+        properties.StoreTokens([new AuthenticationToken { Name = "id_token", Value = "the-id-token" }]);
         await context.SignInAsync(IdentityConstants.ExternalScheme, new ClaimsPrincipal(identity), properties);
 
         using var external = this.CreateClient();

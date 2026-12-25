@@ -36,7 +36,7 @@ If the watchlist button is missing, the series does not use a supported location
 
 Open the menu at the top right of the watchlist, select **Update now**, then confirm the update. KapitelShelf checks watched series across your installation, even when automatic updates are off. It skips series checked within the past hour. Larger watchlists can take an hour or more. You can leave the page while the check runs.
 
-Automatic updates are disabled by default. Turn on **Automatic watchlist updates** in **Settings → Watchlist** to spread checks throughout the day. Adding a series also queues its first check while this setting is on. Turning the setting off lets a running check finish.
+Automatic updates are disabled by default. Turn on **Automatic watchlist updates** in **Settings -> General -> Watchlist** to spread checks throughout the day. Adding a series also queues its first check while this setting is on. Turning the setting off lets a running check finish.
 
 A green dot on the watchlist menu means a check is running. During an automatic check you can queue one manual update. **Update now** is disabled while the manual update runs. **Last updated** shows the most recent successful manual or automatic batch in **Finished Tasks**. When automatic updates are off, only manual updates count. Checking a newly added series does not change this time.
 

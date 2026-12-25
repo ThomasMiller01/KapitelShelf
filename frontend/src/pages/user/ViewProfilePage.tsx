@@ -1,10 +1,11 @@
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import PeopleIcon from "@mui/icons-material/People";
-import { Box, Divider } from "@mui/material";
+import { Box, Container, Divider } from "@mui/material";
 import { type ReactElement, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { AccountDetails } from "../../features/auth";
 import { ProfileDetails, useDeleteUser } from "../../features/user";
 import ConfirmDialog from "../../shared/components/base/feedback/ConfirmDialog";
 import { IconButtonWithTooltip } from "../../shared/components/base/IconButtonWithTooltip";
@@ -56,6 +57,12 @@ export const ViewProfilePage = (): ReactElement => {
       />
       <Box padding="24px">
         <ProfileDetails />
+
+        <Container maxWidth="sm">
+          <Divider sx={{ my: 4 }} />
+        </Container>
+
+        <AccountDetails />
       </Box>
       <ConfirmDialog
         open={deleteOpen}
