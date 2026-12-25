@@ -8,6 +8,7 @@ import MonsieurRead from "../../../assets/users/MonsieurRead.png";
 import MuggyMalheur from "../../../assets/users/MuggyMalheur.png";
 import Readini from "../../../assets/users/Readini.png";
 import Riley from "../../../assets/users/Riley.png";
+import Sierra from "../../../assets/users/Sierra.png";
 import Tailywink from "../../../assets/users/Tailywink.png";
 import type { UserSettingDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import {
@@ -40,6 +41,7 @@ export const ProfileImageTypeToSrc = {
   [ProfileImageTypeDTO.NUMBER_8]: Chico,
   [ProfileImageTypeDTO.NUMBER_9]: LeChonkyBoy,
   [ProfileImageTypeDTO.NUMBER_10]: Ellie,
+  [ProfileImageTypeDTO.NUMBER_11]: Sierra,
 };
 
 export const ProfileImageTypeToName = {
@@ -54,6 +56,7 @@ export const ProfileImageTypeToName = {
   [ProfileImageTypeDTO.NUMBER_8]: "Chico",
   [ProfileImageTypeDTO.NUMBER_9]: "Le Chonky Boy",
   [ProfileImageTypeDTO.NUMBER_10]: "Ellie",
+  [ProfileImageTypeDTO.NUMBER_11]: "Sierra",
 };
 
 export const ProfileImageCategories = {
@@ -73,6 +76,7 @@ export const ProfileImageCategories = {
     ProfileImageTypeDTO.NUMBER_7,
     ProfileImageTypeDTO.NUMBER_8,
     ProfileImageTypeDTO.NUMBER_10,
+    ProfileImageTypeDTO.NUMBER_11,
   ],
 };
 
@@ -100,7 +104,7 @@ export type UserSettingValueType =
 
 /** converts a dto to a js primitive */
 export const UserSettingValueFromDto = (
-  s: UserSettingDTO
+  s: UserSettingDTO,
 ): UserSettingValueType => {
   switch (s.type) {
     case UserSettingValueTypeDTO.NUMBER_1:
@@ -119,7 +123,7 @@ export const UserSettingValueFromDto = (
 /** converts a js primitive to a dto */
 export const UserSettingValueToDto = (
   key: string,
-  v: UserSettingValueType
+  v: UserSettingValueType,
 ): UserSettingDTO => {
   if (typeof v === "number") {
     return { key, value: String(v), type: UserSettingValueTypeDTO.NUMBER_1 };
@@ -158,7 +162,7 @@ export const UserSettingValueToDto = (
  */
 export const UserSettingValueCoerceToType = <T extends UserSettingValueType>(
   value: UserSettingValueType,
-  sample: T
+  sample: T,
 ): T => {
   if (Array.isArray(sample)) {
     // Handle string[] or number[]

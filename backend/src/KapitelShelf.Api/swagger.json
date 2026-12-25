@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.4",
   "info": {
-    "title": "KapitelShelf.Api, Version=0.5.2.0, Culture=neutral, PublicKeyToken=null",
+    "title": "KapitelShelf.Api, Version=0.5.3.0, Culture=neutral, PublicKeyToken=null",
     "version": "1.0"
   },
   "paths": {
@@ -5175,7 +5175,8 @@
           7,
           8,
           9,
-          10
+          10,
+          11
         ],
         "type": "integer",
         "description": "The profile image enum.",
