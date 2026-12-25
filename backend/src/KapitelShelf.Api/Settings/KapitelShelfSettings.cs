@@ -38,5 +38,10 @@ namespace KapitelShelf.Api.Settings
         /// Gets or sets the translation settings.
         /// </summary>
         public TranslationSettings Translation { get; set; } = new();
+
+        /// <summary>
+        /// Gets or sets the external OpenID Connect login providers.
+        /// </summary>
+        public List<OpenIdConnectProviderSettings> OpenIdConnectProviders { get; set; } = [];
     }
 }

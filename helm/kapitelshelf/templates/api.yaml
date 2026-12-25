@@ -16,6 +16,11 @@ spec:
       labels:
         component: api
         release: {{ .Release.Name }}
+      {{- with .Values.global.openIdConnectProviders }}
+      annotations:
+        # restart the api when a client secret changes
+        checksum/oidc: {{ toJson . | sha256sum }}
+      {{- end }}
     spec:
       containers:
         - name: api
@@ -48,6 +53,21 @@ spec:
             {{- else if .Values.wiktapi.externalBaseUrl }}
             - name: KapitelShelf__Translation__DictionaryBaseUrl
               value: {{ .Values.wiktapi.externalBaseUrl | quote }}
+            {{- end }}
+            {{- range $index, $provider := .Values.global.openIdConnectProviders }}
+            - name: KapitelShelf__OpenIdConnectProviders__{{ $index }}__Name
+              value: {{ $provider.name | quote }}
+            - name: KapitelShelf__OpenIdConnectProviders__{{ $index }}__DisplayName
+              value: {{ required "global.openIdConnectProviders[].displayName is required" $provider.displayName | quote }}
+            - name: KapitelShelf__OpenIdConnectProviders__{{ $index }}__Authority
+              value: {{ required "global.openIdConnectProviders[].authority is required" $provider.authority | quote }}
+            - name: KapitelShelf__OpenIdConnectProviders__{{ $index }}__ClientId
+              value: {{ required "global.openIdConnectProviders[].clientId is required" $provider.clientId | quote }}
+            - name: KapitelShelf__OpenIdConnectProviders__{{ $index }}__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "kapitelshelf.name" $ }}-oidc
+                  key: {{ $provider.name | quote }}
             {{- end }}
           volumeMounts:
             - mountPath: /var/lib/kapitelshelf/data

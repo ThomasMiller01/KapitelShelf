@@ -9,6 +9,7 @@ Installation methods:
 
 Enable additional features:
 
+- [External Login (OpenID Connect)](#external-login-openid-connect)
 - [Enable Translations and Dictionary Lookup](#enable-translations-and-dictionary-lookup)
 
 <br />
@@ -31,7 +32,7 @@ For a detailed installation and configuration options see the Helm chart's [READ
 
 You can find an example `docker-compose.yaml` file in [examples/docker-compose](../examples/docker-compose/docker-compose.yaml).
 
-To choose the initial administrator setup code yourself, add `KapitelShelf__SetupCode` under `services.api.environment` before starting the containers. Set it to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. Keep the value private and use it during [administrator setup](./quickstart.md#1-create-the-first-administrator). If you omit it, the API generates a code in its data volume.
+To choose the initial administrator setup code yourself, add `KapitelShelf__SetupCode` under `services.api.environment` before starting the containers. Set it to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. Keep the value private and use it during [administrator setup](./quickstart.md#1-create-the-first-administrator-account). If you omit it, the API generates a code in its data volume.
 
 ## Docker (Standalone)
 
@@ -75,7 +76,7 @@ docker run -d \
     -e KapitelShelf__Database__Host=host.docker.internal:5432 \
     -e KapitelShelf__Database__Username=kapitelshelf \
     -e KapitelShelf__Database__Password=kapitelshelf \
-    -e KapitelShelf__Domain=https://localhost:5261 \
+    -e KapitelShelf__Domain=http://localhost:5261 \
     -v ./data:/var/lib/kapitelshelf/data \
     --restart unless-stopped \
     thomasmiller01/kapitelshelf-api
@@ -90,9 +91,9 @@ docker run -d \
 | `KapitelShelf__Database__Host`     | `host.docker.internal:5432`     | `KapitelShelf.Database.Host`     |
 | `KapitelShelf__Database__Username` | `kapitelshelf`                  | `KapitelShelf.Database.Username` |
 | `KapitelShelf__Database__Password` | `kapitelshelf`                  | `KapitelShelf.Database.Password` |
-| `KapitelShelf__Domain`             | `https://localhost:5261`        | `KapitelShelf.Domain`            |
+| `KapitelShelf__Domain`             | `http://localhost:5261`         | `KapitelShelf.Domain`            |
 
-To choose your own initial administrator setup code, set `KapitelShelf__SetupCode` on the API container to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. For example, add `-e 'KapitelShelf__SetupCode=your-private-code'` to the API command above and replace the placeholder with your code. Keep the value private and use it during [administrator setup](./quickstart.md#1-create-the-first-administrator). If you omit it, the API generates a code in its data directory.
+To choose your own initial administrator setup code, set `KapitelShelf__SetupCode` on the API container to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. For example, add `-e 'KapitelShelf__SetupCode=your-private-code'` to the API command above and replace the placeholder with your code. Keep the value private and use it during [administrator setup](./quickstart.md#1-create-the-first-administrator-account). If you omit it, the API generates a code in its data directory.
 
 ## Mobile (Android)
 
@@ -119,6 +120,74 @@ Once installed, open the app. You'll be prompted to configure the URL of your Ka
 You can change this later by opening the **Settings** menu (left sidebar) and clicking the **Change API URL** button:
 
 <img src="./.attachments/installation/mobile/change-backend.jpg" alt="Change API URL" width="300"/>
+
+## External Login (OpenID Connect)
+
+Let your users log in with an account they already have, for example through Keycloak. You can add as many login providers as you like. Local accounts keep working alongside them.
+
+The steps below use Keycloak. Replace `https://kapitelshelf.example.com/api` with the address of your KapitelShelf API.
+
+> ⚠️ With Docker, set `KapitelShelf__Domain` to the exact address you use to open the KapitelShelf API in your browser. With Helm, this is set for you.
+
+### 1. Prepare Keycloak
+
+1. Open your realm and create a new **OpenID Connect** client named `kapitelshelf`.
+2. Turn on **Client authentication** and leave **Standard flow** enabled.
+3. Under **Valid redirect URIs**, enter the address of your KapitelShelf API followed by `/signin-oidc/` and the provider name:
+
+   ```text
+   https://kapitelshelf.example.com/api/signin-oidc/keycloak
+   ```
+
+4. Save the client and copy the **Client secret** from the **Credentials** tab.
+
+### 2. Add the Provider to KapitelShelf
+
+You need the following details:
+
+| Setting       | What to enter                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Name          | A short, unique name, for example `keycloak`. Use only lowercase letters, numbers, and hyphens.                    |
+| Display name  | The name your users see, for example `Keycloak`.                                                                   |
+| Authority     | The address of your Keycloak realm, for example `https://keycloak.example.com/realms/myrealm`. HTTPS is required.  |
+| Client ID     | The name of the client you created, for example `kapitelshelf`.                                                    |
+| Client secret | The secret you copied from Keycloak.                                                                               |
+
+> ⚠️ Choose the name carefully and do not change it later. Otherwise, users of this provider can no longer access their accounts.
+
+**Helm**
+
+Add the provider to your values file and upgrade your release. For more providers, add more entries to the list.
+
+```yaml
+global:
+  openIdConnectProviders:
+    - name: keycloak
+      displayName: Keycloak
+      authority: https://keycloak.example.com/realms/myrealm
+      clientId: kapitelshelf
+      clientSecret: your-client-secret
+```
+
+**Docker Compose**
+
+Add the provider under `services.api.environment` and run `docker compose up -d`. For more providers, repeat the lines with `1`, `2`, and so on instead of `0`.
+
+```yaml
+KapitelShelf__OpenIdConnectProviders__0__Name: keycloak
+KapitelShelf__OpenIdConnectProviders__0__DisplayName: Keycloak
+KapitelShelf__OpenIdConnectProviders__0__Authority: https://keycloak.example.com/realms/myrealm
+KapitelShelf__OpenIdConnectProviders__0__ClientId: kapitelshelf
+KapitelShelf__OpenIdConnectProviders__0__ClientSecret: your-client-secret
+```
+
+**Docker (Standalone)**
+
+Pass the same settings with `-e` when you create the API container, for example `-e KapitelShelf__OpenIdConnectProviders__0__Name=keycloak`.
+
+### 3. Log In and Approve Users
+
+New users need your approval before they can use KapitelShelf. See [Accounts and Login](./references/accounts.md) for how to log in and approve them.
 
 ## Enable Translations and Dictionary Lookup
 

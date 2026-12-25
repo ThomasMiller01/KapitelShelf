@@ -1,0 +1,304 @@
+// <copyright file="AuthenticationTests.cs" company="KapitelShelf">
+// Copyright (c) KapitelShelf. All rights reserved.
+// </copyright>
+
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using KapitelShelf.Api.DTOs;
+using KapitelShelf.Api.DTOs.Account;
+using KapitelShelf.Api.Logic;
+using KapitelShelf.Api.Logic.Interfaces;
+using KapitelShelf.Data;
+using KapitelShelf.Data.Resources;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Testcontainers.PostgreSql;
+
+namespace KapitelShelf.Api.Tests;
+
+/// <summary>
+/// Exercises local and external login against the real application and PostgreSQL.
+/// </summary>
+[TestFixture]
+public class AuthenticationTests
+{
+    private const string SetupCode = "test-setup-code-for-the-deployment-12345";
+    private const string Password = "a long test passphrase";
+
+    private static readonly string[] ProviderNames = ["family", "friends"];
+
+    private PostgreSqlContainer postgres = null!;
+    private DirectoryInfo dataDirectory = null!;
+    private WebApplicationFactory<AccountsLogic> factory = null!;
+    private HttpClient client = null!;
+
+    /// <summary>
+    /// Starts the application with two providers behind a path prefix.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [SetUp]
+    public async Task SetUp()
+    {
+        this.postgres = new PostgreSqlBuilder().WithImage("postgres:16.8").WithDatabase("kapitelshelf").Build();
+        await this.postgres.StartAsync();
+        var options = new DbContextOptionsBuilder<KapitelShelfDBContext>()
+            .UseNpgsql(this.postgres.GetConnectionString(), sql => sql.MigrationsAssembly("KapitelShelf.Data.Migrations"))
+            .Options;
+        await using (var database = new KapitelShelfDBContext(options))
+        {
+            await database.Database.MigrateAsync();
+        }
+
+        this.dataDirectory = Directory.CreateTempSubdirectory();
+        this.factory = new WebApplicationFactory<AccountsLogic>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.UseSetting("KapitelShelf:SetupCode", SetupCode);
+            builder.UseSetting("KapitelShelf:Domain", "https://books.example.com/api");
+            builder.UseSetting("KapitelShelf:DataDir", this.dataDirectory.FullName);
+            builder.UseSetting("KapitelShelf:Database:Host", $"{this.postgres.Hostname}:{this.postgres.GetMappedPublicPort(5432)}");
+            builder.UseSetting("KapitelShelf:Database:Username", "postgres");
+            builder.UseSetting("KapitelShelf:Database:Password", "postgres");
+            foreach (var (index, name) in ProviderNames.Index())
+            {
+                var prefix = $"KapitelShelf:OpenIdConnectProviders:{index}";
+                builder.UseSetting($"{prefix}:Name", name);
+                builder.UseSetting($"{prefix}:DisplayName", $"Login {name}");
+                builder.UseSetting($"{prefix}:Authority", $"https://{name}.example.com");
+                builder.UseSetting($"{prefix}:ClientId", "kapitelshelf");
+                builder.UseSetting($"{prefix}:ClientSecret", "top-secret");
+            }
+
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IHostedService>();
+
+                // the first provider needs no network access, the second one is unreachable
+                services.PostConfigure<OpenIdConnectOptions>("family", options => options.ConfigurationManager =
+                    new StaticConfigurationManager<OpenIdConnectConfiguration>(
+                        new OpenIdConnectConfiguration { AuthorizationEndpoint = "https://family.example.com/authorize" }));
+            });
+        });
+        this.client = this.CreateClient();
+    }
+
+    /// <summary>
+    /// Stops the application.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [TearDown]
+    public async Task TearDown()
+    {
+        this.client?.Dispose();
+        if (this.factory is not null)
+        {
+            await this.factory.DisposeAsync();
+        }
+
+        await this.postgres.DisposeAsync();
+        this.dataDirectory?.Delete(recursive: true);
+    }
+
+    /// <summary>
+    /// Verifies local login, logout and the own role protection.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task LocalLogin_Works_AndOwnRoleCannotBeChanged()
+    {
+        await AssertStatusAsync(this.client.GetAsync("/auth/me"), HttpStatusCode.Unauthorized);
+        await this.SetupAdminAsync();
+
+        await AssertStatusAsync(this.client.PostAsJsonAsync("/auth/login", new LoginDTO { Username = "admin", Password = "wrong" }), HttpStatusCode.Unauthorized);
+
+        await this.LoginAdminAsync();
+        var admin = await this.client.GetFromJsonAsync<AccountDTO>("/auth/me");
+        Assert.That(admin!.Role, Is.EqualTo(AccountRoles.Admin));
+
+        await AssertStatusAsync(this.SetRoleAsync(admin.Id, null), HttpStatusCode.BadRequest, "CannotChangeOwnRole");
+
+        await this.client.PostAsync("/auth/logout", null);
+        await AssertStatusAsync(this.client.GetAsync("/auth/me"), HttpStatusCode.Unauthorized);
+    }
+
+    /// <summary>
+    /// Verifies the provider list and the start of an external login.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Providers_AreListedWithoutSecrets_AndUsePublicRedirectUri()
+    {
+        var json = await this.client.GetStringAsync("/auth/providers");
+        Assert.That(json, Is.EqualTo("[{\"name\":\"family\",\"displayName\":\"Login family\"},{\"name\":\"friends\",\"displayName\":\"Login friends\"}]"));
+
+        var start = await this.client.GetAsync("/auth/providers/family/login");
+        var query = QueryHelpers.ParseQuery(start.Headers.Location!.Query);
+        Assert.That(query["redirect_uri"].ToString(), Is.EqualTo("https://books.example.com/api/signin-oidc/family"));
+
+        await AssertStatusAsync(this.client.GetAsync("/auth/providers/unknown/login"), HttpStatusCode.NotFound);
+        await AssertStatusAsync(this.client.GetAsync("/auth/providers/family/login?returnUrl=https://evil.example.com"), HttpStatusCode.BadRequest);
+    }
+
+    /// <summary>
+    /// Verifies that external logins cannot block the administrator setup.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ExternalLogin_IsRejectedBeforeSetup()
+    {
+        await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Conflict, "SetupRequired");
+
+        await this.SetupAdminAsync();
+    }
+
+    /// <summary>
+    /// Verifies that a failed setup does not leave an account behind, which would block the setup.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Setup_IsRolledBack_WhenAssigningTheRoleFails()
+    {
+        await using var scope = this.factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<KapitelShelfDBContext>();
+        await database.Roles.ExecuteDeleteAsync();
+
+        var accounts = scope.ServiceProvider.GetRequiredService<IAccountsLogic>();
+        Assert.ThrowsAsync<InvalidOperationException>(() => accounts.CreateAdminAsync("admin", Password, SetupCode));
+
+        Assert.That(await database.Users.AnyAsync(), Is.False);
+    }
+
+    /// <summary>
+    /// Verifies approval, role changes and that accounts are never linked by username.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ExternalLogin_NeedsRole_AndIsNeverLinkedByUsername()
+    {
+        await this.SetupAdminAsync();
+        var pending = await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Forbidden, "ApprovalPending");
+        Assert.That(HasLoginCookie(pending), Is.False);
+
+        // same username from another provider and same username as a local account
+        await AssertStatusAsync(this.ExternalLoginAsync("friends", "1", "reader"), HttpStatusCode.Conflict);
+        await AssertStatusAsync(this.ExternalLoginAsync("family", "2", "admin"), HttpStatusCode.Conflict);
+
+        await this.LoginAdminAsync();
+        var accounts = await this.client.GetFromJsonAsync<List<AccountDTO>>("/accounts");
+        Assert.That(accounts!.Select(x => (x.Username, x.Role, x.Provider)), Is.EqualTo(new (string, string?, string?)[]
+        {
+            ("admin", AccountRoles.Admin, null),
+            ("reader", null, "family"),
+        }));
+
+        var reader = accounts![1].Id;
+        await AssertStatusAsync(this.SetRoleAsync(reader, "Unknown"), HttpStatusCode.BadRequest);
+        await AssertStatusAsync(this.SetRoleAsync(Guid.NewGuid(), AccountRoles.User), HttpStatusCode.NotFound);
+        await AssertStatusAsync(this.SetRoleAsync(reader, AccountRoles.User), HttpStatusCode.NoContent);
+
+        var approved = await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Redirect);
+        Assert.That(HasLoginCookie(approved), Is.True);
+
+        using var readerClient = this.CreateClient();
+        readerClient.DefaultRequestHeaders.Add("Cookie", approved.Headers.GetValues("Set-Cookie").Single(IsLoginCookie).Split(';')[0]);
+        Assert.That((await readerClient.GetFromJsonAsync<AccountDTO>("/auth/me"))!.Username, Is.EqualTo("reader"));
+        await AssertStatusAsync(readerClient.GetAsync("/accounts"), HttpStatusCode.Forbidden);
+
+        var stamp = await this.GetSecurityStampAsync(reader);
+        await this.SetRoleAsync(reader, null);
+        Assert.That(await this.GetSecurityStampAsync(reader), Is.Not.EqualTo(stamp));
+        await AssertStatusAsync(this.ExternalLoginAsync("family", "1", "reader"), HttpStatusCode.Forbidden);
+    }
+
+    private static async Task<HttpResponseMessage> AssertStatusAsync(Task<HttpResponseMessage> request, HttpStatusCode status, string content = "")
+    {
+        var response = await request;
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(status), body);
+            Assert.That(body, Does.Contain(content));
+        });
+        return response;
+    }
+
+    // a deleted cookie has an empty value
+    private static bool IsLoginCookie(string cookie) => cookie.StartsWith(".AspNetCore.Identity.Application=", StringComparison.Ordinal)
+        && !cookie.StartsWith(".AspNetCore.Identity.Application=;", StringComparison.Ordinal);
+
+    private static bool HasLoginCookie(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(IsLoginCookie);
+
+    // The ingress strips the path prefix, so the cookie container must not see the public cookie path.
+    private HttpClient CreateClient() => this.factory.CreateDefaultClient(new Uri("https://books.example.com"), new CookieHandler());
+
+    private async Task SetupAdminAsync()
+    {
+        await AssertStatusAsync(this.client.PostAsJsonAsync("/setup", new SetupDTO { Username = "admin", Password = Password, Code = SetupCode }), HttpStatusCode.NoContent);
+    }
+
+    private async Task LoginAdminAsync()
+    {
+        await AssertStatusAsync(this.client.PostAsJsonAsync("/auth/login", new LoginDTO { Username = "admin", Password = Password }), HttpStatusCode.NoContent);
+    }
+
+    private Task<HttpResponseMessage> SetRoleAsync(Guid accountId, string? role) =>
+        this.client.PutAsJsonAsync($"/accounts/{accountId}/role", new SetAccountRoleDTO { Role = role });
+
+    private async Task<string?> GetSecurityStampAsync(Guid accountId)
+    {
+        await using var scope = this.factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<KapitelShelfDBContext>();
+        return await database.Users.Where(x => x.Id == accountId).Select(x => x.SecurityStamp).SingleAsync();
+    }
+
+    /// <summary>
+    /// Completes an external login with the external cookie that the OpenID Connect handler issues.
+    /// </summary>
+    private async Task<HttpResponseMessage> ExternalLoginAsync(string provider, string subject, string username)
+    {
+        await using var scope = this.factory.Services.CreateAsyncScope();
+        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, subject), new Claim("preferred_username", username)], provider);
+        var properties = new AuthenticationProperties { Items = { ["LoginProvider"] = provider } };
+        await context.SignInAsync(IdentityConstants.ExternalScheme, new ClaimsPrincipal(identity), properties);
+
+        using var external = this.CreateClient();
+        external.DefaultRequestHeaders.Add("Cookie", context.Response.Headers.SetCookie.Single()!.Split(';')[0]);
+        return await external.GetAsync("/auth/external-callback");
+    }
+
+    private sealed class CookieHandler : DelegatingHandler
+    {
+        private string? cookie;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (this.cookie is not null)
+            {
+                request.Headers.Add("Cookie", this.cookie);
+            }
+
+            var response = await base.SendAsync(request, cancellationToken);
+            if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
+            {
+                this.cookie = cookies.FirstOrDefault(x => x.StartsWith(".AspNetCore.Identity.Application=", StringComparison.Ordinal))?.Split(';')[0] ?? this.cookie;
+            }
+
+            return response;
+        }
+    }
+}

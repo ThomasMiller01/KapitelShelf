@@ -5,6 +5,7 @@
 using KapitelShelf.Api.Controllers;
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.Logic;
+using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Data;
 using KapitelShelf.Data.Models.Internal;
 using KapitelShelf.Data.Models.User;
@@ -49,7 +50,7 @@ public class AccountIdentityTests
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<KapitelShelfDBContext>().AddSignInManager();
-        services.AddScoped<AccountsLogic>();
+        services.AddScoped<IAccountsLogic, AccountsLogic>();
         await using var provider = services.BuildServiceProvider();
         var profile = new UserModel { Id = Guid.NewGuid(), Username = "reader" };
         await using (var scope = provider.CreateAsyncScope())
@@ -82,7 +83,7 @@ public class AccountIdentityTests
         async Task InitializeAsync(string? value)
         {
             await using var scope = provider.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<AccountsLogic>().InitializeSetupAsync(value, directory.FullName);
+            await scope.ServiceProvider.GetRequiredService<IAccountsLogic>().InitializeSetupAsync(value, directory.FullName);
         }
 
         try
@@ -129,7 +130,7 @@ public class AccountIdentityTests
         await using var check = provider.CreateAsyncScope();
         var db = check.ServiceProvider.GetRequiredService<KapitelShelfDBContext>();
         var users = check.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
-        var accounts = check.ServiceProvider.GetRequiredService<AccountsLogic>();
+        var accounts = check.ServiceProvider.GetRequiredService<IAccountsLogic>();
         var account = await db.Users.SingleAsync();
         var setup = await db.Set<AdminSetupModel>().SingleAsync();
         await Assert.MultipleAsync(async () =>

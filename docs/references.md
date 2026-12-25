@@ -12,6 +12,7 @@ Use this hub as the in-depth companion to the [Quickstart Guide](./quickstart.md
 
 | Area                                                     | What you will learn                                                                           |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [Accounts and Login](./references/accounts.md)           | Log in, approve new users, and change what they can access.                                   |
 | [User Profiles](./references/user-profiles.md)           | Create, switch and configure user accounts while understanding how settings sync per profile. |
 | [Library and Search](./references/library-and-search.md) | Browse your catalogue by series and locate items instantly with full-text search.             |
 | [Book Reader](./references/book-reader.md)               | Read supported local books, translate text, and look up word definitions.                    |
