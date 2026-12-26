@@ -1,27 +1,41 @@
 # Accounts and Login
 
-Log in to KapitelShelf with a username and password, or with an external provider such as Keycloak. Administrators decide who gets access.
+Log in to KapitelShelf with a username and password, or with an external provider such as Keycloak or Authentik. Administrators decide who gets access.
 
 > ℹ️ Accounts are for logging in. [User Profiles](./user-profiles.md) store your personal reading settings and ratings.
 
+The very first administrator is created during the [setup](../quickstart.md#2-create-the-first-administrator-account).
+
 ## Roles
 
-| Role    | Access                                                                                                                |
-| ------- | --------------------------------------------------------------------------------------------------------------------- |
-| `Admin` | Everything, including changing [Global Settings](./global-settings.md) and managing accounts of others.               |
-| `User`  | Everything except these administrator areas. This includes adding, editing, and deleting books in the shared library. |
-| No role | Waiting for approval. Cannot log in.                                                                                  |
+| Role          | Access                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Administrator | Everything, including changing [Global Settings](./global-settings.md) and managing accounts of others.               |
+| User          | Everything except these administrator areas. This includes adding, editing, and deleting books in the shared library. |
+| No access     | Waiting for approval. Cannot log in.                                                                                  |
 
 Your role belongs to your account. It stays the same when you switch between [User Profiles](./user-profiles.md).
 
-> ℹ️ The KapitelShelf API checks the login and role as well. Scripts that use the API also have to log in.
+> ⚠️ Every user can open every profile, and can add, edit, and delete books. Only give access to people you trust.
 
 ## Log In
 
 KapitelShelf asks you to log in before you can select a profile.
 
-1. Open KapitelShelf in your browser or in the [mobile app](../installation.md#mobile-android).
+### Log In with the Browser
+
+1. Open the address of your KapitelShelf.
 2. Enter your username and password and click **Log in**.
+3. Select your [profile](./user-profiles.md).
+
+### Log In with the Android App
+
+1. [Install the app](../installation.md#android-app) and open it.
+2. The first time, enter the address of your KapitelShelf API and tap **Continue**. Ask your administrator if you do not know it. It starts with `https://` and often ends with `/api`.
+3. Enter your username and password and tap **Log in**.
+4. Select your [profile](./user-profiles.md).
+
+### Good to Know
 
 After five wrong passwords, the account is locked for 15 minutes.
 
@@ -31,7 +45,7 @@ When your session expires, KapitelShelf asks you to log in again and then return
 
 ### Use an External Provider
 
-Your administrator first has to [set up the provider](../installation.md#external-login-openid-connect).
+This works in the browser and in the app. Your administrator first has to [set up the provider](../external-login.md).
 
 1. On the login page, click **Log in with ...** for your provider.
 2. Log in with your account at the provider.
@@ -56,7 +70,7 @@ If you logged in with an external provider, you are also logged out there. This 
 
 You stay logged in, but are logged out on all other devices.
 
-If you log in with an external provider, change your password there instead. If you forgot your password, ask an administrator to [reset it](#reset-a-password).
+If you log in with an external provider, change your password there instead. If you forgot your password, ask an administrator to [reset it](#reset-a-password). Are you the only administrator? See [Recover Administrator Access](#recover-administrator-access).
 
 ## Manage Accounts
 
@@ -108,6 +122,67 @@ Open the three-dot menu next to the user:
 
 > ⚠️ A deleted user of an external provider can log in there again, which creates a new account waiting for approval. Disable the account to block the user permanently.
 
+## Recover Administrator Access
+
+Can another administrator still log in? Then ask them to [reset your password](#reset-a-password) or [enable your account](#disable-or-delete-an-account). You do not need the steps below.
+
+Did you enter a wrong password too often? Wait 15 minutes and try again.
+
+If no administrator can log in anymore, you can restore access on the server. Your books and profiles are not affected.
+
+> ⚠️ [Create a backup](../migrations.md#create-a-backup) first. These steps change the database directly.
+
+### 1. Open the Database
+
+**Docker Compose**: run this in the folder of your `docker-compose.yaml`:
+
+```bash
+docker compose exec postgres psql -U kapitelshelf -d kapitelshelf
+```
+
+**Helm** with the bundled database:
+
+```bash
+kubectl exec -it kapitelshelf-database-0 --namespace kapitelshelf -- psql -U kapitelshelf -d kapitelshelf
+```
+
+If you use your own database, connect to it with your usual tool. Replace the first `kapitelshelf` if you changed the database username.
+
+### 2. Choose How to Recover
+
+**Option A: Make another user an administrator.** Use this if someone with the role **User** can still log in. Replace `their-username` with the exact username, then paste this and press **Enter**:
+
+```sql
+UPDATE "AspNetUserRoles"
+SET "RoleId" = (SELECT "Id" FROM "AspNetRoles" WHERE "Name" = 'Admin')
+WHERE "UserId" = (SELECT "Id" FROM "AspNetUsers" WHERE "UserName" = 'their-username');
+```
+
+It worked if you see `UPDATE 1`. If you see `UPDATE 0`, check the username. Enter `\q` to close the database. The user then logs out and in again, and can [reset your password](#reset-a-password).
+
+**Option B: Start over with new accounts.** Use this if nobody can log in.
+
+> ⚠️ This deletes **all accounts**. You have to create them again, and users of external providers have to be approved again.
+
+1. Paste this and press **Enter**:
+
+   ```sql
+   BEGIN;
+   DELETE FROM "AspNetUsers";
+   UPDATE "AdminSetup" SET "Completed" = false, "CodeHash" = NULL;
+   COMMIT;
+   ```
+
+2. Enter `\q` to close the database.
+3. Restart the API:
+
+   - Docker Compose: `docker compose restart api`
+   - Helm: `kubectl rollout restart deployment/kapitelshelf-api --namespace kapitelshelf`
+
+4. Open KapitelShelf. It shows the setup page again. [Get the setup code and create the administrator](../quickstart.md#2-create-the-first-administrator-account).
+
+> ℹ️ To avoid this in the future, give a second person you trust the role **Administrator**.
+
 ## Troubleshooting
 
 | Problem                                      | What to do                                                                                                                    |
@@ -115,6 +190,6 @@ Open the three-dot menu next to the user:
 | "Your account is waiting for approval"       | Ask an administrator to [approve you](#approve-a-user).                                                                       |
 | "Your account is disabled"                   | Ask an administrator to [enable it](#disable-or-delete-an-account).                                                           |
 | "Your username is already used"              | Another account already uses this username. Use a different username at your provider.                                        |
-| The provider reports an invalid redirect URI | Check both [redirect URIs](../installation.md#1-prepare-keycloak) at the provider and the address of your KapitelShelf API.   |
-| "KapitelShelf could not be reached"          | Check that the API is running and that KapitelShelf knows the [address of the frontend](../installation.md#frontend-address). |
-| "Your browser did not keep the login"        | Allow cookies for KapitelShelf. Also check that `KapitelShelf__Domain` is the address your browser uses to open the API.      |
+| The provider reports an invalid redirect URI | Check both [redirect addresses](../external-login.md#redirect-addresses) at the provider and the address of your KapitelShelf API.   |
+| "KapitelShelf could not be reached"          | Check that KapitelShelf is running and knows [its addresses](../installation.md#set-your-addresses). The Android app also needs [HTTPS](../https.md). |
+| "Your browser did not keep the login"        | Allow cookies for KapitelShelf. If that does not help, check [its addresses](../installation.md#set-your-addresses).      |

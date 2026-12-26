@@ -8,6 +8,7 @@ services:
       api:
         condition: service_healthy
     environment:
+      # The address you use in your browser to open the API. Must be the same as KapitelShelf__Domain below.
       VITE_KAPITELSHELF_API: http://localhost:5261
     ports:
       - "5173:5173"
@@ -27,12 +28,25 @@ services:
       timeout: 10s
     environment:
       KapitelShelf__DataDir: /var/lib/kapitelshelf/data
-      KapitelShelf__Database__Host: host.docker.internal:5432
+
+      KapitelShelf__Database__Host: postgres:5432
       KapitelShelf__Database__Username: kapitelshelf
-      KapitelShelf__Database__Password: kapitelshelf
+      KapitelShelf__Database__Password: kapitelshelf # Change this, and use the same password for POSTGRES_PASSWORD below.
+
       # The addresses you use in your browser to open the API and the frontend.
       KapitelShelf__Domain: http://localhost:5261
       KapitelShelf__FrontendDomain: http://localhost:5173
+
+      # Optional: choose your own setup code with 32 to 256 characters. It is generated if you leave this out.
+      # KapitelShelf__SetupCode: your-private-setup-code
+
+      # Optional: log in with Keycloak, Authentik, or another provider, see docs/external-login.md
+      # KapitelShelf__OpenIdConnectProviders__0__Name: keycloak
+      # KapitelShelf__OpenIdConnectProviders__0__DisplayName: Keycloak
+      # KapitelShelf__OpenIdConnectProviders__0__Authority: https://keycloak.example.com/realms/myrealm
+      # KapitelShelf__OpenIdConnectProviders__0__ClientId: kapitelshelf
+      # KapitelShelf__OpenIdConnectProviders__0__ClientSecret: your-client-secret
+      #
       # Uncomment the URL for each reader service you enable below.
       # KapitelShelf__Translation__BaseUrl: http://libretranslate:5000
       # KapitelShelf__Translation__DictionaryBaseUrl: http://wiktapi:3000
@@ -58,8 +72,6 @@ services:
       POSTGRES_DB: kapitelshelf
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
 
   # ----- AI -----
   # Comment in and follow instructions in [AI: Ollama Provider](../../docs/ai.md#ollama-provider) to enable AI

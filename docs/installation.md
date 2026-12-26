@@ -1,213 +1,155 @@
 # Installation Guide
 
-Installation methods:
+This guide shows you how to install KapitelShelf for the first time.
 
-- [Helm Chart](#helm-chart)
-- [docker-compose](#docker-compose)
-- [Docker (Standalone)](#docker-standalone)
-- [Mobile (Android)](#mobile-android)
+KapitelShelf consists of three parts: the **website** you open in your browser (called _frontend_), the **API** that manages your books and logins, and a **PostgreSQL database**.
 
-Enable additional features:
+## Choose an Installation Method
 
-- [External Login (OpenID Connect)](#external-login-openid-connect)
-- [Enable Translations and Dictionary Lookup](#enable-translations-and-dictionary-lookup)
+| Method                                    | Choose it if                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| [Docker Compose](#docker-compose)         | You have a home server, NAS, or PC with Docker. The easiest way for most users. |
+| [Helm](#helm)                             | You already run a Kubernetes cluster.                                           |
+| [Docker (Standalone)](#docker-standalone) | You want to manage each container and the database yourself.                    |
 
-<br />
+After the installation:
 
----
+1. [Create the first administrator account](./quickstart.md#2-create-the-first-administrator-account).
+2. [Set up HTTPS](./https.md) if you open KapitelShelf over the internet or want to use the Android app.
+3. _Optional:_ [Install the Android app](#android-app), [connect an external login](./external-login.md), or [enable translations](#enable-translations-and-dictionary-lookup).
 
-<br />
+> ℹ️ Do you already use KapitelShelf? Follow the [Upgrade and Migration Guide](./migrations.md) instead.
 
-> ⚠️ KapitelShelf relies on a PostgreSQL database, but the docker images **do not** include a database server - you must configure your own PostgreSQL connection via environment variables.
+## Docker Compose
 
-> ℹ️ If you'd prefer not to install and manage PostgreSQL yourself, either the below helm chart or the docker-compose file will automatically set up and configure a PostgreSQL instance for you.
+1. Download the example [docker-compose.yaml](../examples/docker-compose/docker-compose.yaml) into a new folder.
+2. Open the file and replace the database password `kapitelshelf` with your own. It is used twice: as `KapitelShelf__Database__Password` and as `POSTGRES_PASSWORD`. Both must be the same.
+3. Do you want to open KapitelShelf from other devices? Replace `localhost` in the three [addresses](#set-your-addresses).
+4. Start KapitelShelf from that folder:
 
-## Helm Chart
+   ```bash
+   docker compose up -d
+   ```
 
-Deploy KapitelShelf to your Kubernetes cluster using a Helm chart. This option installs all core components (frontend, API) and can optionally provision a bundled PostgreSQL database.
+5. Open `http://localhost:5173`, or the address you configured. The first start can take a minute.
 
-For a detailed installation and configuration options see the Helm chart's [README](../helm/kapitelshelf/README.md).
+Now [create the first administrator account](./quickstart.md#2-create-the-first-administrator-account).
 
-## docker-compose
+> ⚠️ Set the database password before the first start. Changing `POSTGRES_PASSWORD` later has no effect on an existing database.
 
-You can find an example `docker-compose.yaml` file in [examples/docker-compose](../examples/docker-compose/docker-compose.yaml).
+## Helm
 
-To choose the initial administrator setup code yourself, add `KapitelShelf__SetupCode` under `services.api.environment` before starting the containers. Set it to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. Keep the value private and use it during [administrator setup](./quickstart.md#2-create-the-first-administrator-account). If you omit it, the API generates a code in its data volume.
+See the [Helm Chart README](../helm/kapitelshelf/README.md#installing-the-chart) for the installation and all configuration options.
 
 ## Docker (Standalone)
 
-If you prefer to manage each container yourself.
+You need a running PostgreSQL server with an empty database named `kapitelshelf`.
 
-### Registry
+1. Start the API. Replace the database host, username, and password with yours:
 
-The docker images are published on:
+   ```bash
+   docker run -d \
+       --name=kapitelshelf-api \
+       -p 5261:5261 \
+       -e KapitelShelf__Database__Host=192.168.0.10:5432 \
+       -e KapitelShelf__Database__Username=kapitelshelf \
+       -e KapitelShelf__Database__Password=your-database-password \
+       -e KapitelShelf__Domain=http://localhost:5261 \
+       -e KapitelShelf__FrontendDomain=http://localhost:5173 \
+       -v ./data:/var/lib/kapitelshelf/data \
+       --restart unless-stopped \
+       thomasmiller01/kapitelshelf-api
+   ```
 
-|          | Image                                  | Registries                                                                                                                                                                  |
-| -------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend | `thomasmiller01/kapitelshelf-frontend` | [DockerHub](https://hub.docker.com/r/thomasmiller01/kapitelshelf-frontend) • [ghcr.io](https://github.com/thomasmiller01/KapitelShelf/pkgs/container/kapitelshelf-frontend) |
-| API      | `thomasmiller01/kapitelshelf-api`      | [DockerHub](https://hub.docker.com/r/thomasmiller01/kapitelshelf-api) • [ghcr.io](https://github.com/thomasmiller01/KapitelShelf/pkgs/container/kapitelshelf-api)           |
+2. Start the website:
 
-Starting with KapitelShelf **0.4.0**, the frontend, API, Android app, and Helm chart share one release version. Use the same exact version tag for both images when pinning a deployment. Every release includes all components, even when only one changed. Release notes and downloads are available in [KapitelShelf Releases](https://github.com/ThomasMiller01/KapitelShelf/releases/latest).
+   ```bash
+   docker run -d \
+       --name=kapitelshelf-frontend \
+       -p 5173:5173 \
+       -e VITE_KAPITELSHELF_API=http://localhost:5261 \
+       --restart unless-stopped \
+       thomasmiller01/kapitelshelf-frontend
+   ```
 
-### Frontend
+3. Open `http://localhost:5173` and [create the first administrator account](./quickstart.md#2-create-the-first-administrator-account).
 
-```bash
-docker run -d \
-    --name=kapitelshelf-frontend \
-    -p 5173:5173 \
-    -e VITE_KAPITELSHELF_API=http://localhost:5261 \
-    --restart unless-stopped \
-    thomasmiller01/kapitelshelf-frontend
-```
+> ⚠️ Keep the `data` folder. It contains your book files, and the keys that keep your users logged in.
 
-#### Environment Variables
+### Images
 
-| Environment Variable    | Default                 |
-| ----------------------- | ----------------------- |
-| `VITE_KAPITELSHELF_API` | `http://localhost:5261` |
+The images are available on Docker Hub ([frontend](https://hub.docker.com/r/thomasmiller01/kapitelshelf-frontend), [API](https://hub.docker.com/r/thomasmiller01/kapitelshelf-api)) and GitHub ([frontend](https://github.com/thomasmiller01/KapitelShelf/pkgs/container/kapitelshelf-frontend), [API](https://github.com/thomasmiller01/KapitelShelf/pkgs/container/kapitelshelf-api)).
 
-### API
+To stay on a fixed version, add the same version tag to both images. You find all versions under [Releases](https://github.com/ThomasMiller01/KapitelShelf/releases).
 
-```bash
-docker run -d \
-    --name=kapitelshelf-api \
-    -p 5261:5261 \
-    -e KapitelShelf__DataDir=/var/lib/kapitelshelf/data \
-    -e KapitelShelf__Database__Host=host.docker.internal:5432 \
-    -e KapitelShelf__Database__Username=kapitelshelf \
-    -e KapitelShelf__Database__Password=kapitelshelf \
-    -e KapitelShelf__Domain=http://localhost:5261 \
-    -v ./data:/var/lib/kapitelshelf/data \
-    --restart unless-stopped \
-    thomasmiller01/kapitelshelf-api
-```
+## Configuration
 
-#### Environment Variables
+These settings are for Docker Compose and standalone Docker. With Helm, the chart sets them for you.
 
-| Environment Variable               | Default                         | Settings Path (appsettings.json) |
-| ---------------------------------- | ------------------------------- | -------------------------------- |
-| `KapitelShelf__SetupCode`          | Generated in the data directory | `KapitelShelf.SetupCode`         |
-| `KapitelShelf__DataDir`            | `/var/lib/kapitelshelf/data`    | `KapitelShelf.DataDir`           |
-| `KapitelShelf__Database__Host`     | `host.docker.internal:5432`     | `KapitelShelf.Database.Host`     |
-| `KapitelShelf__Database__Username` | `kapitelshelf`                  | `KapitelShelf.Database.Username` |
-| `KapitelShelf__Database__Password` | `kapitelshelf`                  | `KapitelShelf.Database.Password` |
-| `KapitelShelf__Domain`             | `http://localhost:5261`         | `KapitelShelf.Domain`            |
-| `KapitelShelf__FrontendDomain`     | `http://localhost:5173`         | `KapitelShelf.FrontendDomain`    |
+### Set Your Addresses
 
-#### Frontend Address
+KapitelShelf must know the addresses you type into your browser. Otherwise, it cannot load data or log you in.
 
-For the login to work, the API must know the addresses you use in your browser. With Helm or on `http://localhost:5173`, there is nothing to do. Otherwise, set both on the API container:
+| Setting                        | Container | What to enter                | Example                    |
+| ------------------------------ | --------- | ---------------------------- | -------------------------- |
+| `VITE_KAPITELSHELF_API`        | Frontend  | The address of the API.      | `http://192.168.0.10:5261` |
+| `KapitelShelf__Domain`         | API       | The same address of the API. | `http://192.168.0.10:5261` |
+| `KapitelShelf__FrontendDomain` | API       | The address of the website.  | `http://192.168.0.10:5173` |
 
-- `KapitelShelf__Domain`: the address of the API, for example `http://192.168.0.10:5261`
-- `KapitelShelf__FrontendDomain`: the address of KapitelShelf itself, for example `http://192.168.0.10:5173`
+- Enter the addresses exactly as in your browser, including `http://` or `https://` and the port, and without a `/` at the end.
+- `localhost` only works on the computer that runs KapitelShelf.
+- Use the same domain and either `http` or `https` for both, for example `https://books.example.com` and `https://api.example.com`. Browsers do not send the login between unrelated domains.
 
-> ⚠️ KapitelShelf cannot load data if you open it with an address that is not configured here. A different port also counts as a different address. Use the same domain for both, for example `https://books.example.com` and `https://api.example.com`, because browsers do not send the login between unrelated domains.
+After a change, run `docker compose up -d` again. With standalone Docker, remove the container and create it again with the new settings.
 
-To choose your own initial administrator setup code, set `KapitelShelf__SetupCode` on the API container to a private, randomly generated value of 32 to 256 characters with no leading or trailing whitespace. For example, add `-e 'KapitelShelf__SetupCode=your-private-code'` to the API command above and replace the placeholder with your code. Keep the value private and use it during [administrator setup](./quickstart.md#2-create-the-first-administrator-account). If you omit it, the API generates a code in its data directory.
+### All Settings
 
-## Mobile (Android)
+**Frontend container**
+
+| Setting                 | Default                 | Description             |
+| ----------------------- | ----------------------- | ----------------------- |
+| `VITE_KAPITELSHELF_API` | `http://localhost:5261` | The address of the API. |
+
+**API container**
+
+| Setting                                | Default                      | Description                                                                                                                                                 |
+| -------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KapitelShelf__Domain`                 | `http://localhost:5261`      | The address of the API.                                                                                                                                     |
+| `KapitelShelf__FrontendDomain`         | `http://localhost:5173`      | The address of the website. The default only applies while the API runs on `localhost`.                                                                     |
+| `KapitelShelf__SetupCode`              | Generated for you            | Your own code for [creating the first administrator](./quickstart.md#2-create-the-first-administrator-account), with 32 to 256 characters. Keep it private. |
+| `KapitelShelf__OpenIdConnectProviders` | None                         | Log in with Keycloak, Authentik, and others. See [External Login](./external-login.md).                                                                     |
+| `KapitelShelf__Database__Host`         | `host.docker.internal`       | The address of the database, with an optional port, for example `192.168.0.10:5432`.                                                                        |
+| `KapitelShelf__Database__Username`     | `kapitelshelf`               | The database user.                                                                                                                                          |
+| `KapitelShelf__Database__Password`     | `kapitelshelf`               | The database password.                                                                                                                                      |
+| `KapitelShelf__DataDir`                | `/var/lib/kapitelshelf/data` | The folder inside the container for book files and login keys. Always store it in a volume.                                                                 |
+| `KapitelShelf__Translation__...`       | None                         | See [Enable Translations and Dictionary Lookup](#enable-translations-and-dictionary-lookup).                                                                |
+
+The rules for passwords, sessions, and locked accounts are fixed. You find them in [Accounts and Login](./references/accounts.md#log-in).
+
+## Android App
 
 > [Why is KapitelShelf only available on Android and not on iOS?](./faq.md#why-is-kapitelshelf-only-available-on-android-and-not-on-ios)
 
-> ⚠️ To use the mobile app, you must first have a KapitelShelf backend up and running.
+The app connects to your own KapitelShelf, so install that first.
 
-The easiest way to do this is by using either:
+> ⚠️ The app only works with an `https://` address. See [HTTPS and Reverse Proxy](./https.md).
 
-- [Helm Chart](#helm-chart) - recommended for Kubernetes setups
-- [docker-compose](#docker-compose) - simple and local, but make sure your backend is reachable over the network from your mobile device
+1. On your Android device, open the [latest KapitelShelf release](https://github.com/ThomasMiller01/KapitelShelf/releases/latest).
+2. Under **Assets**, download `KapitelShelf-x.y.z.apk`. Use the same version as your KapitelShelf server.
+3. Open the downloaded file to install it. Android may ask you to allow installing unknown apps.
+4. Open the app and enter the address of your **API**, for example `https://kapitelshelf.example.com/api`. Then tap **Continue**.
 
-Once your backend is running:
+   <img src="./.attachments/installation/mobile/setup-backend.jpg" alt="Enter the address of the API" width="300"/>
 
-1. Visit the [KapitelShelf Releases](https://github.com/ThomasMiller01/KapitelShelf/releases/latest).
-2. Locate the latest **KapitelShelf vx.y.z** release. Older releases use component-specific names such as `frontend@x.y.z`.
-3. Under **Assets**, download the APK file named `KapitelShelf-x.y.z.apk` _(with `x.y.z` being the version of the release)_.
-4. Install this APK on your Android device. You may need to enable "Install unknown apps" in your Android settings.
+5. [Log in](./references/accounts.md#log-in-with-the-android-app) with your account.
 
-Once installed, open the app. You'll be prompted to configure the URL of your KapitelShelf backend:
-
-<img src="./.attachments/installation/mobile/setup-backend.jpg" alt="Setup backend" width="300"/>
-
-Then [log in](./references/accounts.md#log-in) with your account, like in the web app.
-
-You can change the URL on the login page. While logged in as an administrator, you can also change it by opening **Settings** > **General** in the left sidebar and clicking the **Change API URL** button:
+To connect to a different KapitelShelf later, tap **Change API URL** on the login page. Administrators also find it under **Settings** > **General**.
 
 <img src="./.attachments/installation/mobile/change-backend.jpg" alt="Change API URL" width="300"/>
 
 ## External Login (OpenID Connect)
 
-Let your users log in with an account they already have, for example through Keycloak. You can add as many login providers as you like. Local accounts keep working alongside them.
-
-The steps below use Keycloak. Replace `https://kapitelshelf.example.com/api` with the address of your KapitelShelf API.
-
-> ⚠️ With Docker, set `KapitelShelf__Domain` to the exact address you use to open the KapitelShelf API in your browser. With Helm, this is set for you.
-
-> ℹ️ Do you use Docker with different addresses for KapitelShelf and its API? Then also set the [frontend address](#frontend-address).
-
-### 1. Prepare Keycloak (or other provider)
-
-1. Open your realm and create a new **OpenID Connect** client named `kapitelshelf`.
-2. Turn on **Client authentication** and leave **Standard flow** enabled.
-3. Under **Valid redirect URIs**, enter the address of your KapitelShelf API followed by `/signin-oidc/` and the provider name:
-
-   ```text
-   https://kapitelshelf.example.com/api/signin-oidc/keycloak
-   ```
-
-4. Under **Valid post logout redirect URIs**, enter the same address with `/signout-callback-oidc/` instead. Without it, Keycloak shows an error when your users log out.
-
-   ```text
-   https://kapitelshelf.example.com/api/signout-callback-oidc/keycloak
-   ```
-
-5. Save the client and copy the **Client secret** from the **Credentials** tab.
-
-### 2. Add the Provider to KapitelShelf
-
-You need the following details:
-
-| Setting       | What to enter                                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Name          | A short, unique name, for example `keycloak`. Use only lowercase letters, numbers, and hyphens.                   |
-| Display name  | The name your users see, for example `Keycloak`.                                                                  |
-| Authority     | The address of your Keycloak realm, for example `https://keycloak.example.com/realms/myrealm`. HTTPS is required. |
-| Client ID     | The name of the client you created, for example `kapitelshelf`.                                                   |
-| Client secret | The secret you copied from Keycloak.                                                                              |
-
-> ⚠️ Choose the name carefully and do not change it later. Otherwise, users of this provider can no longer access their accounts.
-
-**Helm**
-
-Add the provider to your values file and upgrade your release. For more providers, add more entries to the list.
-
-```yaml
-global:
-  openIdConnectProviders:
-    - name: keycloak
-      displayName: Keycloak
-      authority: https://keycloak.example.com/realms/myrealm
-      clientId: kapitelshelf
-      clientSecret: your-client-secret
-```
-
-**Docker Compose**
-
-Add the provider under `services.api.environment` and run `docker compose up -d`. For more providers, repeat the lines with `1`, `2`, and so on instead of `0`.
-
-```yaml
-KapitelShelf__OpenIdConnectProviders__0__Name: keycloak
-KapitelShelf__OpenIdConnectProviders__0__DisplayName: Keycloak
-KapitelShelf__OpenIdConnectProviders__0__Authority: https://keycloak.example.com/realms/myrealm
-KapitelShelf__OpenIdConnectProviders__0__ClientId: kapitelshelf
-KapitelShelf__OpenIdConnectProviders__0__ClientSecret: your-client-secret
-```
-
-**Docker (Standalone)**
-
-Pass the same settings with `-e` when you create the API container, for example `-e KapitelShelf__OpenIdConnectProviders__0__Name=keycloak`.
-
-### 3. Log In and Approve Users
-
-New users need your approval before they can use KapitelShelf. See [Accounts and Login](./references/accounts.md) for how to log in and approve them.
+Let your users log in with Keycloak, Authentik, or another provider. See [External Login](./external-login.md).
 
 ## Enable Translations and Dictionary Lookup
 

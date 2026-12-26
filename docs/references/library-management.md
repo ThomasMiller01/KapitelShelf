@@ -32,7 +32,7 @@ For most fields, you can edit items directly in the table:
 2. Modify the value as needed.
 3. Press **Enter** to save or **Escape** to cancel.
 
-> ℹ️ Changes are saved immediately to the backend.
+> ℹ️ Changes are saved immediately.
 
 ### Delete Items
 

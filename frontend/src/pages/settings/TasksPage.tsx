@@ -26,10 +26,8 @@ export const TasksPage = (): ReactElement => {
 
   return (
     <Box padding="20px">
-      <Typography variant="h5" gutterBottom>
-        Tasks
-      </Typography>
-      <Stack direction="row" justifyContent="end">
+      <Stack direction="row" alignItems="center" justifyContent="space-between">
+        <Typography variant="h5">Tasks</Typography>
         <HiddenFilter
           items={tasks ?? []}
           settingsKey="tasks.hide.categories"
