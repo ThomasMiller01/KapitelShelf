@@ -26,6 +26,9 @@ KapitelShelf asks you to log in before you can select a profile.
 
 1. Open the address of your KapitelShelf.
 2. Enter your username and password and click **Log in**.
+
+   ![Login page](../.attachments/references/accounts/login_page.png)
+
 3. Select your [profile](./user-profiles.md).
 
 ### Log In with the Android App
@@ -33,6 +36,9 @@ KapitelShelf asks you to log in before you can select a profile.
 1. [Install the app](../installation.md#android-app) and open it.
 2. The first time, enter the address of your KapitelShelf API and tap **Continue**. Ask your administrator if you do not know it. It starts with `https://` and often ends with `/api`.
 3. Enter your username and password and tap **Log in**.
+
+   <img src="../.attachments/installation/mobile/login-page.png" alt="Login page in the Android app" width="300"/>
+
 4. Select your [profile](./user-profiles.md).
 
 ### Good to Know
@@ -56,6 +62,8 @@ This works in the browser and in the app. Your administrator first has to [set u
 
 Open the profile menu in the top-right corner and click your profile name. Below your profile, the **Account** section shows your username, your role, and how you log in.
 
+![Account section](../.attachments/references/accounts/account_section.png)
+
 ## Log Out
 
 Open the profile menu in the top-right corner and click **Log out**. You also find this button below the profile selection. Logging out also clears the active profile in this browser.
@@ -77,6 +85,8 @@ If you log in with an external provider, change your password there instead. If 
 Administrators manage all accounts under **Settings** > **Accounts** in the sidebar.
 
 Accounts with a KapitelShelf password are listed first, followed by one list for each external provider.
+
+![Manage accounts](../.attachments/references/accounts/manage_accounts.png)
 
 There is no public registration. New users get access in one of two ways:
 

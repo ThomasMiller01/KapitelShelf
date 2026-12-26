@@ -9,7 +9,7 @@ Merge duplicate series to keep your catalogue tidy when titles vary slightly.
 **Solution:** Merge a source series into a target series in a few clicks.
 
 1. Open the series you want to remove and select the **three dots** menu.
-2. Click **Merge Series**.
+2. Click **Merge with Series**.
 
    ![Merge Series Button](../.attachments/references/series-management/merge_series_button.png)
 

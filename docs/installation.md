@@ -139,13 +139,13 @@ The app connects to your own KapitelShelf, so install that first.
 3. Open the downloaded file to install it. Android may ask you to allow installing unknown apps.
 4. Open the app and enter the address of your **API**, for example `https://kapitelshelf.example.com/api`. Then tap **Continue**.
 
-   <img src="./.attachments/installation/mobile/setup-backend.jpg" alt="Enter the address of the API" width="300"/>
+   <img src="./.attachments/installation/mobile/setup-backend.png" alt="Enter the address of the API" width="300"/>
 
 5. [Log in](./references/accounts.md#log-in-with-the-android-app) with your account.
 
 To connect to a different KapitelShelf later, tap **Change API URL** on the login page. Administrators also find it under **Settings** > **General**.
 
-<img src="./.attachments/installation/mobile/change-backend.jpg" alt="Change API URL" width="300"/>
+<img src="./.attachments/installation/mobile/change-backend.png" alt="Change API URL" width="300"/>
 
 ## External Login (OpenID Connect)
 

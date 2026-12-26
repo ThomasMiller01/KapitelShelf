@@ -38,6 +38,8 @@ kubectl get secret kapitelshelf-setup --namespace kapitelshelf -o go-template='{
 
 When you open KapitelShelf for the first time, it shows the setup page.
 
+![Setup page](./.attachments/references/accounts/setup_page.png)
+
 1. Enter your **setup code**, a **username**, and a **password** of at least 15 characters.
 2. Repeat the password and click **Create administrator**.
 

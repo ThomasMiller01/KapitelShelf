@@ -2,6 +2,8 @@
 
 Global settings affect the entire KapitelShelf instance rather than a single user. Open them with **Settings** > **General** in the sidebar. Only [administrators](./accounts.md#roles) can open and change them.
 
+![General settings](../.attachments/references/global-settings/general_settings.png)
+
 ## Watchlist
 
 | Setting                     | Default | Description                                                                                       |

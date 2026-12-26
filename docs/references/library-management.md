@@ -11,6 +11,8 @@ Manage a potentially large number of books in your library through dedicated tab
 
 The Manage Library page displays tabs for each manageable item: **Series**, **Books**, **Authors**, **Categories** and **Tags**.
 
+![Manage Library page](../.attachments/references/library-management/manage_library_page.png)
+
 ## Common Features
 
 All management tabs share consistent functionality for browsing and organizing your library items.

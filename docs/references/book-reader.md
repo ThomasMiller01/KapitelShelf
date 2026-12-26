@@ -33,6 +33,8 @@ If a local file is better handled by another app, **Download** remains available
 
 ## Move Through the Book
 
+![Book reader](../.attachments/references/book-reader/reader_view.png)
+
 The toolbar and timeline stay visible on desktop. On mobile, tap the reading page to show or hide them. With keyboard focus on the mobile reading page, press Enter or Space to toggle them.
 
 - On desktop, use the arrows beside the page or the left and right arrow keys to slide to the adjacent page.
@@ -64,6 +66,8 @@ For server setup, see [Enable Translations and Dictionary Lookup](../installatio
 
 - To translate, select a word or a phrase of up to 250 characters and choose the target language. KapitelShelf remembers the dialog's target language on this browser or Android installation. If automatic source detection picks the wrong language, choose the source under **From**.
 - To look up a definition, select a single word and read the results under **Dictionary**. Definitions depend on the imported Wiktionary editions and their entries.
+
+![Dictionary and translation](../.attachments/references/book-reader/translation_dictionary_dialog.png)
 
 ## Resume Reading
 
