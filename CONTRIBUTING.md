@@ -44,7 +44,7 @@ Document the commands you ran in the PR description so reviewers can reproduce y
 - Link related issues with `Fixes #<issue-number>` or `Closes #<issue-number>` in the PR body when applicable.
 - Include screenshots or screen recordings for UI changes. If you cannot provide them, explain why.
 - Update translations, schemas, and generated files when behaviour changes.
-- After approval, maintainers will merge using squash merges for feature branches. Release branches follow the merge strategy documented in the [Development Guide](./docs/development.md#release-management).
+- After approval, maintainers will merge using squash merges for feature branches. Release branches follow the merge strategy documented in the [Development Guide](./docs/development/contributing-and-releases.md#release-management).
 
 ## Documentation Style
 

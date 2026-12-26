@@ -11,16 +11,15 @@ It supports both digital books (EPUB, PDF, etc.) and physical collections, with 
 ## Features
 
 - Manage physical and digital books with file support
-- Built-in reader for supported local files with chapter navigation, a reading timeline, font and page color controls, and cross-device reading progress
-- Browse and search books, series, author and tags
+- Built-in reader with synced reading progress, translations and dictionary lookup
+- Browse and search books, series, authors and tags
 - Shelves and filtering (tags, categories, series, location) _(planned)_
 - Import and sync books from cloud storages (OneDrive)
-  - Bulk import from CSV ([see References](docs/references/book-management.md#bulk-import-from-csv))
-- Full user metadata editing (notes, favourite)
-  - Import metadata from Amazon, Google and OpenLibrary ([see References](docs/references/metadata.md#import-metadata-for-a-book))
+- Import metadata from Amazon, Google and OpenLibrary
+- Watchlist for upcoming volumes of your series
 - User Profiles that sync settings across devices
-- AI features like automatic metadata generation and AI search
-- Responsive UI (desktop, tablet, mobile)
+- User accounts and external login (Keycloak, Authentik, etc.)
+- AI features like automatic metadata generation
 - Available on Web and Android
 - OPDS support for eReaders _(planned)_
 

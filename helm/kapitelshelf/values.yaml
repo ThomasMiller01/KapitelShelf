@@ -28,7 +28,7 @@ global:
   namespace: kapitelshelf
 
   # -- External OpenID Connect login providers, e.g. Keycloak.<br />
-  # See [External Login](../../docs/installation.md#external-login-openid-connect) for more information.<br />
+  # See [External Login](../../docs/external-login.md) for more information.<br />
   # e.g.<br />
   # openIdConnectProviders:<br />
   #   - name: keycloak<br />

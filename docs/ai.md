@@ -13,7 +13,7 @@ KapitelShelf supports optional AI-powered features such as **semantic search** a
 
 ## What you need
 
-To use AI features in KapitelShelf, you must set up **one supported AI provider** and make it reachable by the KapitelShelf backend.
+To use AI features in KapitelShelf, you must set up **one supported AI provider** and make sure the KapitelShelf server can reach it.
 
 ### Ollama provider
 
@@ -23,7 +23,7 @@ You need a **running Ollama server**, which can be hosted:
 - on a server in your network
 - inside a Docker container
 
-KapitelShelf does not care **where** Ollama runs, it only needs an HTTP endpoint it can access.
+KapitelShelf does not care **where** Ollama runs, it only needs an address it can open.
 
 For docker-based setups, see the official Ollama documentation: [docs.ollama.com](https://docs.ollama.com/docker).
 
@@ -33,10 +33,9 @@ Once Ollama is running, configure it in KapitelShelf:
 
 In **KapitelShelf -> Settings -> General -> AI**:
 
-1. Enable AI features
-2. Select provider: **Ollama**
-3. Enter the Ollama server URL, for example: `http://host.docker.internal:11434`
-4. KapitelShelf will automatically try the configuration
+1. Under **AI Provider**, select **Ollama**
+2. Enter the Ollama server URL, for example: `http://host.docker.internal:11434`. With the bundled Ollama, use `http://ollama:11434` for the Docker Compose example, or `http://<release name>-ollama:11434` for Helm, for example `http://kapitelshelf-ollama:11434`
+3. KapitelShelf will automatically try the configuration
 
 No API key is required when using Ollama.
 
@@ -53,5 +52,5 @@ You can now use AI-powered features such as semantic search.
 If AI features do not work as expected:
 
 - Ensure the Ollama server is running
-- Verify the configured URL is reachable from the KapitelShelf backend
-- Check the KapitelShelf backend logs for connection or timeout errors
+- Verify the configured URL is reachable from the KapitelShelf server
+- Check the logs of the KapitelShelf API for connection or timeout errors

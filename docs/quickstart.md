@@ -10,19 +10,31 @@ Open your browser and navigate to your KapitelShelf instance.
 http://localhost:5173
 ```
 
-> ℹ️ The exact URL depends on how KapitelShelf was installed. <br /> **docker-compose** or **Docker** deployments typically use the address above. <br /> **Helm** deployments should use the URL configured via the `frontend.ingress` value.
+> ℹ️ The address depends on your installation. With **Docker**, it is the one above unless you [changed it](./installation.md#set-your-addresses). With **Helm**, it is the domain in your values file.
 
 ## 2. Create the First Administrator Account
 
-Before you can start using KapitelShelf, you first have to create an administrator account. To do this, you need a setup code.
+KapitelShelf needs one administrator before anyone can log in. To make sure that only you can create it, KapitelShelf asks for a one-time **setup code**.
 
-Keep your setup code private. Anyone who has it can create the first administrator account. Find it using the method for your installation.
+First, get your setup code:
 
-| Installation      | Where to find the setup code                                                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Helm              | In your Kubernetes dashboard, open **Secrets** in the deployment namespace. Reveal the decoded **code** field of **kapitelshelf-setup**. If you changed the chart name, look for the Secret ending in `-setup`.                      |
-| Docker Compose    | Use the value you configured for `KapitelShelf__SetupCode`. If you did not set one, open `admin-setup-code.txt` in the API data directory, usually named `<project>_kapitelshelf_data`, using a volume browser.                      |
-| Standalone Docker | Use the value you configured for `KapitelShelf__SetupCode`. If you did not set one, open `admin-setup-code.txt` in the API data directory. With the installation guide's example, this is `./data/admin-setup-code.txt` on the host. |
+**Docker Compose**: run this in the folder of your `docker-compose.yaml`:
+
+```bash
+docker compose exec api cat /var/lib/kapitelshelf/data/admin-setup-code.txt
+```
+
+**Helm**: run this, or open the Secret `kapitelshelf-setup` in your Kubernetes dashboard:
+
+```bash
+kubectl get secret kapitelshelf-setup --namespace kapitelshelf -o go-template='{{.data.code | base64decode}}'
+```
+
+**Docker (Standalone)**: open the file `admin-setup-code.txt` in the data folder you chose, for example `./data`.
+
+> ℹ️ Did you choose your own code with `KapitelShelf__SetupCode`? Then use that one.
+
+> ⚠️ Keep the code private. Anyone who has it can create the administrator before you do.
 
 When you open KapitelShelf for the first time, it shows the setup page.
 
@@ -31,13 +43,13 @@ When you open KapitelShelf for the first time, it shows the setup page.
 
 You are now logged in as administrator. The setup code can no longer be used.
 
-> ℹ️ Lost the code before creating the account? Set a new one and restart the API. For Helm, change it in the setup Secret.
+> ℹ️ Is the code not accepted? Set your own with [`KapitelShelf__SetupCode`](./installation.md#all-settings) and start the API again. With Helm, change it in the Secret and restart the API.
 
 To give other people access, see [Accounts and Login](./references/accounts.md).
 
 ## 3. Create Your First User Profile
 
-A user profile stores personalised settings, ratings and reading metadata. Create one to begin using KapitelShelf.
+A user profile stores your personal settings, ratings, and reading progress. Create one to begin using KapitelShelf.
 
 1. Click the **`+` (plus)** button to open the new profile dialog.
 
@@ -60,7 +72,7 @@ Start curating your collection by adding a title manually.
    ![Create Book Button](./.attachments/references/book-management/manual/create_book.png)
 
 3. Fill in the book details such as title and description.
-4. _Optional:_ Import richer metadata using the workflow described in [Import Metadata for a Book](./references.md#import-metadata-for-a-book).
+4. _Optional:_ Import richer metadata using the workflow described in [Import Metadata for a Book](./references/metadata.md#import-metadata-for-a-book).
 5. Click **Create Book** at the bottom-right to save it.
 
 Your new book immediately appears in your personal library.
@@ -73,7 +85,7 @@ Browse the collection you have built and dive into each series.
 
    ![Visit Library](./.attachments/references/library-and-search/library/visit_library.png)
 
-> ℹ️ Series act as containers for books. To focus on a single series, open it from the list and explore the options described in [Library and Search](./references.md#library-and-search).
+> ℹ️ Series act as containers for books. To focus on a single series, open it from the list and explore the options described in [Library and Search](./references/library-and-search.md).
 
 ## 6. Open a Book in the Built-In Reader
 

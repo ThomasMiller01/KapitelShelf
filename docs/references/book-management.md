@@ -117,7 +117,7 @@ Confirm the action via the red **Delete** button in the dialog.
 
 ## Book Rating
 
-Book ratings are stored as part of user-specific metadata on a per-user basis. On a Book detail page you can:
+Every user profile has its own ratings. On a book detail page you can:
 
 - **Add new rating**: Use the star icon to select a value, the rating is saved to your active profile.
 - **Edit existing rating**: Click the edit icon to update your rating.
@@ -125,6 +125,6 @@ Book ratings are stored as part of user-specific metadata on a per-user basis. O
 
 Calculated averages for the book (and for series) are computed from all user ratings and displayed alongside your personal value.
 
-For more information about book ratings, see [Book Rating](./ratings.md).
+For more information about book ratings, see [Book Rating](./book-ratings.md).
 
 ![Book Rating](../.attachments/references/book-management/book-rating.png)

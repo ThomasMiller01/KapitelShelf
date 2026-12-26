@@ -2,13 +2,31 @@
 
 KapitelShelf helm chart for deploying the KapitelShelf application stack, including optional PostgreSQL database support. Provides a flexible setup for both self-contained and external database configurations.
 
-![Version: 0.5.3](https://img.shields.io/badge/Version-0.5.3-informational?style=flat-square) 
+![Version: 0.5.3](https://img.shields.io/badge/Version-0.5.3-informational?style=flat-square)
 
 **Homepage:** <https://github.com/ThomasMiller01/KapitelShelf>
 
 ## Additional Information
 
 This Helm chart is primarily intended to deploy **KapitelShelf**, including all necessary components like the frontend and API components.
+
+## Installing the Chart
+
+```console
+$ helm repo add KapitelShelf https://thomasmiller01.github.io/KapitelShelf/helm
+$ helm repo update
+$ helm install kapitelshelf KapitelShelf/KapitelShelf --namespace kapitelshelf --create-namespace --values values.yaml
+```
+
+Then [create the first administrator account](../../docs/quickstart.md#2-create-the-first-administrator-account). For a step-by-step guide, see the [Installation Guide](../../docs/installation.md#helm). You can find example values files in [Examples](../../examples/README.md#helm).
+
+To update an existing installation, see the [Upgrade and Migration Guide](../../docs/migrations.md).
+
+### Login and HTTPS
+
+- **HTTPS:** Set `frontend.ingress.tls` and `api.ingress.tls`. Required for the Android app. See [HTTPS and Reverse Proxy](../../docs/https.md#helm).
+- **External login:** Add Keycloak, Authentik, or another provider to `global.openIdConnectProviders`. See [External Login](../../docs/external-login.md).
+- **Lost access:** See [Recover Administrator Access](../../docs/references/accounts.md#recover-administrator-access).
 
 ### Configure the Database
 
@@ -22,7 +40,7 @@ This chart supports **three database configurations**, depending on your environ
 
 #### 1. Bundled PostgreSQL
 
-The chart includes a **lightweight bundled PostgreSQL deployment** based on the official PostgreSQL Docker image.  
+The chart includes a **lightweight bundled PostgreSQL deployment** based on the official PostgreSQL Docker image. 
 This option provides a simple, self-contained setup without requiring any external database infrastructure.
 
 The bundled database is enabled by default.
@@ -60,10 +78,6 @@ database:
 
 You can find an example in [examples/external-database.values.yaml](../../examples/helm/external-database.values.yaml).
 
-### Upgrading an existing installation
-
-The bundled database is the default for new installations. Existing Helm installations using Bitnami PostgreSQL need a manual migration before switching; the old volume cannot be attached directly to PostgreSQL 18. See the [KapitelShelf upgrade and migration guide](../../docs/migrations.md).
-
 ### Configure AI
 
 Optional AI‑powered features can be deployed alongide KapitelShelf by enabling the bundled [Otwld Ollama](https://github.com/otwld/ollama-helm) subchart. These features are disabled by default and depend on an external AI service, as KapitelShelf itself does _not_ host or run any models.
@@ -74,7 +88,7 @@ To use the bundled Ollama subchart:
 
 **Additionally**, refer to the [AI Quickstart Documentation](../../docs/ai.md) for the **remaining setup.**
 
-> The **Ollama Server Url** in this case would be ``.
+> The **Ollama Server URL** is `http://<release name>-ollama:11434`, for example `http://kapitelshelf-ollama:11434`.
 
 ### Configure Reader Translation
 
@@ -87,17 +101,6 @@ The bundled service downloads English, German, and Russian models by default and
 Set `global.deployWiktApi=true` to deploy WiktApi with the server and importer images built from the upstream [WiktApi source](https://github.com/TheAlexLichter/wiktionary-api) for each KapitelShelf release. The chart uses images tagged with its app version. To use an existing self-hosted instance, leave bundled WiktApi disabled and set `wiktapi.externalBaseUrl`.
 
 The bundled deployment imports English, German, and Russian on first startup and reuses the database on its persistent volume. Set `wiktapi.editions` before the first import to choose other editions. Allow time and disk space for the initial download and import. If the importer is repeatedly killed because it exceeds its memory limit, increase `wiktapi.initResources.limits.memory`.
-
-## Installing the Chart
-
-To install the chart with the release name `my-release`:
-
-```console
-$ helm repo add KapitelShelf https://thomasmiller01.github.io/KapitelShelf/helm
-$ helm install my-release KapitelShelf/KapitelShelf
-```
-
-You can find example `values.yaml` configuration in [KapitelShelf Examples](https://github.com/ThomasMiller01/KapitelShelf/tree/main/examples/helm).
 
 ## Requirements
 
@@ -162,7 +165,7 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 | global.deployPostgresql | bool | `false` | [DEPRECATED] Whether to deploy a bundled PostgreSQL instance using the Bitnami PostgreSQL subchart.<br /> Set to `false` if you want KapitelShelf to connect to your own external PostgreSQL database |
 | global.deployWiktApi | bool | `false` | Whether to deploy bundled WiktApi for book reader definitions |
 | global.namespace | string | `"kapitelshelf"` | The helm chart will be deployed into this namespace |
-| global.openIdConnectProviders | list | `[]` | External OpenID Connect login providers, e.g. Keycloak.<br /> See [External Login](../../docs/installation.md#external-login-openid-connect) for more information.<br /> e.g.<br /> openIdConnectProviders:<br />   - name: keycloak<br />     displayName: Keycloak<br />     authority: https://keycloak.example.com/realms/myrealm<br />     clientId: kapitelshelf<br />     clientSecret: my-client-secret<br /> |
+| global.openIdConnectProviders | list | `[]` | External OpenID Connect login providers, e.g. Keycloak.<br /> See [External Login](../../docs/external-login.md) for more information.<br /> e.g.<br /> openIdConnectProviders:<br />   - name: keycloak<br />     displayName: Keycloak<br />     authority: https://keycloak.example.com/realms/myrealm<br />     clientId: kapitelshelf<br />     clientSecret: my-client-secret<br /> |
 | global.storage.size | string | `"20Gi"` | Size of the KapitelShelf storage |
 
 ### LibreTranslate Values
@@ -222,7 +225,6 @@ You can find example `values.yaml` configuration in [KapitelShelf Examples](http
 ## Source Code
 
 * <https://github.com/ThomasMiller01/KapitelShelf/tree/main/helm/kapitelshelf>
-
 
 ----------------------------------------------
 Autogenerated from chart metadata using [helm-docs v1.14.2](https://github.com/norwoodj/helm-docs/releases/v1.14.2)
