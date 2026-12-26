@@ -1,6 +1,5 @@
 import {
   FormControl,
-  InputLabel,
   MenuItem,
   Select,
   type SelectChangeEvent,
@@ -25,20 +24,16 @@ export const EnumSetting: React.FC<EnumSettingProps> = ({
   enabled,
 }) => {
   const value: string = (setting.value as string | undefined) ?? "";
-  const id: string =
-    typeof label === "string" ? label : setting.key ?? "enum-setting";
 
   const handleChange = (event: SelectChangeEvent<string>): void => {
     update(event.target.value);
   };
 
   return (
-    <FormControl size="small" variant="filled" sx={{ minWidth: 220 }}>
-      <InputLabel id={`${id}-label`}>{label}</InputLabel>
+    <FormControl size="small" variant="filled" hiddenLabel fullWidth>
       <Select
-        labelId={`${id}-label`}
         value={value}
-        label={typeof label === "string" ? label : undefined}
+        inputProps={{ "aria-label": label }}
         onChange={handleChange}
         disabled={!enabled}
       >

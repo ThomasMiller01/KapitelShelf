@@ -1,11 +1,14 @@
-import { Divider, Paper, Typography } from "@mui/material";
-
 import { ChangeApiUrlButton } from "../../../shared/components/mobile/ChangeApiUrlButton";
+import { SettingRow } from "./setting/SettingRow";
+import { SettingsSection } from "./SettingsSection";
 
 export const MobileSettings: React.FC = () => (
-  <Paper sx={{ my: 2, py: 1.2, px: 2 }}>
-    <Typography variant="h6">Mobile</Typography>
-    <Divider sx={{ mb: 2 }} />
-    <ChangeApiUrlButton variant="contained" confirm />
-  </Paper>
+  <SettingsSection title="Mobile">
+    <SettingRow
+      label="API URL"
+      description="Connect the app to a different KapitelShelf server."
+    >
+      <ChangeApiUrlButton size="small" confirm />
+    </SettingRow>
+  </SettingsSection>
 );

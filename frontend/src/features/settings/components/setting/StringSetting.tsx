@@ -40,11 +40,12 @@ export const StringSetting: React.FC<StringSettingProps> = ({
     <TextField
       size="small"
       variant="filled"
-      label={typeof label === "string" ? label : undefined}
+      hiddenLabel
+      fullWidth
       value={localValue}
       placeholder={placeholder}
       onChange={handleChange}
-      sx={{ minWidth: 260 }}
+      slotProps={{ htmlInput: { "aria-label": label } }}
       disabled={!enabled}
     />
   );

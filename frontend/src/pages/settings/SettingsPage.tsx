@@ -16,7 +16,7 @@ export const SettingsPage = (): ReactElement => {
   const { data: settings } = useSettingsListPoller();
 
   return (
-    <Box padding="20px">
+    <Box padding="20px" maxWidth="md">
       <Typography variant="h5">Settings</Typography>
       {IsMobileApp() && <MobileSettings />}
       <WatchlistSettings settings={settings ?? []} />

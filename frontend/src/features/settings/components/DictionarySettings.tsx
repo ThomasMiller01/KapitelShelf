@@ -1,57 +1,26 @@
-import {
-  Box,
-  Chip,
-  Divider,
-  Grid,
-  Paper,
-  Stack,
-  Typography,
-} from "@mui/material";
-
 import { useMeaningLanguages } from "../../../shared/hooks/api/useDictionaryLanguages";
+import { LanguagesRow } from "./LanguagesRow";
+import { SettingsSection } from "./SettingsSection";
 
 export const DictionarySettings: React.FC = () => {
-  const { data: languages } = useMeaningLanguages();
+  const { data: languages, isLoading } = useMeaningLanguages();
 
-  const dictionaryConfigured = (languages?.length ?? 0) > 0;
+  const isAvailable = (languages?.length ?? 0) > 0;
 
   return (
-    <Paper sx={{ my: 2, py: 1.2, px: 2 }}>
-      <Stack direction="row" spacing={2} alignItems="center">
-        <Typography variant="h6">Dictionary</Typography>
-        <Chip
-          label={dictionaryConfigured ? "Available" : "Not Available"}
-          color={dictionaryConfigured ? "success" : "error"}
-          size="small"
-        />
-      </Stack>
-      <Divider sx={{ mb: 2 }} />
-
-      {dictionaryConfigured && (
-        <Box>
-          {/* Configured languages */}
-          <Typography
-            variant="subtitle1"
-            color={"primary"}
-            sx={{ mt: 2.5, mb: 0.5 }}
-          >
-            Available languages
-          </Typography>
-          <Grid container spacing={1}>
-            {languages &&
-              languages.sort().map((language) => (
-                <Grid key={language}>
-                  <Chip
-                    label={language}
-                    variant="filled"
-                    color="secondary"
-                    size="small"
-                  />
-                </Grid>
-              ))}
-          </Grid>
-        </Box>
-      )}
-    </Paper>
+    <SettingsSection
+      title="Dictionary"
+      description="Look up selected words in the reader."
+      status={
+        isLoading
+          ? undefined
+          : {
+              label: isAvailable ? "Available" : "Not Available",
+              active: isAvailable,
+            }
+      }
+    >
+      {languages && isAvailable && <LanguagesRow languages={languages} />}
+    </SettingsSection>
   );
 };
