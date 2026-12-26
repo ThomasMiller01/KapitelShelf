@@ -74,4 +74,10 @@ public enum ProfileImageType
     /// </summary>
     /// <remmarks>Chicks</remmarks>
     Ellie = 10,
+
+    /// <summary>
+    /// A light green haired beautie.
+    /// </summary>
+    /// <remarks>Chicks</remarks>
+    Sierra = 11,
 }

@@ -63,4 +63,9 @@ public enum ProfileImageTypeDTO
     /// The "Ellie" profile image.
     /// </summary>
     Ellie = 10,
+
+    /// <summary>
+    /// The "Sierra" profile image.
+    /// </summary>
+    Sierra = 11,
 }

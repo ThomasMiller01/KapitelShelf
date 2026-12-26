@@ -114,13 +114,13 @@ public class UpdateWatchlistsTests
         var key = StaticConstants.DynamicSettingWatchlistAutomaticUpdates;
         await this.settings.SetAsync(key, false);
         await this.Run(manual: false);
-        await scraper.DidNotReceiveWithAnyArgs().Scrape(default!, default, default!, default!, default);
+        await scraper.DidNotReceiveWithAnyArgs().Scrape(default!, default, default!, default, default!, default);
         await this.Run(manual: true);
         await this.Run(manual: true);
         await this.settings.SetAsync(key, true);
         await this.Run(manual: false);
 
-        await scraper.Received(1).Scrape("ROOTBOOK00", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
+        await scraper.Received(1).Scrape("ROOTBOOK00", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
         await using var db = await this.database.CreateDbContextAsync();
         var watchlistSettings = await db.Settings.Where(s => s.Key.StartsWith("watchlist.")).Select(s => s.Key).ToListAsync();
         Assert.That(watchlistSettings, Is.EqualTo(new[] { key }));
@@ -140,13 +140,13 @@ public class UpdateWatchlistsTests
         }
 
         await this.Run(manual: false);
-        await scraper.ReceivedWithAnyArgs(2).Scrape(default!, default, default!, default!, default);
+        await scraper.ReceivedWithAnyArgs(2).Scrape(default!, default, default!, default, default!, default);
         await this.Run(manual: false);
-        await scraper.ReceivedWithAnyArgs(4).Scrape(default!, default, default!, default!, default);
+        await scraper.ReceivedWithAnyArgs(4).Scrape(default!, default, default!, default, default!, default);
 
         await this.Run(manual: true);
         await this.Run(manual: true);
-        await scraper.ReceivedWithAnyArgs(50).Scrape(default!, default, default!, default!, default);
+        await scraper.ReceivedWithAnyArgs(50).Scrape(default!, default, default!, default, default!, default);
         await using var db = await this.database.CreateDbContextAsync();
         Assert.That(await db.Watchlist.CountAsync(w => w.LastChecked > DateTime.UtcNow.AddHours(-1)), Is.EqualTo(50));
     }
@@ -173,13 +173,14 @@ public class UpdateWatchlistsTests
         this.scrapers.GetScraper(LocationTypeDTO.Kindle).Returns(scraper);
         await this.settings.SetAsync(StaticConstants.DynamicSettingWatchlistAutomaticUpdates, true);
         await this.Run(manual: false);
-        await scraper.DidNotReceiveWithAnyArgs().Scrape(default!, default, default!, default!, default);
+        await scraper.DidNotReceiveWithAnyArgs().Scrape(default!, default, default!, default, default!, default);
         await this.Run(manual: true);
         await scraper.Received().Scrape(
             "ROOTBOOK00",
             null,
             Arg.Is<IEnumerable<string>>(known => known.Contains(released.LocationUrl) &&
                 known.Contains(recent.LocationUrl) && !known.Contains(stale.LocationUrl)),
+            1,
             Arg.Any<Action<int>>(),
             Arg.Any<CancellationToken>());
     }
@@ -205,14 +206,14 @@ public class UpdateWatchlistsTests
             var single = triggers.Single(t => !t.Key.Equals(UpdateWatchlists.AutomaticTrigger));
             new Quartz.Simpl.PropertySettingJobFactory().SetObjectProperties(this.job, single.JobDataMap);
             await this.Run(single);
-            await scraper.Received(1).Scrape("ROOTBOOK00", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
-            await scraper.DidNotReceive().Scrape("ROOTBOOK01", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
+            await scraper.Received(1).Scrape("ROOTBOOK00", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
+            await scraper.DidNotReceive().Scrape("ROOTBOOK01", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
 
             this.job.SeriesId = null;
             var automatic = triggers.Single(t => t.Key.Equals(UpdateWatchlists.AutomaticTrigger));
             await this.Run(automatic, scheduler);
-            await scraper.Received(1).Scrape("ROOTBOOK00", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
-            await scraper.Received(1).Scrape("ROOTBOOK01", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
+            await scraper.Received(1).Scrape("ROOTBOOK00", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
+            await scraper.Received(1).Scrape("ROOTBOOK01", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
         }
         finally
         {
@@ -312,7 +313,7 @@ public class UpdateWatchlistsTests
         await this.AddSeries("ROOTBOOK02", 1);
         var unavailable = FakeProvider("Unavailable");
         var retry = DateTimeOffset.UtcNow.AddMinutes(10);
-        unavailable.Scrape(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
+        unavailable.Scrape(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<WatchlistScrapeResultDTO>(limited ? new WatchlistProviderDeferredException(retry) : new HttpRequestException()));
         this.scrapers.GetScraper(LocationTypeDTO.Kindle).Returns(unavailable, healthy);
 
@@ -333,7 +334,7 @@ public class UpdateWatchlistsTests
         {
             this.scrapers.GetScraper(LocationTypeDTO.Kindle).Returns(unavailable);
             await this.Run(manual: true);
-            await unavailable.Received(1).Scrape(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
+            await unavailable.Received(1).Scrape(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
             Assert.That(this.logic.ProviderIssues.Single().RetryAt, Is.EqualTo(retry));
         }
 
@@ -343,7 +344,7 @@ public class UpdateWatchlistsTests
             Assert.That(await db.WatchlistResults.AnyAsync(x => x.SeriesId == id), Is.True);
             Assert.That(await db.Watchlist.CountAsync(), Is.EqualTo(3));
         });
-        await healthy.Received(2).Scrape(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
+        await healthy.Received(2).Scrape(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
     }
 
     /// <summary>Only a running manual refresh prevents another manual request.</summary>
@@ -397,7 +398,7 @@ public class UpdateWatchlistsTests
     {
         var scraper = Substitute.For<IWatchlistScraper>();
         scraper.Provider.Returns(provider);
-        scraper.Scrape(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
+        scraper.Scrape(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
             .Returns(_ => new WatchlistScrapeResultDTO(null, [Volume(Guid.Empty, 2)]));
         return scraper;
     }

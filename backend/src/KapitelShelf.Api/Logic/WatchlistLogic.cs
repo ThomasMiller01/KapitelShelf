@@ -231,7 +231,7 @@ public class WatchlistLogic(
         WatchlistScrapeResultDTO result;
         try
         {
-            result = await scraper.Scrape(location.Url, seriesKey, known, reportProgress, token);
+            result = await scraper.Scrape(location.Url, seriesKey, known, series.Books.Max(b => b.SeriesNumber), reportProgress, token);
         }
         catch (WatchlistProviderDeferredException ex)
         {

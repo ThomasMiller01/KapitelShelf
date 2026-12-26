@@ -2,6 +2,7 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using HtmlAgilityPack;
@@ -30,7 +31,7 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
     internal TimeSpan RequestSpacing { get; init; } = TimeSpan.FromMinutes(1);
 
     /// <inheritdoc/>
-    public async Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, Action<int> reportProgress, CancellationToken token)
+    public async Task<WatchlistScrapeResultDTO> Scrape(string source, string? seriesId, IEnumerable<string> knownBooks, int lastVolume, Action<int> reportProgress, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(reportProgress);
 
@@ -64,6 +65,12 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
         var pending = new List<string>();
         foreach (var link in links)
         {
+            // Entries without a readable number are still fetched, since the book page may provide it.
+            if (ParseListedVolume(link) <= lastVolume)
+            {
+                continue;
+            }
+
             var asin = NormalizeAsin(link.GetAttributeValue("href", string.Empty));
             if (asin is null)
             {
@@ -152,6 +159,14 @@ public partial class AmazonScraper(Mapper mapper, IHttpClientFactory clients) : 
 
         response.EnsureSuccessStatusCode();
         return html;
+    }
+
+    private static int? ParseListedVolume(HtmlNode link)
+    {
+        var label = link
+            .SelectSingleNode("ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' series-childAsin-item ')][1]")?
+            .SelectSingleNode(".//span[contains(concat(' ', normalize-space(@class), ' '), ' itemPositionLabel ')]");
+        return int.TryParse(label?.InnerText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var volume) ? volume : null;
     }
 
     private static string? NormalizeAsin(string? value)
