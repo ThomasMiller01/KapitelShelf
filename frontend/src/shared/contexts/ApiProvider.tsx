@@ -1,6 +1,8 @@
 import { createContext, useContext, useMemo, useState } from "react";
 
 import {
+  AccountsApi,
+  AuthApi,
   AuthorsApi,
   BooksApi,
   CategoriesApi,
@@ -11,6 +13,7 @@ import {
   OneDriveApi,
   SeriesApi,
   SettingsApi,
+  SetupApi,
   TagsApi,
   TasksApi,
   TranslationApi,
@@ -22,6 +25,9 @@ import { Configuration } from "../../lib/api/KapitelShelf.Api/configuration";
 import { GetMobileApiBaseUrl, IsMobileApp } from "../utils/MobileUtils";
 
 export interface ApiClients {
+  accounts: AccountsApi;
+  auth: AuthApi;
+  setup: SetupApi;
   books: BooksApi;
   series: SeriesApi;
   version: VersionApi;
@@ -67,9 +73,16 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
 
   // memoize Configuration and all client instances when basePath changes
   const clients: ApiClients = useMemo(() => {
-    const config = new Configuration({ basePath });
+    const config = new Configuration({
+      basePath,
+      // send the login cookie
+      baseOptions: { withCredentials: true },
+    });
 
     return {
+      accounts: new AccountsApi(config),
+      auth: new AuthApi(config),
+      setup: new SetupApi(config),
       books: new BooksApi(config),
       series: new SeriesApi(config),
       version: new VersionApi(config),

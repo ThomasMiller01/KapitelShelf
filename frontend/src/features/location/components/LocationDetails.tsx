@@ -3,11 +3,13 @@ import DownloadIcon from "@mui/icons-material/Download";
 import { Button, Link, Stack } from "@mui/material";
 import { type ReactElement } from "react";
 
+import { useMutation } from "@tanstack/react-query";
 import { NavLink } from "react-router-dom";
 import type {
   LocationDTO,
   LocationTypeDTO,
 } from "../../../lib/api/KapitelShelf.Api/api";
+import { DownloadMobileFile, IsMobileApp } from "../../../shared/utils/MobileUtils";
 import {
   FileUrl,
   LocalTypes,
@@ -39,6 +41,18 @@ const LocationDetails = ({
   bookId,
   location,
 }: LocationDetailsProps): ReactElement => {
+  const { mutate: downloadInApp, isPending: isDownloading } = useMutation({
+    mutationFn: (url: string) =>
+      DownloadMobileFile(url, location.fileInfo?.fileName ?? "book"),
+    meta: {
+      notify: {
+        enabled: true,
+        operation: "Downloading to Documents",
+        showSuccess: true,
+      },
+    },
+  });
+
   if (RealWorldTypes.includes(location.type ?? -1)) {
     return (
       <Stack direction="row" justifyContent="center" mt="15px">
@@ -78,11 +92,15 @@ const LocationDetails = ({
         <Button
           variant="outlined"
           startIcon={<DownloadIcon />}
-          component={Link}
-          href={fileUrl}
-          target="_blank"
-          rel="noreferrer"
-          disabled={fileUrl === undefined}
+          disabled={fileUrl === undefined || isDownloading}
+          {...(IsMobileApp()
+            ? { onClick: () => fileUrl && downloadInApp(fileUrl) }
+            : {
+                component: Link,
+                href: fileUrl,
+                target: "_blank",
+                rel: "noreferrer",
+              })}
         >
           Download
         </Button>

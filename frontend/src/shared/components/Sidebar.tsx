@@ -5,8 +5,10 @@ import DevicesIcon from "@mui/icons-material/Devices";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import HomeIcon from "@mui/icons-material/Home";
 import LibraryBooksIcon from "@mui/icons-material/LibraryBooks";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import SettingsIcon from "@mui/icons-material/Settings";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
+import TuneIcon from "@mui/icons-material/Tune";
 import type { SxProps, Theme } from "@mui/material";
 import {
   List,
@@ -20,8 +22,9 @@ import type { ReactElement, ReactNode } from "react";
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
-import { useMobile } from "../hooks/useMobile";
 import { useVersion } from "../hooks/api/useVersion";
+import { useAuth } from "../hooks/useAuth";
+import { useMobile } from "../hooks/useMobile";
 import { ResponsiveDrawer } from "./base/ResponsiveDrawer";
 
 interface SidebarProps {
@@ -32,6 +35,7 @@ interface SidebarProps {
 export const Sidebar = ({ open, onClose }: SidebarProps): ReactElement => {
   const { APP_VERSION, BACKEND_VERSION } = useVersion();
   const { isMobile } = useMobile();
+  const { isAdmin } = useAuth();
 
   return (
     <ResponsiveDrawer
@@ -66,11 +70,22 @@ export const Sidebar = ({ open, onClose }: SidebarProps): ReactElement => {
           <SidebarLinkItem
             name="Settings"
             icon={<SettingsIcon />}
-            link="/settings"
+            // open the first entry below, which depends on the permissions
+            link={isAdmin ? "/settings" : "/settings/tasks"}
             onClose={isMobile ? onClose : undefined}
-            activeOnExactMatch
             showChildrenAlways={false}
+            highlightActive={false}
           >
+            {isAdmin && (
+              <SidebarLinkItem
+                name="General"
+                icon={<TuneIcon />}
+                link="/settings"
+                onClose={isMobile ? onClose : undefined}
+                activeOnExactMatch
+                nestingLevel={1}
+              />
+            )}
             <SidebarLinkItem
               name="Tasks"
               icon={<AssignmentIcon />}
@@ -92,6 +107,15 @@ export const Sidebar = ({ open, onClose }: SidebarProps): ReactElement => {
               onClose={isMobile ? onClose : undefined}
               nestingLevel={1}
             />
+            {isAdmin && (
+              <SidebarLinkItem
+                name="Accounts"
+                icon={<ManageAccountsIcon />}
+                link="/settings/accounts"
+                onClose={isMobile ? onClose : undefined}
+                nestingLevel={1}
+              />
+            )}
           </SidebarLinkItem>
         </List>
         <List>
@@ -135,10 +159,11 @@ const SidebarItem = ({
 interface SidebarLinkItemProps extends SidebarItemProps {
   link: string;
   onClose?: () => void;
-  children?: ReactElement | ReactElement[];
+  children?: ReactNode;
   nestingLevel?: number;
   showChildrenAlways?: boolean;
   activeOnExactMatch?: boolean;
+  highlightActive?: boolean;
 }
 
 const SidebarLinkItem = ({
@@ -149,6 +174,7 @@ const SidebarLinkItem = ({
   children,
   nestingLevel = 0,
   activeOnExactMatch = false,
+  highlightActive = true,
   showChildrenAlways = true,
 }: SidebarLinkItemProps): ReactElement => {
   const { pathname } = useLocation();
@@ -176,7 +202,7 @@ const SidebarLinkItem = ({
           sx={{
             borderRadius: "20px",
             "&.active": {
-              backgroundColor: "action.selected", // or a custom color
+              backgroundColor: highlightActive ? "action.selected" : undefined,
             },
           }}
         >

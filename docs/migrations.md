@@ -1,18 +1,133 @@
-# Migrating KapitelShelf
+# Upgrading KapitelShelf
 
-KapitelShelf releases can require configuration or data changes. Starting with `0.4.0`, the frontend, API, Android app, and Helm chart share one version. The API image applies pending EF Core migrations before starting. Each release that needs migration steps has its own section below.
+This guide shows you how to update KapitelShelf to a newer version without losing data.
 
-Before upgrading any installation, back up the database and API data directory. Update the frontend and API from the same release; no manual schema migration is normally needed. This guide records the current Helm database change, which does not change the database used by Docker Compose or standalone installations.
+1. Read the sections below for every version between your current and the new one. Some need extra steps.
+   - [v0.6.0: accounts and login](#migrating-to-v060)
+   - [v0.4.0: new Helm database](#migrating-to-v040)
+2. [Create a backup](#create-a-backup).
+3. [Update](#update).
+
+You see your current version at the bottom of the sidebar.
+
+## Create a Backup
+
+A backup has two parts: the database, and the data folder with your book files.
+
+### Docker Compose
+
+Run this in the folder of your `docker-compose.yaml`:
+
+```bash
+docker compose exec postgres pg_dump -U kapitelshelf -d kapitelshelf -Fc -f /tmp/kapitelshelf.dump
+docker compose cp postgres:/tmp/kapitelshelf.dump ./kapitelshelf.dump
+docker compose cp api:/var/lib/kapitelshelf/data ./data-backup
+```
+
+You now have the file `kapitelshelf.dump` and the folder `data-backup`. Keep both in a safe place.
+
+### Helm
+
+With the bundled database:
+
+```bash
+kubectl exec kapitelshelf-database-0 --namespace kapitelshelf -- pg_dump -U kapitelshelf -d kapitelshelf -Fc -f /tmp/kapitelshelf.dump
+kubectl cp kapitelshelf/kapitelshelf-database-0:/tmp/kapitelshelf.dump ./kapitelshelf.dump
+```
+
+Also back up the volume `kapitelshelf-data` with the tool of your cluster or storage.
+
+### Your Own Database
+
+Back up the database `kapitelshelf` with your usual tool, and copy the data folder of the API.
+
+## Update
+
+Always update the website, the API, and the Android app to the same version. KapitelShelf updates its database on the first start, which can take a moment.
+
+**Docker Compose**
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+If you use fixed version tags, change them in your `docker-compose.yaml` first.
+
+**Helm**
+
+```bash
+helm repo update
+helm upgrade kapitelshelf KapitelShelf/KapitelShelf --namespace kapitelshelf --values values.yaml
+```
+
+Replace the first `kapitelshelf` if your release has a different name. `helm list -A` shows it.
+
+**Docker (Standalone)**
+
+Run `docker pull` for both images, remove both containers, and create them again with the same settings and the same data folder.
+
+**Android app**
+
+Install the [new version](./installation.md#android-app) over the old one.
+
+## Migrating to v0.6.0
+
+From this version on, everyone has to log in to use KapitelShelf.
+
+**What stays the same:** your books, user profiles, ratings, reading progress, and settings.
+
+**What is new:** there are [accounts](./references/accounts.md) in addition to user profiles. An account is for logging in. After the login, you select your profile as before. Accounts and profiles are not connected, so existing profiles do not turn into accounts.
+
+### 1. Prepare
+
+1. [Create a backup](#create-a-backup). You need it if you want to go back.
+2. **Docker only:** Do you open KapitelShelf with anything other than `http://localhost:5173`? Then check all three [addresses](./installation.md#set-your-addresses). `KapitelShelf__FrontendDomain` is new. Without it, the login usually does not work.
+3. Do you use KapitelShelf over the internet? Then [set up HTTPS](./https.md) first, because passwords are now sent to it.
+
+### 2. Update and Create the Administrator
+
+1. [Update KapitelShelf](#update).
+2. Open KapitelShelf. It shows the setup page.
+3. [Get the setup code and create the administrator](./quickstart.md#2-create-the-first-administrator-account). Until you do this, nobody can use KapitelShelf.
+4. Select your profile and check that your books are there.
+
+### 3. Give Others Access
+
+1. [Create an account](./references/accounts.md#create-an-account) for each person, or [connect an external login](./external-login.md).
+2. Ask everyone with the Android app to update it. Older versions of the app cannot log in.
+3. Do you use your own scripts with KapitelShelf? They now have to log in, too.
+
+### Go Back to the Previous Version
+
+The previous version cannot use the updated database, so you have to restore your backup.
+
+> ⚠️ Everything you changed since the backup is lost.
+
+With Docker Compose:
+
+1. Stop KapitelShelf and restore the database:
+
+   ```bash
+   docker compose stop api
+   docker compose cp ./kapitelshelf.dump postgres:/tmp/kapitelshelf.dump
+   docker compose exec postgres dropdb -U kapitelshelf --force kapitelshelf
+   docker compose exec postgres createdb -U kapitelshelf kapitelshelf
+   docker compose exec postgres pg_restore -U kapitelshelf -d kapitelshelf --exit-on-error /tmp/kapitelshelf.dump
+   ```
+
+2. In your `docker-compose.yaml`, set the tag of both images to your previous version, for example `0.5.3`.
+3. Run `docker compose up -d`.
+
+With Helm, stop the API, restore the database in the same way, and install your previous chart version with `helm upgrade` and `--version`.
 
 ## Migrating to v0.4.0
 
-### Helm database default changes
+> ℹ️ This only affects Helm installations. With Docker, there is nothing to do.
 
 In v0.4.0, the chart changes the bundled database from the deprecated Bitnami PostgreSQL subchart (PostgreSQL 17) to the official PostgreSQL image (PostgreSQL 18), enabled by default. The new database uses a different persistent volume; its volume cannot be used directly by the old server.
 
-This change affects Helm installations as described below; Docker Compose and standalone installations do not change their PostgreSQL server.
-
-#### External PostgreSQL
+### External PostgreSQL
 
 No data dump is needed. Keep the database name and credentials, set `global.deployDatabase` and `global.deployPostgresql` to `false`, and move the connection settings:
 
@@ -40,7 +155,7 @@ database:
     port: 5432
 ```
 
-#### Bitnami PostgreSQL
+### Bitnami PostgreSQL
 
 The bundled server uses PostgreSQL 18 and a new PVC. Migrate with a logical dump and restore; never attach the Bitnami PVC. Schedule downtime, block user traffic, and back up both the database and API data PVC (by default, `kapitelshelf-data`). Keep the Bitnami PVC and dump until the new database is verified.
 

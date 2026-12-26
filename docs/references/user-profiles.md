@@ -1,6 +1,8 @@
 # User Profiles
 
-User profiles store individual settings and metadata such as ratings and notes. Every interaction is scoped to the active profile so that preferences stay isolated per reader.
+User profiles store personal settings, ratings, notes, and reading progress. Create one for each person that is reading, so that everyone keeps their own.
+
+> ℹ️ Profiles are not protected. Everyone who can [log in](./accounts.md) can select every profile.
 
 ## Create a New User Profile
 
@@ -29,12 +31,8 @@ User profiles store individual settings and metadata such as ratings and notes. 
 
 ## Profile Settings
 
-Settings control behaviour and layout preferences such as the default sidebar state. KapitelShelf automatically syncs each profile's settings in the following order:
+Settings such as the state of the sidebar belong to your profile. KapitelShelf saves them on your server, so they are the same on all your devices.
 
-1. **Cloud Storage** (highest priority, used when available)
-2. **Local Storage** (fallback if the cloud cannot be reached)
-3. **Default Value** (used only when no previous value exists)
+If the server cannot be reached, for example because you are offline, KapitelShelf uses the settings last saved on your device.
 
-On first load, KapitelShelf attempts to fetch settings from the cloud. If that fails, such as when you are offline, it falls back to locally stored settings. When neither are available, defaults are applied and synced once a storage option becomes available.
-
-> ⚠️ Settings are saved **per profile** and automatically reloaded when switching users.
+> ℹ️ Each profile has its own settings. They are loaded automatically when you switch profiles.

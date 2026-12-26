@@ -1,6 +1,9 @@
 import type { ReactElement } from "react";
 import { Navigate, useRoutes } from "react-router-dom";
 
+import { RequireAdmin, RequireAuth, useAppLogin } from "./features/auth";
+import { LoginPage } from "./pages/auth/LoginPage";
+import { SetupPage } from "./pages/auth/SetupPage";
 import BookDetailPage from "./pages/book/BookDetailPage";
 import CreateBookPage from "./pages/book/CreateBookPage";
 import EditBookDetailPage from "./pages/book/EditBookDetailPage";
@@ -12,17 +15,18 @@ import HomePage from "./pages/HomePage";
 import LibraryPage from "./pages/LibraryPage";
 import NotificationDetailPage from "./pages/notifications/NotificationDetailPage";
 import { NotificationsPage } from "./pages/notifications/NotificationsPage";
+import { CreateProfilePage } from "./pages/profile/CreateProfilePage";
+import { EditProfilePage } from "./pages/profile/EditProfilePage";
+import { SelectProfilePage } from "./pages/profile/SelectProfilePage";
+import { ViewProfilePage } from "./pages/profile/ViewProfilePage";
 import SearchResultsPage from "./pages/SearchResultsPage";
 import EditSeriesDetailPage from "./pages/series/EditSeriesDetailPage";
 import SeriesDetailPage from "./pages/series/SeriesDetailPage";
+import { AccountsPage } from "./pages/settings/AccountsPage";
 import { CloudStoragesPage } from "./pages/settings/CloudStoragesPage";
 import { ManageLibraryPage } from "./pages/settings/ManageLibrary";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { TasksPage } from "./pages/settings/TasksPage";
-import { CreateProfilePage } from "./pages/user/CreateProfilePage";
-import { EditProfilePage } from "./pages/user/EditProfilePage";
-import { SelectProfilePage } from "./pages/user/SelectProfilePage";
-import { ViewProfilePage } from "./pages/user/ViewProfilePage";
 import { WatchlistPage } from "./pages/WatchlistPage";
 import { MainLayout } from "./shared/components/layout/MainLayout";
 import { SettingsLayout } from "./shared/components/layout/SettingsLayout";
@@ -40,6 +44,7 @@ const AppRoutes = (): ReactElement | null => {
   // singletons
   useGlobalApiPoller();
   useSessionStart();
+  useAppLogin();
 
   return useRoutes(
     IsMobileApp() && !IsMobileApiBaseUrlConfigured()
@@ -47,9 +52,15 @@ const AppRoutes = (): ReactElement | null => {
         [{ path: "*", element: <ConfigureMobileBackendUrlPage /> }]
       : // then show normal routes
         [
+          { path: "/login", element: <LoginPage /> },
+          { path: "/setup", element: <SetupPage /> },
           {
             path: "/",
-            element: profile === null ? <SelectProfilePage /> : <MainLayout />,
+            element: (
+              <RequireAuth>
+                {profile === null ? <SelectProfilePage /> : <MainLayout />}
+              </RequireAuth>
+            ),
             children: [
               { index: true, element: <HomePage /> },
               { path: "profile", element: <ViewProfilePage /> },
@@ -90,7 +101,19 @@ const AppRoutes = (): ReactElement | null => {
                 children: [
                   {
                     index: true,
-                    element: <SettingsPage />,
+                    element: (
+                      <RequireAdmin>
+                        <SettingsPage />
+                      </RequireAdmin>
+                    ),
+                  },
+                  {
+                    path: "accounts",
+                    element: (
+                      <RequireAdmin>
+                        <AccountsPage />
+                      </RequireAdmin>
+                    ),
                   },
                   {
                     path: "tasks",
@@ -119,12 +142,15 @@ const AppRoutes = (): ReactElement | null => {
           },
           {
             path: "/read",
-            element:
-              profile === null ? (
-                <SelectProfilePage />
-              ) : (
-                <MainLayout minimal disableMobileTopInset />
-              ),
+            element: (
+              <RequireAuth>
+                {profile === null ? (
+                  <SelectProfilePage />
+                ) : (
+                  <MainLayout minimal disableMobileTopInset />
+                )}
+              </RequireAuth>
+            ),
             children: [
               {
                 path: ":bookId",
@@ -134,7 +160,11 @@ const AppRoutes = (): ReactElement | null => {
           },
           {
             path: "/create-user-profile",
-            element: <CreateProfilePage />,
+            element: (
+              <RequireAuth>
+                <CreateProfilePage />
+              </RequireAuth>
+            ),
           },
         ],
   );

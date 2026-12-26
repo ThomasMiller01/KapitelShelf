@@ -26,12 +26,24 @@ Instructions for AI coding agents (Codex and similar) working in this repository
 ## Working Rules for Codex
 
 - Read before editing: inspect adjacent files and follow local patterns.
+- Before implementing a change, search for existing code, components, utilities, and workflows that address the requirement. Reuse or extend them where practical, and add new code only when necessary.
+- Keep solutions proportionate to the problem. If supporting a rare edge case or minority use case would require significant complexity, ask the user how to proceed before implementing it; explain the tradeoff and suggest a practical option.
 - Keep diffs small and avoid unrelated cleanup.
 - Do not rename/move files unless required by the task.
 - Do not manually edit generated API client files in `frontend/src/lib/api/KapitelShelf.Api` unless the task explicitly asks for it.
 - Do not modify `CHANGELOG.md`; release scripts generate it.
 - Do not modify `helm/kapitelshelf/README.md`; update `docs/helm/README.md.gotmpl` instead.
 - If backend API contracts change, regenerate swagger + client using the command below.
+
+## C# XML Documentation
+
+Never write a C# XML summary comment on a single line. Always put `<summary>`, the summary text, and `</summary>` on separate lines, even for short summaries.
+
+```csharp
+/// <summary>
+/// Gets the account name.
+/// </summary>
+```
 
 ## Build, Test, and Validation
 

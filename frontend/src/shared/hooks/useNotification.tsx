@@ -24,7 +24,7 @@ interface triggerErrorProps extends triggerApiProps {
 
 interface triggerNavigateProps extends triggerApiProps {
   itemName: string;
-  url: string;
+  url?: string;
 }
 
 interface NotificationResult {
@@ -88,18 +88,20 @@ export const useNotification = (): NotificationResult => {
     enqueueSnackbar(<NavigateMessage {...props} />, {
       variant: "info",
       autoHideDuration: 8000,
-      action: (snackbarId) => (
-        <Button
-          component={Link}
-          variant="text"
-          href={props.url ?? undefined}
-          onClick={() => {
-            closeSnackbar(snackbarId);
-          }}
-        >
-          View
-        </Button>
-      ),
+      action:
+        props.url &&
+        ((snackbarId) => (
+          <Button
+            component={Link}
+            variant="text"
+            href={props.url}
+            onClick={() => {
+              closeSnackbar(snackbarId);
+            }}
+          >
+            View
+          </Button>
+        )),
     });
   };
 

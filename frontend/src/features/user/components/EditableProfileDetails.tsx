@@ -7,24 +7,25 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   Stack,
   TextField,
+  Typography,
 } from "@mui/material";
 import type { ReactNode } from "react";
 import { type ReactElement, useEffect, useState } from "react";
-import { Controller, FormProvider, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 
-import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
-import { ColorPicker } from "./ColorPicker";
-import { ProfileImage } from "./ProfileImage";
-import { useMobile } from "../../../shared/hooks/useMobile";
 import {
   ProfileImageTypeDTO,
   type UserDTO,
 } from "../../../lib/api/KapitelShelf.Api/api";
+import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
+import { GetUserColor, UserProfileColors } from "../utils/UserProfileUtils";
 import type { UserFormValues } from "../utils/UserSchema";
 import { UserSchema } from "../utils/UserSchema";
-import { GetUserColor, UserProfileColors } from "../utils/UserProfileUtils";
+import { ColorPicker } from "./ColorPicker";
+import { ProfileCard } from "./ProfileCard";
 import { ProfileImageList } from "./ProfileImageList";
 
 interface ActionProps {
@@ -44,8 +45,13 @@ const EditableProfileDetails = ({
   confirmAction,
   cancelAction,
 }: EditableProfileDetailsProps): ReactElement => {
-  const { isMobile } = useMobile();
-  const methods = useForm({
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    trigger: triggerValidation,
+    formState: { errors, isValid },
+  } = useForm({
     resolver: yupResolver(UserSchema),
     mode: "onBlur",
     defaultValues: {
@@ -54,13 +60,6 @@ const EditableProfileDetails = ({
       color: initial?.color ?? GetUserColor(initial?.username),
     },
   });
-
-  const {
-    control,
-    handleSubmit,
-    trigger: triggerValidation,
-    formState: { errors, isValid },
-  } = methods;
 
   useEffect(() => {
     // run validation on mount
@@ -81,151 +80,94 @@ const EditableProfileDetails = ({
     confirmAction.onClick(user);
   };
 
+  // the card is a live preview of the selected image and color
+  const image =
+    useWatch({ control, name: "image" }) ?? ProfileImageTypeDTO.NUMBER_0;
+  const color = useWatch({ control, name: "color" }) ?? "";
+
   const [selectImageOpen, setSelectImageOpen] = useState(false);
-  const [selectColorOpen, setSelectColorOpen] = useState(false);
 
   return (
-    <Box>
-      <FormProvider {...methods}>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <Controller
-            name="color"
-            control={control}
-            render={({ field: fcolor }) => (
-              <>
-                <Controller
-                  name="image"
-                  control={control}
-                  render={({ field: fimage }) => (
-                    <Stack
-                      direction={{ xs: "column-reverse", sm: "row" }}
-                      spacing={{ xs: 2, sm: 4 }}
-                      alignItems="center"
-                      mb="15px"
-                    >
-                      <Box position="relative">
-                        {/* Image */}
-                        <ProfileImage
-                          profileImageType={
-                            fimage.value ?? ProfileImageTypeDTO.NUMBER_0
-                          }
-                          profileColor={fcolor.value ?? ""}
-                        />
-                        <IconButtonWithTooltip
-                          tooltip="Change Image"
-                          onClick={() => setSelectImageOpen(true)}
-                          sx={{
-                            position: "absolute",
-                            bottom: 6,
-                            right: 6,
-                          }}
-                        >
-                          <EditIcon />
-                        </IconButtonWithTooltip>
-                      </Box>
-                      <Stack
-                        spacing={2}
-                        alignItems="start"
-                        sx={{ width: isMobile ? "80%" : "100%" }}
-                      >
-                        {/* Username */}
-                        <Controller
-                          name="username"
-                          control={control}
-                          render={({ field: fusername }) => (
-                            <TextField
-                              {...fusername}
-                              label="Username"
-                              variant="filled"
-                              fullWidth
-                              error={Boolean(errors.username)}
-                              helperText={errors.username?.message}
-                            />
-                          )}
-                        />
-                        {/* Color */}
-                        <IconButtonWithTooltip
-                          tooltip="Change Color"
-                          size="small"
-                          onClick={() => setSelectColorOpen(true)}
-                          sx={{
-                            width: 42,
-                            height: 42,
-                            backgroundColor: fcolor.value,
-                            borderRadius: "8px",
-                            position: "relative",
-                            "&:hover": {
-                              backgroundColor: fcolor.value,
-                              filter: "brightness(80%)",
-                            },
-                          }}
-                        >
-                          <EditIcon
-                            sx={{
-                              fontSize: "1rem",
-                              transform: "translate(9px, 9px)",
-                            }}
-                          />
-                        </IconButtonWithTooltip>
-                      </Stack>
-                      <ListSelectionDialog
-                        name="profile image"
-                        open={selectImageOpen}
-                        onClose={() => setSelectImageOpen(false)}
-                      >
-                        <ProfileImageList
-                          onClick={(profileImageType: ProfileImageTypeDTO) => {
-                            setSelectImageOpen(false);
-                            fimage.onChange(profileImageType);
-                          }}
-                          profileColor={fcolor.value ?? ""}
-                        />
-                      </ListSelectionDialog>
-                      <ListSelectionDialog
-                        name="profile color"
-                        open={selectColorOpen}
-                        onClose={() => setSelectColorOpen(false)}
-                        small
-                      >
-                        <ColorPicker
-                          colors={UserProfileColors}
-                          size={42}
-                          value={fcolor.value ?? ""}
-                          onChange={(color: string) => {
-                            setSelectColorOpen(false);
-                            fcolor.onChange(color);
-                          }}
-                        />
-                      </ListSelectionDialog>
-                    </Stack>
-                  )}
-                />
-              </>
-            )}
-          />
-
-          <Stack
-            direction={{ xs: "column", md: "row" }}
-            spacing={2}
-            justifyContent="end"
-            alignItems="end"
-            mt="15px"
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <ProfileCard
+        image={image}
+        color={color}
+        avatarAction={
+          <IconButtonWithTooltip
+            tooltip="Change Image"
+            aria-label="Change Image"
+            size="small"
+            onClick={() => setSelectImageOpen(true)}
+            sx={{
+              bgcolor: "background.paper",
+              border: "1px solid",
+              borderColor: "divider",
+              "&:hover": { bgcolor: "background.default" },
+            }}
           >
-            {confirmAction && (
-              <ActionButton
-                action={confirmAction}
-                disabled={!isValid}
-                variant="contained"
-                isSubmit
+            <EditIcon fontSize="small" />
+          </IconButtonWithTooltip>
+        }
+        footer={
+          <>
+            <Box sx={{ px: 2, pt: 1, pb: 2 }}>
+              <Typography variant="body2" color="text.secondary" gutterBottom>
+                Color
+              </Typography>
+              <ColorPicker
+                colors={UserProfileColors}
+                value={color}
+                onChange={(value) => setValue("color", value)}
               />
-            )}
-            {cancelAction && (
-              <ActionButton action={cancelAction} variant="outlined" />
-            )}
-          </Stack>
-        </form>
-      </FormProvider>
-    </Box>
+            </Box>
+            <Divider />
+            <Stack
+              direction="row"
+              justifyContent="end"
+              gap={1}
+              sx={{ px: 2, py: 1.5 }}
+            >
+              {confirmAction && (
+                <ActionButton
+                  action={confirmAction}
+                  disabled={!isValid}
+                  variant="contained"
+                  isSubmit
+                />
+              )}
+              {cancelAction && (
+                <ActionButton action={cancelAction} variant="outlined" />
+              )}
+            </Stack>
+          </>
+        }
+      >
+        <Controller
+          name="username"
+          control={control}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              label="Username"
+              variant="filled"
+              fullWidth
+              error={Boolean(errors.username)}
+              helperText={errors.username?.message}
+            />
+          )}
+        />
+      </ProfileCard>
+      <SelectImageDialog
+        open={selectImageOpen}
+        value={image}
+        profileColor={color}
+        onSelect={(value) => {
+          setSelectImageOpen(false);
+          setValue("image", value);
+        }}
+        onClose={() => setSelectImageOpen(false)}
+      />
+    </form>
   );
 };
 
@@ -261,30 +203,29 @@ const ActionButton = ({
   </Button>
 );
 
-interface ListSelectionDialogProps {
-  name: string;
+interface SelectImageDialogProps {
   open: boolean;
+  value: ProfileImageTypeDTO;
+  profileColor: string;
+  onSelect: (image: ProfileImageTypeDTO) => void;
   onClose: () => void;
-  small?: boolean;
-  children: ReactElement;
 }
 
-const ListSelectionDialog: React.FC<ListSelectionDialogProps> = ({
-  name,
+const SelectImageDialog = ({
   open,
+  value,
+  profileColor,
+  onSelect,
   onClose,
-  small = false,
-  children,
-}) => (
-  <Dialog
-    open={open}
-    onClose={onClose}
-    maxWidth={small ? "md" : "lg"}
-    fullWidth={!small}
-  >
-    <DialogTitle>Select a {name} from the list below</DialogTitle>
-    <DialogContent sx={{ pt: "10px !important", pb: "0" }}>
-      {children}
+}: SelectImageDialogProps): ReactElement => (
+  <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+    <DialogTitle>Select a profile image</DialogTitle>
+    <DialogContent dividers>
+      <ProfileImageList
+        value={value}
+        onClick={onSelect}
+        profileColor={profileColor}
+      />
     </DialogContent>
     <DialogActions>
       <Button onClick={onClose}>Cancel</Button>

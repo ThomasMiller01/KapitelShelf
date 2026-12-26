@@ -3,6 +3,14 @@ global:
   deployLibreTranslate: true
   deployWiktApi: true
 
+  # Log in with Keycloak, Authentik, or another provider, see docs/external-login.md
+  openIdConnectProviders:
+    - name: keycloak
+      displayName: Keycloak
+      authority: https://keycloak.example.com/realms/myrealm
+      clientId: kapitelshelf
+      clientSecret: "<CLIENT_SECRET>"
+
   storage:
     size: 20Gi
 
@@ -52,6 +60,10 @@ api:
       # You can use CertManager for SSL certs
       cert-manager.io/issuer: acme-issuer
       cert-manager.io/issuer-kind: ClusterIssuer
+      # Allow uploading large books
+      nginx.ingress.kubernetes.io/proxy-body-size: "0"
+      # Allow the larger cookies of external logins
+      nginx.ingress.kubernetes.io/proxy-buffer-size: 16k
     host: "kapitelshelf.example.com"
     path: /api
     tls:

@@ -7,13 +7,16 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using KapitelShelf.Api;
+using KapitelShelf.Api.Extensions.Services;
 using KapitelShelf.Api.Localization;
 using KapitelShelf.Api.Logic;
 using KapitelShelf.Api.Logic.CloudStorages;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.CloudStorages;
 using KapitelShelf.Api.Logic.Interfaces.Storage;
+using KapitelShelf.Api.Logic.MetadataScraper;
 using KapitelShelf.Api.Logic.Storage;
+using KapitelShelf.Api.Logic.WatchlistScraper;
 using KapitelShelf.Api.Mappings;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Api.Settings;
@@ -77,6 +80,18 @@ builder.Services.AddCors(options =>
                 .AllowAnyHeader()
                 .AllowAnyMethod();
         });
+
+    // only the frontend and the mobile app may send the login cookie
+    options.AddPolicy(
+        name: "TrustedCorsPolicy",
+        policy =>
+        {
+            policy
+                .SetIsOriginAllowed(settings.IsTrustedOrigin)
+                .AllowCredentials()
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        });
 });
 
 // increase file size upload limit
@@ -93,6 +108,9 @@ builder.Services.Configure<KestrelServerOptions>(options =>
 // database
 var databaseConnection = $"Host={settings.Database.Host};Database={StaticConstants.DatabaseName};Username={settings.Database.Username};Password={settings.Database.Password}";
 builder.Services.AddDbContextFactory<KapitelShelfDBContext>(options => options.UseNpgsql(databaseConnection));
+
+// authentication and authorization
+builder.Services.AddKapitelShelfAuthentication(settings, builder.Environment);
 
 // mapper
 builder.Services.AddSingleton<Mapper>();
@@ -124,6 +142,8 @@ builder.Services.AddSingleton<IOneDriveLogic, OneDriveLogic>();
 
 builder.Services.AddSingleton<IProcessUtils, ProcessUtils>();
 builder.Services.AddSingleton<IDynamicSettingsManager, DynamicSettingsManager>();
+
+builder.Services.AddScoped<IAccountsLogic, AccountsLogic>();
 
 // background tasks using Quartz.NET
 builder.Services.Configure<QuartzOptions>(builder.Configuration.GetSection("Quartz"));
@@ -163,42 +183,63 @@ builder.Services.AddTransient<ILocalizationProvider<KapitelShelf.Api.Localizatio
 
 var app = builder.Build();
 
+// Create setup code
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var accountsLogic = scope.ServiceProvider.GetRequiredService<IAccountsLogic>();
+    await accountsLogic.InitializeSetupAsync(settings.SetupCode, settings.DataDir);
+}
+
+// Use the public url for redirects and cookies, because a reverse proxy can terminate tls and strip a path prefix.
+var publicUrl = new Uri(settings.Domain);
+app.Use((context, next) =>
+{
+    context.Request.Scheme = publicUrl.Scheme;
+    context.Request.Host = new HostString(publicUrl.Authority);
+    context.Request.PathBase = publicUrl.AbsolutePath.TrimEnd('/');
+    return next(context);
+});
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseCors("CorsPolicy");
+app.UseWhen(context => settings.IsTrustedOrigin(context.Request.Headers.Origin.ToString()), x => x.UseCors("TrustedCorsPolicy"));
+app.UseWhen(context => !settings.IsTrustedOrigin(context.Request.Headers.Origin.ToString()), x => x.UseCors("CorsPolicy"));
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
 
+app.UseAppCookies();
+app.UseAuthentication();
+app.UseCsrfProtection();
 app.UseAuthorization();
 
 app.MapControllers();
 
-// healthchecks
+// healthchecks, called by the container orchestration without a login
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     // Only checks app is running (liveness)
     Predicate = _ => false,
-});
+}).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     // Checks all registered health checks (readiness)
     Predicate = _ => true,
-});
+}).AllowAnonymous();
 app.MapHealthChecks("/health/startup", new HealthCheckOptions
 {
     // Checks all registered health checks (startup, same as readiness)
     Predicate = _ => true,
-});
+}).AllowAnonymous();
 
 // localization
 var supportedCultures = new[]

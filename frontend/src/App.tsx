@@ -9,6 +9,7 @@ import { CssBaseline, ThemeProvider } from "@mui/material";
 import { InitializeMobile } from "./InitializeMobile";
 import AppRoutes from "./routes";
 import { ApiProvider } from "./shared/contexts/ApiProvider";
+import { AuthProvider } from "./shared/contexts/AuthProvider";
 import { ApiNotificationListener } from "./shared/contexts/notification/ApiNotificationListener";
 import { NotificationProvider } from "./shared/contexts/notification/NotificationProvider";
 import { UserProfileProvider } from "./shared/contexts/UserProfileContext";
@@ -23,29 +24,31 @@ function App(): ReactElement {
 
   return (
     <ApiProvider>
-      <UserProfileProvider>
-        <UserSettingsProvider>
-          <ThemeProvider
-            theme={theme}
-            noSsr
-            modeStorageKey="kapitelshelf.colorscheme"
-          >
-            <CssBaseline />
-            <KapitelShelfGlobalStyles />
-            <NotificationProvider>
-              <BrowserRouter>
-                <ApiNotificationListener />
-                <LocalizationProvider
-                  dateAdapter={AdapterDayjs}
-                  adapterLocale="de"
-                >
-                  <AppRoutes />
-                </LocalizationProvider>
-              </BrowserRouter>
-            </NotificationProvider>
-          </ThemeProvider>
-        </UserSettingsProvider>
-      </UserProfileProvider>
+      <AuthProvider>
+        <UserProfileProvider>
+          <UserSettingsProvider>
+            <ThemeProvider
+              theme={theme}
+              noSsr
+              modeStorageKey="kapitelshelf.colorscheme"
+            >
+              <CssBaseline />
+              <KapitelShelfGlobalStyles />
+              <NotificationProvider>
+                <BrowserRouter>
+                  <ApiNotificationListener />
+                  <LocalizationProvider
+                    dateAdapter={AdapterDayjs}
+                    adapterLocale="de"
+                  >
+                    <AppRoutes />
+                  </LocalizationProvider>
+                </BrowserRouter>
+              </NotificationProvider>
+            </ThemeProvider>
+          </UserSettingsProvider>
+        </UserProfileProvider>
+      </AuthProvider>
     </ApiProvider>
   );
 }

@@ -1,4 +1,4 @@
-﻿// <copyright file="SeriesLogicTests.cs" company="KapitelShelf">
+// <copyright file="SeriesLogicTests.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -178,7 +178,7 @@ public class SeriesLogicTests
         {
             context.Series.Add(series);
             context.Books.Add(book);
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Add(metadata);
             await context.SaveChangesAsync();
         }

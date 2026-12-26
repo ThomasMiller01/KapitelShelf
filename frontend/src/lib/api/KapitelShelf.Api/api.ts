@@ -24,6 +24,43 @@ import type { RequestArgs } from './base';
 import { BASE_PATH, COLLECTION_FORMATS, BaseAPI, RequiredError, operationServerMap } from './base';
 
 /**
+ * A login account.
+ * @export
+ * @interface AccountDTO
+ */
+export interface AccountDTO {
+    /**
+     * Gets or sets the account id.
+     * @type {string}
+     * @memberof AccountDTO
+     */
+    'id'?: string;
+    /**
+     * Gets or sets the account name.
+     * @type {string}
+     * @memberof AccountDTO
+     */
+    'username'?: string | null;
+    /**
+     * Gets or sets the role, or null when the account is waiting for approval.
+     * @type {string}
+     * @memberof AccountDTO
+     */
+    'role'?: string | null;
+    /**
+     * Gets or sets the external provider the account came from, or null for a local account.
+     * @type {string}
+     * @memberof AccountDTO
+     */
+    'provider'?: string | null;
+    /**
+     * Gets or sets a value indicating whether an administrator disabled the account.
+     * @type {boolean}
+     * @memberof AccountDTO
+     */
+    'isDisabled'?: boolean;
+}
+/**
  * The ai generate categories and tags result dto.
  * @export
  * @interface AiGenerateCategoriesTagsResultDTO
@@ -298,6 +335,25 @@ export type CategorySortByDTO = typeof CategorySortByDTO[keyof typeof CategorySo
 
 
 /**
+ * A password change of the logged in user.
+ * @export
+ * @interface ChangePasswordDTO
+ */
+export interface ChangePasswordDTO {
+    /**
+     * Gets or sets the current password.
+     * @type {string}
+     * @memberof ChangePasswordDTO
+     */
+    'currentPassword': string;
+    /**
+     * Gets or sets the new password.
+     * @type {string}
+     * @memberof ChangePasswordDTO
+     */
+    'newPassword': string;
+}
+/**
  * The cloud storage dto.
  * @export
  * @interface CloudStorageDTO
@@ -393,6 +449,25 @@ export type CloudTypeDTO = typeof CloudTypeDTO[keyof typeof CloudTypeDTO];
 
 
 /**
+ * Completes an external login that the mobile app started in the browser.
+ * @export
+ * @interface CompleteAppLoginDTO
+ */
+export interface CompleteAppLoginDTO {
+    /**
+     * Gets or sets the one-time code that the browser returned to the app.
+     * @type {string}
+     * @memberof CompleteAppLoginDTO
+     */
+    'code': string;
+    /**
+     * Gets or sets the secret of the app that belongs to the challenge the login was started with.
+     * @type {string}
+     * @memberof CompleteAppLoginDTO
+     */
+    'verifier': string;
+}
+/**
  * The configure cloud dto.
  * @export
  * @interface ConfigureCloudDTO
@@ -404,6 +479,31 @@ export interface ConfigureCloudDTO {
      * @memberof ConfigureCloudDTO
      */
     'oAuthClientId'?: string | null;
+}
+/**
+ * A new local account.
+ * @export
+ * @interface CreateAccountDTO
+ */
+export interface CreateAccountDTO {
+    /**
+     * Gets or sets the account name.
+     * @type {string}
+     * @memberof CreateAccountDTO
+     */
+    'username': string;
+    /**
+     * Gets or sets the initial password.
+     * @type {string}
+     * @memberof CreateAccountDTO
+     */
+    'password': string;
+    /**
+     * Gets or sets the role (Admin or User).
+     * @type {string}
+     * @memberof CreateAccountDTO
+     */
+    'role': string;
 }
 /**
  * The create dto for a author.
@@ -617,6 +717,25 @@ export interface DetectedLanguage {
     'language'?: string | null;
 }
 /**
+ * An external login provider.
+ * @export
+ * @interface ExternalProviderDTO
+ */
+export interface ExternalProviderDTO {
+    /**
+     * Gets or sets the unique identifier.
+     * @type {string}
+     * @memberof ExternalProviderDTO
+     */
+    'name'?: string | null;
+    /**
+     * Gets or sets the name shown to users.
+     * @type {string}
+     * @memberof ExternalProviderDTO
+     */
+    'displayName'?: string | null;
+}
+/**
  * Gets or sets the fileinfo dto.
  * @export
  * @interface FileInfoDTO
@@ -676,6 +795,25 @@ export const FinishedReasonNullable = {
 export type FinishedReasonNullable = typeof FinishedReasonNullable[keyof typeof FinishedReasonNullable];
 
 
+/**
+ * 
+ * @export
+ * @interface IdentityError
+ */
+export interface IdentityError {
+    /**
+     * 
+     * @type {string}
+     * @memberof IdentityError
+     */
+    'code'?: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof IdentityError
+     */
+    'description'?: string | null;
+}
 /**
  * The import book dto.
  * @export
@@ -771,6 +909,38 @@ export const LocationTypeDTO = {
 export type LocationTypeDTO = typeof LocationTypeDTO[keyof typeof LocationTypeDTO];
 
 
+/**
+ * Credentials for a local login.
+ * @export
+ * @interface LoginDTO
+ */
+export interface LoginDTO {
+    /**
+     * Gets or sets the account name.
+     * @type {string}
+     * @memberof LoginDTO
+     */
+    'username': string;
+    /**
+     * Gets or sets the account password.
+     * @type {string}
+     * @memberof LoginDTO
+     */
+    'password': string;
+}
+/**
+ * The result of a logout.
+ * @export
+ * @interface LogoutDTO
+ */
+export interface LogoutDTO {
+    /**
+     * Gets or sets the url to open in the browser to also log out of the external provider, or null if that is not needed.
+     * @type {string}
+     * @memberof LogoutDTO
+     */
+    'redirectUrl'?: string | null;
+}
 /**
  * A dictionary lookup request.
  * @export
@@ -1037,6 +1207,45 @@ export interface ObjectSettingsDTO {
     'value'?: any | null;
 }
 /**
+ * 
+ * @export
+ * @interface ProblemDetails
+ */
+export interface ProblemDetails {
+    [key: string]: any;
+
+    /**
+     * 
+     * @type {string}
+     * @memberof ProblemDetails
+     */
+    'type'?: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ProblemDetails
+     */
+    'title'?: string | null;
+    /**
+     * 
+     * @type {number}
+     * @memberof ProblemDetails
+     */
+    'status'?: number | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ProblemDetails
+     */
+    'detail'?: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ProblemDetails
+     */
+    'instance'?: string | null;
+}
+/**
  * The profile image enum.
  * @export
  * @enum {number}
@@ -1123,6 +1332,19 @@ export interface ReadingLocationDTO {
      * @memberof ReadingLocationDTO
      */
     'contentOffset'?: number | null;
+}
+/**
+ * A new password set by an administrator.
+ * @export
+ * @interface ResetPasswordDTO
+ */
+export interface ResetPasswordDTO {
+    /**
+     * Gets or sets the new password.
+     * @type {string}
+     * @memberof ResetPasswordDTO
+     */
+    'newPassword': string;
 }
 /**
  * The series dto.
@@ -1216,6 +1438,57 @@ export const SeriesSortByDTO = {
 export type SeriesSortByDTO = typeof SeriesSortByDTO[keyof typeof SeriesSortByDTO];
 
 
+/**
+ * Whether an account is disabled.
+ * @export
+ * @interface SetAccountDisabledDTO
+ */
+export interface SetAccountDisabledDTO {
+    /**
+     * Gets or sets a value indicating whether the account is disabled.
+     * @type {boolean}
+     * @memberof SetAccountDisabledDTO
+     */
+    'disabled': boolean;
+}
+/**
+ * The role to assign to an account.
+ * @export
+ * @interface SetAccountRoleDTO
+ */
+export interface SetAccountRoleDTO {
+    /**
+     * Gets or sets the role (Admin or User), or null to remove access.
+     * @type {string}
+     * @memberof SetAccountRoleDTO
+     */
+    'role'?: string | null;
+}
+/**
+ * Credentials for initial administrator setup.
+ * @export
+ * @interface SetupDTO
+ */
+export interface SetupDTO {
+    /**
+     * Gets or sets the deployment setup code.
+     * @type {string}
+     * @memberof SetupDTO
+     */
+    'code': string;
+    /**
+     * Gets or sets the account name.
+     * @type {string}
+     * @memberof SetupDTO
+     */
+    'username': string;
+    /**
+     * Gets or sets the account password.
+     * @type {string}
+     * @memberof SetupDTO
+     */
+    'password': string;
+}
 /**
  * The sort direction enum.
  * @export
@@ -1467,6 +1740,19 @@ export interface TranslationResult {
     'detectedLanguage'?: DetectedLanguage;
 }
 /**
+ * The editable details of an account.
+ * @export
+ * @interface UpdateAccountDTO
+ */
+export interface UpdateAccountDTO {
+    /**
+     * Gets or sets the account name.
+     * @type {string}
+     * @memberof UpdateAccountDTO
+     */
+    'username': string;
+}
+/**
  * The book dto.
  * @export
  * @interface UserBookMetadataDTO
@@ -1636,6 +1922,1144 @@ export interface WordMeaning {
      */
     'definition'?: string | null;
 }
+
+/**
+ * AccountsApi - axios parameter creator
+ * @export
+ */
+export const AccountsApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * 
+         * @summary Delete an account.
+         * @param {string} accountId The account id.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdDelete: async (accountId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdDelete', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Disable or enable an account. A disabled account cannot log in and is logged out everywhere.
+         * @param {string} accountId The account id.
+         * @param {SetAccountDisabledDTO} [setAccountDisabledDTO] Whether the account is disabled.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdDisabledPut: async (accountId: string, setAccountDisabledDTO?: SetAccountDisabledDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdDisabledPut', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}/disabled`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(setAccountDisabledDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Reset the password of a local account of another user.
+         * @param {string} accountId The account id.
+         * @param {ResetPasswordDTO} [resetPasswordDTO] The new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdPasswordPut: async (accountId: string, resetPasswordDTO?: ResetPasswordDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdPasswordPut', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}/password`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(resetPasswordDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Edit the details of a local account.
+         * @param {string} accountId The account id.
+         * @param {UpdateAccountDTO} [updateAccountDTO] The new details.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdPut: async (accountId: string, updateAccountDTO?: UpdateAccountDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdPut', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(updateAccountDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Set or remove the role of an account. Assigning a role approves the account.
+         * @param {string} accountId The account id.
+         * @param {SetAccountRoleDTO} [setAccountRoleDTO] The role.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdRolePut: async (accountId: string, setAccountRoleDTO?: SetAccountRoleDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'accountId' is not null or undefined
+            assertParamExists('accountsAccountIdRolePut', 'accountId', accountId)
+            const localVarPath = `/accounts/{accountId}/role`
+                .replace(`{${"accountId"}}`, encodeURIComponent(String(accountId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(setAccountRoleDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary List all accounts.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsGet: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/accounts`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Create a local account.
+         * @param {CreateAccountDTO} [createAccountDTO] The account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsPost: async (createAccountDTO?: CreateAccountDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/accounts`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(createAccountDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * AccountsApi - functional programming interface
+ * @export
+ */
+export const AccountsApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = AccountsApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * 
+         * @summary Delete an account.
+         * @param {string} accountId The account id.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdDelete(accountId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdDelete(accountId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdDelete']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Disable or enable an account. A disabled account cannot log in and is logged out everywhere.
+         * @param {string} accountId The account id.
+         * @param {SetAccountDisabledDTO} [setAccountDisabledDTO] Whether the account is disabled.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdDisabledPut(accountId: string, setAccountDisabledDTO?: SetAccountDisabledDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdDisabledPut(accountId, setAccountDisabledDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdDisabledPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Reset the password of a local account of another user.
+         * @param {string} accountId The account id.
+         * @param {ResetPasswordDTO} [resetPasswordDTO] The new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdPasswordPut(accountId: string, resetPasswordDTO?: ResetPasswordDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdPasswordPut(accountId, resetPasswordDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdPasswordPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Edit the details of a local account.
+         * @param {string} accountId The account id.
+         * @param {UpdateAccountDTO} [updateAccountDTO] The new details.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdPut(accountId: string, updateAccountDTO?: UpdateAccountDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdPut(accountId, updateAccountDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Set or remove the role of an account. Assigning a role approves the account.
+         * @param {string} accountId The account id.
+         * @param {SetAccountRoleDTO} [setAccountRoleDTO] The role.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsAccountIdRolePut(accountId: string, setAccountRoleDTO?: SetAccountRoleDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsAccountIdRolePut(accountId, setAccountRoleDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsAccountIdRolePut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary List all accounts.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsGet(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<AccountDTO>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsGet(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Create a local account.
+         * @param {CreateAccountDTO} [createAccountDTO] The account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async accountsPost(createAccountDTO?: CreateAccountDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.accountsPost(createAccountDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AccountsApi.accountsPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * AccountsApi - factory interface
+ * @export
+ */
+export const AccountsApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = AccountsApiFp(configuration)
+    return {
+        /**
+         * 
+         * @summary Delete an account.
+         * @param {string} accountId The account id.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdDelete(accountId: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdDelete(accountId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Disable or enable an account. A disabled account cannot log in and is logged out everywhere.
+         * @param {string} accountId The account id.
+         * @param {SetAccountDisabledDTO} [setAccountDisabledDTO] Whether the account is disabled.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdDisabledPut(accountId: string, setAccountDisabledDTO?: SetAccountDisabledDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdDisabledPut(accountId, setAccountDisabledDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Reset the password of a local account of another user.
+         * @param {string} accountId The account id.
+         * @param {ResetPasswordDTO} [resetPasswordDTO] The new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdPasswordPut(accountId: string, resetPasswordDTO?: ResetPasswordDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdPasswordPut(accountId, resetPasswordDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Edit the details of a local account.
+         * @param {string} accountId The account id.
+         * @param {UpdateAccountDTO} [updateAccountDTO] The new details.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdPut(accountId: string, updateAccountDTO?: UpdateAccountDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdPut(accountId, updateAccountDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Set or remove the role of an account. Assigning a role approves the account.
+         * @param {string} accountId The account id.
+         * @param {SetAccountRoleDTO} [setAccountRoleDTO] The role.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsAccountIdRolePut(accountId: string, setAccountRoleDTO?: SetAccountRoleDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsAccountIdRolePut(accountId, setAccountRoleDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary List all accounts.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsGet(options?: RawAxiosRequestConfig): AxiosPromise<Array<AccountDTO>> {
+            return localVarFp.accountsGet(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Create a local account.
+         * @param {CreateAccountDTO} [createAccountDTO] The account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        accountsPost(createAccountDTO?: CreateAccountDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.accountsPost(createAccountDTO, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * AccountsApi - object-oriented interface
+ * @export
+ * @class AccountsApi
+ * @extends {BaseAPI}
+ */
+export class AccountsApi extends BaseAPI {
+    /**
+     * 
+     * @summary Delete an account.
+     * @param {string} accountId The account id.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdDelete(accountId: string, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdDelete(accountId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Disable or enable an account. A disabled account cannot log in and is logged out everywhere.
+     * @param {string} accountId The account id.
+     * @param {SetAccountDisabledDTO} [setAccountDisabledDTO] Whether the account is disabled.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdDisabledPut(accountId: string, setAccountDisabledDTO?: SetAccountDisabledDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdDisabledPut(accountId, setAccountDisabledDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Reset the password of a local account of another user.
+     * @param {string} accountId The account id.
+     * @param {ResetPasswordDTO} [resetPasswordDTO] The new password.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdPasswordPut(accountId: string, resetPasswordDTO?: ResetPasswordDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdPasswordPut(accountId, resetPasswordDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Edit the details of a local account.
+     * @param {string} accountId The account id.
+     * @param {UpdateAccountDTO} [updateAccountDTO] The new details.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdPut(accountId: string, updateAccountDTO?: UpdateAccountDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdPut(accountId, updateAccountDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Set or remove the role of an account. Assigning a role approves the account.
+     * @param {string} accountId The account id.
+     * @param {SetAccountRoleDTO} [setAccountRoleDTO] The role.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsAccountIdRolePut(accountId: string, setAccountRoleDTO?: SetAccountRoleDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsAccountIdRolePut(accountId, setAccountRoleDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary List all accounts.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsGet(options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsGet(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Create a local account.
+     * @param {CreateAccountDTO} [createAccountDTO] The account.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApi
+     */
+    public accountsPost(createAccountDTO?: CreateAccountDTO, options?: RawAxiosRequestConfig) {
+        return AccountsApiFp(this.configuration).accountsPost(createAccountDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
+ * AuthApi - axios parameter creator
+ * @export
+ */
+export const AuthApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * 
+         * @summary Complete an external login in the mobile app.
+         * @param {CompleteAppLoginDTO} [completeAppLoginDTO] The one-time code and the secret of the app.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authAppLoginPost: async (completeAppLoginDTO?: CompleteAppLoginDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/app-login`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(completeAppLoginDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Complete an external login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The challenge of the mobile app, if it started the login.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authExternalCallbackGet: async (returnUrl?: string, appChallenge?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/external-callback`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (returnUrl !== undefined) {
+                localVarQueryParameter['returnUrl'] = returnUrl;
+            }
+
+            if (appChallenge !== undefined) {
+                localVarQueryParameter['appChallenge'] = appChallenge;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Log in with a local account.
+         * @param {LoginDTO} [loginDTO] The credentials.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authLoginPost: async (loginDTO?: LoginDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/login`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(loginDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Log out. For an external account, open the returned url in the browser to also log out of the provider.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authLogoutPost: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/logout`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Get the current account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authMeGet: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/me`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Change the password of the current account. All other sessions of the account are logged out.
+         * @param {ChangePasswordDTO} [changePasswordDTO] The current and new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authPasswordPut: async (changePasswordDTO?: ChangePasswordDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/password`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(changePasswordDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary List the external login providers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authProvidersGet: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/auth/providers`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Start an external login. Open this in the browser, it redirects to the provider.
+         * @param {string} name The provider name.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authProvidersNameLoginGet: async (name: string, returnUrl?: string, appChallenge?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'name' is not null or undefined
+            assertParamExists('authProvidersNameLoginGet', 'name', name)
+            const localVarPath = `/auth/providers/{name}/login`
+                .replace(`{${"name"}}`, encodeURIComponent(String(name)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (returnUrl !== undefined) {
+                localVarQueryParameter['returnUrl'] = returnUrl;
+            }
+
+            if (appChallenge !== undefined) {
+                localVarQueryParameter['appChallenge'] = appChallenge;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * AuthApi - functional programming interface
+ * @export
+ */
+export const AuthApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = AuthApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * 
+         * @summary Complete an external login in the mobile app.
+         * @param {CompleteAppLoginDTO} [completeAppLoginDTO] The one-time code and the secret of the app.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authAppLoginPost(completeAppLoginDTO?: CompleteAppLoginDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authAppLoginPost(completeAppLoginDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authAppLoginPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Complete an external login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The challenge of the mobile app, if it started the login.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authExternalCallbackGet(returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authExternalCallbackGet(returnUrl, appChallenge, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authExternalCallbackGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Log in with a local account.
+         * @param {LoginDTO} [loginDTO] The credentials.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authLoginPost(loginDTO?: LoginDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authLoginPost(loginDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authLoginPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Log out. For an external account, open the returned url in the browser to also log out of the provider.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authLogoutPost(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<LogoutDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authLogoutPost(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authLogoutPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Get the current account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authMeGet(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AccountDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authMeGet(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authMeGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Change the password of the current account. All other sessions of the account are logged out.
+         * @param {ChangePasswordDTO} [changePasswordDTO] The current and new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authPasswordPut(changePasswordDTO?: ChangePasswordDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authPasswordPut(changePasswordDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authPasswordPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary List the external login providers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authProvidersGet(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<ExternalProviderDTO>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authProvidersGet(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authProvidersGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Start an external login. Open this in the browser, it redirects to the provider.
+         * @param {string} name The provider name.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async authProvidersNameLoginGet(name: string, returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authProvidersNameLoginGet(name, returnUrl, appChallenge, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AuthApi.authProvidersNameLoginGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * AuthApi - factory interface
+ * @export
+ */
+export const AuthApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = AuthApiFp(configuration)
+    return {
+        /**
+         * 
+         * @summary Complete an external login in the mobile app.
+         * @param {CompleteAppLoginDTO} [completeAppLoginDTO] The one-time code and the secret of the app.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authAppLoginPost(completeAppLoginDTO?: CompleteAppLoginDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authAppLoginPost(completeAppLoginDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Complete an external login.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The challenge of the mobile app, if it started the login.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authExternalCallbackGet(returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authExternalCallbackGet(returnUrl, appChallenge, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Log in with a local account.
+         * @param {LoginDTO} [loginDTO] The credentials.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authLoginPost(loginDTO?: LoginDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authLoginPost(loginDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Log out. For an external account, open the returned url in the browser to also log out of the provider.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authLogoutPost(options?: RawAxiosRequestConfig): AxiosPromise<LogoutDTO> {
+            return localVarFp.authLogoutPost(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Get the current account.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authMeGet(options?: RawAxiosRequestConfig): AxiosPromise<AccountDTO> {
+            return localVarFp.authMeGet(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Change the password of the current account. All other sessions of the account are logged out.
+         * @param {ChangePasswordDTO} [changePasswordDTO] The current and new password.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authPasswordPut(changePasswordDTO?: ChangePasswordDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authPasswordPut(changePasswordDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary List the external login providers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authProvidersGet(options?: RawAxiosRequestConfig): AxiosPromise<Array<ExternalProviderDTO>> {
+            return localVarFp.authProvidersGet(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Start an external login. Open this in the browser, it redirects to the provider.
+         * @param {string} name The provider name.
+         * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+         * @param {string} [appChallenge] The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        authProvidersNameLoginGet(name: string, returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.authProvidersNameLoginGet(name, returnUrl, appChallenge, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * AuthApi - object-oriented interface
+ * @export
+ * @class AuthApi
+ * @extends {BaseAPI}
+ */
+export class AuthApi extends BaseAPI {
+    /**
+     * 
+     * @summary Complete an external login in the mobile app.
+     * @param {CompleteAppLoginDTO} [completeAppLoginDTO] The one-time code and the secret of the app.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authAppLoginPost(completeAppLoginDTO?: CompleteAppLoginDTO, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authAppLoginPost(completeAppLoginDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Complete an external login.
+     * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+     * @param {string} [appChallenge] The challenge of the mobile app, if it started the login.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authExternalCallbackGet(returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authExternalCallbackGet(returnUrl, appChallenge, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Log in with a local account.
+     * @param {LoginDTO} [loginDTO] The credentials.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authLoginPost(loginDTO?: LoginDTO, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authLoginPost(loginDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Log out. For an external account, open the returned url in the browser to also log out of the provider.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authLogoutPost(options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authLogoutPost(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Get the current account.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authMeGet(options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authMeGet(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Change the password of the current account. All other sessions of the account are logged out.
+     * @param {ChangePasswordDTO} [changePasswordDTO] The current and new password.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authPasswordPut(changePasswordDTO?: ChangePasswordDTO, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authPasswordPut(changePasswordDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary List the external login providers.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authProvidersGet(options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authProvidersGet(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Start an external login. Open this in the browser, it redirects to the provider.
+     * @param {string} name The provider name.
+     * @param {string} [returnUrl] The local or frontend url to open after the login. Defaults to the frontend.
+     * @param {string} [appChallenge] The SHA-256 hash of a secret of the mobile app. Returns to the app with a one-time code instead of logging in the browser.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AuthApi
+     */
+    public authProvidersNameLoginGet(name: string, returnUrl?: string, appChallenge?: string, options?: RawAxiosRequestConfig) {
+        return AuthApiFp(this.configuration).authProvidersNameLoginGet(name, returnUrl, appChallenge, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
 
 /**
  * AuthorsApi - axios parameter creator
@@ -7117,6 +8541,176 @@ export class SettingsApi extends BaseAPI {
      */
     public settingsSettingIdPut(settingId: string, body?: any, options?: RawAxiosRequestConfig) {
         return SettingsApiFp(this.configuration).settingsSettingIdPut(settingId, body, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
+ * SetupApi - axios parameter creator
+ * @export
+ */
+export const SetupApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * 
+         * @summary Checks whether setup is required.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        setupGet: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/setup`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Setup first initialization.
+         * @param {SetupDTO} [setupDTO] Setup information.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        setupPost: async (setupDTO?: SetupDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/setup`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(setupDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * SetupApi - functional programming interface
+ * @export
+ */
+export const SetupApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = SetupApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * 
+         * @summary Checks whether setup is required.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async setupGet(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<boolean>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.setupGet(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['SetupApi.setupGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Setup first initialization.
+         * @param {SetupDTO} [setupDTO] Setup information.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async setupPost(setupDTO?: SetupDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.setupPost(setupDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['SetupApi.setupPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * SetupApi - factory interface
+ * @export
+ */
+export const SetupApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = SetupApiFp(configuration)
+    return {
+        /**
+         * 
+         * @summary Checks whether setup is required.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        setupGet(options?: RawAxiosRequestConfig): AxiosPromise<boolean> {
+            return localVarFp.setupGet(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Setup first initialization.
+         * @param {SetupDTO} [setupDTO] Setup information.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        setupPost(setupDTO?: SetupDTO, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.setupPost(setupDTO, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * SetupApi - object-oriented interface
+ * @export
+ * @class SetupApi
+ * @extends {BaseAPI}
+ */
+export class SetupApi extends BaseAPI {
+    /**
+     * 
+     * @summary Checks whether setup is required.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof SetupApi
+     */
+    public setupGet(options?: RawAxiosRequestConfig) {
+        return SetupApiFp(this.configuration).setupGet(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Setup first initialization.
+     * @param {SetupDTO} [setupDTO] Setup information.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof SetupApi
+     */
+    public setupPost(setupDTO?: SetupDTO, options?: RawAxiosRequestConfig) {
+        return SetupApiFp(this.configuration).setupPost(setupDTO, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

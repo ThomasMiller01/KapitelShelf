@@ -1,4 +1,4 @@
-﻿// <copyright file="UsersLogic.cs" company="KapitelShelf">
+// <copyright file="UsersLogic.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -29,7 +29,7 @@ public class UsersLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactor
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
-        return await context.Users
+        return await context.Profiles
             .AsNoTracking()
             .OrderBy(x => x.Username)
             .Select(x => this.mapper.UserModelToUserDto(x))
@@ -41,7 +41,7 @@ public class UsersLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactor
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
-        return await context.Users
+        return await context.Profiles
             .AsNoTracking()
             .Where(x => x.Id == userId)
             .Select(x => this.mapper.UserModelToUserDto(x))
@@ -60,7 +60,7 @@ public class UsersLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactor
 
         var user = this.mapper.CreateUserDtoToUserModel(createUserDto);
 
-        context.Users.Add(user);
+        context.Profiles.Add(user);
         await context.SaveChangesAsync();
 
         return this.mapper.UserModelToUserDto(user);
@@ -76,7 +76,7 @@ public class UsersLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactor
 
         await using var context = await this.dbContextFactory.CreateDbContextAsync();
 
-        var user = await context.Users.FirstOrDefaultAsync(b => b.Id == userId);
+        var user = await context.Profiles.FirstOrDefaultAsync(b => b.Id == userId);
         if (user is null)
         {
             return null;
@@ -101,13 +101,13 @@ public class UsersLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactor
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
-        var user = await context.Users.FindAsync(userId);
+        var user = await context.Profiles.FindAsync(userId);
         if (user is null)
         {
             return null;
         }
 
-        context.Users.Remove(user);
+        context.Profiles.Remove(user);
         await context.SaveChangesAsync();
 
         return this.mapper.UserModelToUserDto(user);

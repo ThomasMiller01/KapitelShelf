@@ -3,7 +3,7 @@
 // </copyright>
 
 using KapitelShelf.Api.DTOs.Location;
-using KapitelShelf.Api.Logic;
+using KapitelShelf.Api.Logic.WatchlistScraper;
 using NSubstitute;
 
 namespace KapitelShelf.Api.Tests.Logic;

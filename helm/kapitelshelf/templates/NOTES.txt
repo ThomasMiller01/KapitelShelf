@@ -14,7 +14,12 @@
 ===============================================================================
 {{- else }}
 ℹ️  Ingress is disabled. You can port-forward to access the frontend:
-   kubectl port-forward svc/{{ include "kapitelshelf.name" . }}-frontend 5173:{{ .Values.frontend.service.port }}
+   kubectl port-forward --namespace {{ .Values.global.namespace }} svc/{{ include "kapitelshelf.name" . }}-frontend 5173:{{ .Values.frontend.service.port }}
+   kubectl port-forward --namespace {{ .Values.global.namespace }} svc/{{ include "kapitelshelf.name" . }}-api 5261:{{ .Values.api.service.port }}
    Then visit: http://localhost:5173
 ===============================================================================
 {{- end }}
+🔑  First installation? Get your setup code to create the administrator:
+
+     kubectl get secret {{ include "kapitelshelf.name" . }}-setup --namespace {{ .Values.global.namespace }} -o go-template='{{ "{{.data.code | base64decode}}" }}'
+===============================================================================

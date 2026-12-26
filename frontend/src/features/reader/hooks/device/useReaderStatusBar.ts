@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import {
   HideMobileStatusBar,
   ShowMobileStatusBar,
-} from "../../../../InitializeMobile";
+} from "../../../../shared/utils/MobileUtils";
 
 const STATUS_BAR_REHIDE_INTERVAL_MS = 1000;
 

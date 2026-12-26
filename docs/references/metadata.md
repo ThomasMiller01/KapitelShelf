@@ -4,7 +4,7 @@ Enrich your books with data from external sources directly within KapitelShelf.
 
 ## Import Metadata for a Book
 
-1. Click **Import Metadata** on the book detail page.
+1. Click **Import Metadata** at the bottom of the page when you create or edit a book.
 
    ![Import metadata button](../.attachments/references/metadata/import/import_metadata_button.png)
 

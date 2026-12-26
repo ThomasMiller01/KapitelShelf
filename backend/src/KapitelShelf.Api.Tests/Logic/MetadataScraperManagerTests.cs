@@ -3,8 +3,8 @@
 // </copyright>
 
 using KapitelShelf.Api.DTOs.MetadataScraper;
-using KapitelShelf.Api.Logic;
 using KapitelShelf.Api.Logic.Interfaces.MetadataScraper;
+using KapitelShelf.Api.Logic.MetadataScraper;
 
 namespace KapitelShelf.Api.Tests.Logic;
 

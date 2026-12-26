@@ -9,15 +9,23 @@ Welcome to KapitelShelf!
 3. [FAQ](./faq.md)
 4. [Upgrade and Migration Guide](./migrations.md)
 
+## Accounts and Security
+
+- [Accounts and Login](./references/accounts.md)
+- [HTTPS and Reverse Proxy](./https.md)
+- [External Login (Keycloak, Authentik)](./external-login.md)
+- [Recover Administrator Access](./references/accounts.md#recover-administrator-access)
+
 ## Learn the Essentials
 
 - [References](./references.md)
+- [AI Quickstart](./ai.md)
+- [Helm Chart](../helm/kapitelshelf/README.md)
 - [Examples](../examples/README.md)
 
 ## Build and Contribute
 
 - [Development Guide](./development.md)
-- [Helm Chart](../helm/kapitelshelf/README.md)
 
 ## Need Help?
 

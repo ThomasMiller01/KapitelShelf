@@ -1,4 +1,4 @@
-﻿// <copyright file="NotificationsLogicTests.cs" company="KapitelShelf">
+// <copyright file="NotificationsLogicTests.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -842,7 +842,7 @@ public class NotificationsLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(new UserModel
+            context.Profiles.Add(new UserModel
             {
                 Id = id,
                 Username = $"User_{Guid.NewGuid()}",

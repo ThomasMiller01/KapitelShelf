@@ -1,4 +1,4 @@
-﻿// <copyright file="KapitelShelfDBContext.cs" company="KapitelShelf">
+// <copyright file="KapitelShelfDBContext.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -7,9 +7,13 @@ using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
 using KapitelShelf.Data.Extensions;
 using KapitelShelf.Data.Models;
 using KapitelShelf.Data.Models.CloudStorage;
+using KapitelShelf.Data.Models.Internal;
 using KapitelShelf.Data.Models.Notifications;
 using KapitelShelf.Data.Models.User;
 using KapitelShelf.Data.Models.Watchlists;
+using KapitelShelf.Data.Resources;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace KapitelShelf.Data;
@@ -18,7 +22,7 @@ namespace KapitelShelf.Data;
 /// The KapiteShelf db context.
 /// </summary>
 /// <param name="options">The db context options.</param>
-public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> options) : DbContext(options)
+public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> options) : IdentityDbContext<IdentityUser<Guid>, IdentityRole<Guid>, Guid>(options)
 {
     /// <summary>
     /// Gets the books table.
@@ -68,7 +72,7 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
     /// <summary>
     /// Gets the users table.
     /// </summary>
-    public DbSet<UserModel> Users => Set<UserModel>();
+    public DbSet<UserModel> Profiles => Set<UserModel>();
 
     /// <summary>
     /// Gets the user settings table.
@@ -133,25 +137,38 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
     /// <summary>
     /// On model creating.
     /// </summary>
-    /// <param name="modelBuilder">The model builder.</param>
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    /// <param name="builder">The model builder.</param>
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-#pragma warning disable CA1062 // Validate arguments of public methods
+        ArgumentNullException.ThrowIfNull(builder);
+
+        base.OnModelCreating(builder);
+
+        // Authentication and Authorization
+        builder.Entity<AdminSetupModel>()
+            .ToTable("AdminSetup")
+            .HasData(new AdminSetupModel { Id = 1 });
+
+        builder.Entity<IdentityRole<Guid>>()
+            .HasData(
+                new { Id = new Guid("902aacb8-3868-45e8-9466-606ac6d5aa9a"), Name = AccountRoles.Admin, NormalizedName = "ADMIN" },
+                new { Id = new Guid("c2762329-313c-46c7-bbe7-977be52fa95d"), Name = AccountRoles.User, NormalizedName = "USER" });
+
         // Books
-        modelBuilder.Entity<BookModel>()
+        builder.Entity<BookModel>()
             .HasOne(x => x.Author)
             .WithMany(x => x.Books)
             .HasForeignKey(x => x.AuthorId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        modelBuilder.Entity<BookModel>()
+        builder.Entity<BookModel>()
             .HasOne(x => x.Series)
             .WithMany(x => x.Books)
             .HasForeignKey(x => x.SeriesId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Book Search View
-        modelBuilder.Entity<BookSearchView>()
+        builder.Entity<BookSearchView>()
             .HasNoKey()
             .ToView("BookSearchView")
 
@@ -160,181 +177,177 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
             .HasForeignKey(x => x.Id)
             .HasPrincipalKey(x => x.Id);
 
-        modelBuilder.Entity<BookSearchView>()
+        builder.Entity<BookSearchView>()
             .HasKey(x => x.Id);
 
         // Categories
-        modelBuilder.Entity<BookCategoryModel>()
+        builder.Entity<BookCategoryModel>()
             .HasKey(x => new { x.BookId, x.CategoryId });
 
-        modelBuilder.Entity<BookCategoryModel>()
+        builder.Entity<BookCategoryModel>()
             .HasOne(x => x.Book)
             .WithMany(x => x.Categories)
             .HasForeignKey(x => x.BookId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<BookCategoryModel>()
+        builder.Entity<BookCategoryModel>()
             .HasOne(x => x.Category)
             .WithMany(x => x.Books)
             .HasForeignKey(x => x.CategoryId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<CategoryModel>()
+        builder.Entity<CategoryModel>()
             .HasIndex(x => new { x.Name })
             .IsUnique();
 
         // Tags
-        modelBuilder.Entity<BookTagModel>()
+        builder.Entity<BookTagModel>()
             .HasKey(x => new { x.BookId, x.TagId });
 
-        modelBuilder.Entity<BookTagModel>()
+        builder.Entity<BookTagModel>()
             .HasOne(x => x.Book)
             .WithMany(x => x.Tags)
             .HasForeignKey(x => x.BookId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<BookTagModel>()
+        builder.Entity<BookTagModel>()
             .HasOne(x => x.Tag)
             .WithMany(x => x.Books)
             .HasForeignKey(x => x.TagId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<TagModel>()
+        builder.Entity<TagModel>()
             .HasIndex(x => new { x.Name })
             .IsUnique();
 
         // Users
-        modelBuilder.Entity<UserSettingModel>()
+        builder.Entity<UserSettingModel>()
             .HasOne(x => x.User)
             .WithMany()
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<UserSettingModel>()
+        builder.Entity<UserSettingModel>()
             .HasIndex(x => new { x.UserId, x.Key })
             .IsUnique();
 
-        modelBuilder.Entity<UserBookMetadataModel>()
+        builder.Entity<UserBookMetadataModel>()
             .HasOne(x => x.Book)
             .WithMany(x => x.UserMetadata)
             .HasForeignKey(x => x.BookId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<UserBookMetadataModel>()
+        builder.Entity<UserBookMetadataModel>()
             .HasOne(x => x.User)
             .WithMany()
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Author
-        modelBuilder.Entity<AuthorModel>()
+        builder.Entity<AuthorModel>()
             .HasIndex(x => new { x.FirstName, x.LastName })
             .IsUnique();
 
         // Series
-        modelBuilder.Entity<SeriesModel>()
+        builder.Entity<SeriesModel>()
             .HasIndex(x => new { x.Name })
             .IsUnique();
 
         // Visited Books
-        modelBuilder.Entity<VisitedBooksModel>()
+        builder.Entity<VisitedBooksModel>()
             .HasIndex(x => new { x.BookId, x.UserId })
             .IsUnique();
 
-        modelBuilder.Entity<VisitedBooksModel>()
+        builder.Entity<VisitedBooksModel>()
             .HasOne(x => x.Book)
             .WithMany()
             .HasForeignKey(x => x.BookId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Reading Books
-        modelBuilder.Entity<ReadingBooksModel>()
+        builder.Entity<ReadingBooksModel>()
             .HasIndex(x => new { x.BookId, x.UserId })
             .IsUnique();
 
-        modelBuilder.Entity<ReadingBooksModel>()
+        builder.Entity<ReadingBooksModel>()
             .HasOne(x => x.Book)
             .WithMany()
             .HasForeignKey(x => x.BookId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Cloud Configuration
-        modelBuilder.Entity<CloudConfigurationModel>()
+        builder.Entity<CloudConfigurationModel>()
             .HasIndex(x => new { x.Type })
             .IsUnique();
 
         // Cloud Storages
-        modelBuilder.Entity<CloudStorageModel>()
+        builder.Entity<CloudStorageModel>()
             .HasIndex(x => new { x.Type, x.CloudOwnerEmail })
             .IsUnique();
 
         // Failed Cloud File Imports
-        modelBuilder.Entity<FailedCloudFileImportModel>()
+        builder.Entity<FailedCloudFileImportModel>()
             .HasOne(x => x.Storage)
             .WithMany()
             .HasForeignKey(x => x.StorageId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<FailedCloudFileImportModel>()
+        builder.Entity<FailedCloudFileImportModel>()
             .HasOne(x => x.FileInfo)
             .WithMany()
             .HasForeignKey(x => x.FileInfoId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Settings
-        modelBuilder.Entity<SettingsModel>()
+        builder.Entity<SettingsModel>()
             .HasIndex(x => new { x.Key })
             .IsUnique();
 
         // Series Watchlist
-        modelBuilder.Entity<WatchlistModel>()
+        builder.Entity<WatchlistModel>()
             .HasKey(x => new { x.SeriesId, x.UserId });
 
-        modelBuilder.Entity<WatchlistModel>()
+        builder.Entity<WatchlistModel>()
             .HasOne(x => x.Series)
             .WithMany()
             .HasForeignKey(x => x.SeriesId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<WatchlistModel>()
+        builder.Entity<WatchlistModel>()
             .HasOne(x => x.User)
             .WithMany()
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<WatchlistResultModel>()
+        builder.Entity<WatchlistResultModel>()
             .HasKey(x => new { x.SeriesId, x.Volume });
 
-        modelBuilder.Entity<WatchlistResultModel>()
+        builder.Entity<WatchlistResultModel>()
             .HasOne(x => x.Series)
             .WithMany()
             .HasForeignKey(x => x.SeriesId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Notifications
-        modelBuilder.Entity<NotificationModel>()
+        builder.Entity<NotificationModel>()
             .HasKey(x => new { x.Id });
 
-        modelBuilder.Entity<NotificationModel>()
+        builder.Entity<NotificationModel>()
             .HasOne(x => x.User)
             .WithMany()
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<NotificationModel>()
+        builder.Entity<NotificationModel>()
             .HasOne(x => x.Parent)
             .WithMany(x => x.Children)
             .HasForeignKey(x => x.ParentId)
             .OnDelete(DeleteBehavior.Cascade);
 
-#pragma warning restore CA1062 // Validate arguments of public methods
-
-        base.OnModelCreating(modelBuilder);
-
         // register extension methods
-        modelBuilder.HasDbFunction(() => PgTrgmExtensions.Similarity(default!, default!));
+        builder.HasDbFunction(() => PgTrgmExtensions.Similarity(default!, default!));
 
         // background tasks migration for Quartz.NET
-        modelBuilder.AddQuartz(builder => builder.UsePostgreSql());
+        builder.AddQuartz(builder => builder.UsePostgreSql());
     }
 }

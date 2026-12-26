@@ -1,4 +1,4 @@
-﻿// <copyright file="NotificationsLogic.cs" company="KapitelShelf">
+// <copyright file="NotificationsLogic.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -71,7 +71,7 @@ public class NotificationsLogic(
         // add notification to all users, if userId is null.
         if (userId is null)
         {
-            var users = context.Users
+            var users = context.Profiles
                 .Select(x => x.Id)
                 .ToList();
 

@@ -1,4 +1,4 @@
-﻿// <copyright file="UsersLogicTests.cs" company="KapitelShelf">
+// <copyright file="UsersLogicTests.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -99,7 +99,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.AddRange(user1, user2);
+            context.Profiles.AddRange(user1, user2);
             await context.SaveChangesAsync();
         }
 
@@ -134,7 +134,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             await context.SaveChangesAsync();
         }
 
@@ -182,7 +182,7 @@ public class UsersLogicTests
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.Username, Is.EqualTo(createDto.Username));
         using var context = new KapitelShelfDBContext(this.dbOptions);
-        Assert.That(context.Users.Any(u => u.Username == createDto.Username), Is.True);
+        Assert.That(context.Profiles.Any(u => u.Username == createDto.Username), Is.True);
     }
 
     /// <summary>
@@ -217,7 +217,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             await context.SaveChangesAsync();
         }
 
@@ -237,7 +237,7 @@ public class UsersLogicTests
         Assert.That(result!.Username, Is.EqualTo(updatedDto.Username));
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            Assert.That(context.Users.Single(u => u.Id == user.Id).Username, Is.EqualTo(updatedDto.Username));
+            Assert.That(context.Profiles.Single(u => u.Id == user.Id).Username, Is.EqualTo(updatedDto.Username));
         }
     }
 
@@ -299,7 +299,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             await context.SaveChangesAsync();
         }
 
@@ -311,7 +311,7 @@ public class UsersLogicTests
         Assert.That(result!.Username, Is.EqualTo(user.Username));
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            Assert.That(context.Users.FirstOrDefault(u => u.Id == user.Id), Is.Null);
+            Assert.That(context.Profiles.FirstOrDefault(u => u.Id == user.Id), Is.Null);
         }
     }
 
@@ -395,7 +395,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Series.Add(series);
             context.Books.AddRange(book1, book2);
             context.VisitedBooks.AddRange(visit1, visit2);
@@ -480,7 +480,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.AddRange(user, otherUser);
+            context.Profiles.AddRange(user, otherUser);
             context.Books.AddRange(book1, book2, book3, otherBook);
             context.ReadingBooks.AddRange(
                 new ReadingBooksModel { BookId = book1.Id, UserId = user.Id, LastReadAt = now.AddMinutes(-15) },
@@ -561,7 +561,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Books.Add(book);
             context.ReadingBooks.Add(readingBook);
             context.UserBookMetadata.Add(userMetadata);
@@ -613,7 +613,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.UserSettings.AddRange(settings);
             await context.SaveChangesAsync();
         }
@@ -649,7 +649,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             await context.SaveChangesAsync();
         }
 
@@ -696,7 +696,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.UserSettings.AddRange(settings);
             await context.SaveChangesAsync();
         }
@@ -773,7 +773,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Series.Add(series);
             context.Books.Add(book);
             context.VisitedBooks.Add(visitedBook);
@@ -826,7 +826,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Series.Add(book.Series);
             context.Books.Add(book);
             await context.SaveChangesAsync();
@@ -895,7 +895,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Series.Add(series);
             context.Books.Add(book);
             context.UserBookMetadata.Add(existingMetadata);
@@ -968,7 +968,7 @@ public class UsersLogicTests
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            context.Users.Add(user);
+            context.Profiles.Add(user);
             context.Series.Add(series);
             context.Books.Add(book);
             context.UserBookMetadata.Add(metadata);
