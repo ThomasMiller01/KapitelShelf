@@ -1,39 +1,14 @@
-import EditSquareIcon from "@mui/icons-material/EditSquare";
-import { Button, Divider, Paper, Typography } from "@mui/material";
-import { useState } from "react";
+import { ChangeApiUrlButton } from "../../../shared/components/mobile/ChangeApiUrlButton";
+import { SettingRow } from "./setting/SettingRow";
+import { SettingsSection } from "./SettingsSection";
 
-import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
-import { useUserProfile } from "../../../shared/hooks/useUserProfile";
-import { ChangeMobileApiBaseUrl } from "../../../shared/utils/MobileUtils";
-
-export const MobileSettings: React.FC = () => {
-  const { clearProfile } = useUserProfile();
-  const [changeApiBaseUrlOpen, setChangeApiBaseUrlOpen] = useState(false);
-  const onApiBaseUrlChange = (): void => {
-    setChangeApiBaseUrlOpen(false);
-    clearProfile();
-    void ChangeMobileApiBaseUrl();
-  };
-
-  return (
-    <Paper sx={{ my: 2, py: 1.2, px: 2 }}>
-      <Typography variant="h6">Mobile</Typography>
-      <Divider sx={{ mb: 2 }} />
-      <Button
-        variant="contained"
-        startIcon={<EditSquareIcon />}
-        onClick={() => setChangeApiBaseUrlOpen(true)}
-      >
-        Change API URL
-      </Button>
-      <ConfirmDialog
-        open={changeApiBaseUrlOpen}
-        onCancel={() => setChangeApiBaseUrlOpen(false)}
-        onConfirm={onApiBaseUrlChange}
-        title="Confirm to change the API URL"
-        description="Are you sure you want to change the API URL? This will log you out of the app."
-        confirmText="Change URL"
-      />
-    </Paper>
-  );
-};
+export const MobileSettings: React.FC = () => (
+  <SettingsSection title="Mobile">
+    <SettingRow
+      label="API URL"
+      description="Connect the app to a different KapitelShelf server."
+    >
+      <ChangeApiUrlButton size="small" confirm />
+    </SettingRow>
+  </SettingsSection>
+);

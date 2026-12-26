@@ -53,7 +53,6 @@ Run the smallest relevant checks first, then broader checks if needed.
 
 - Install deps: `npm install`
 - Lint: `npm run lint`
-- Test: `npm test`
 - Build: `npm run build`
 - Dev server: `npm run dev`
 

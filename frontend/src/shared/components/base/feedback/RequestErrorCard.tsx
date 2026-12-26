@@ -1,5 +1,5 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import errorImage from "../../../../assets/error.png";
 
@@ -12,7 +12,8 @@ interface RequestErrorCardProps {
   small?: boolean;
   secondAction?: (() => void) | null;
   secondActionText?: string | null;
-  secondActionIcon?: ReactElement | null;
+  // additional actions, shown next to the retry button
+  children?: ReactNode;
 }
 
 export const RequestErrorCard = ({
@@ -24,7 +25,7 @@ export const RequestErrorCard = ({
   small = false,
   secondAction = null,
   secondActionText = null,
-  secondActionIcon = null,
+  children,
 }: RequestErrorCardProps): ReactElement => (
   <Box
     sx={{
@@ -57,15 +58,11 @@ export const RequestErrorCard = ({
         </Button>
       )}
       {secondAction && secondActionText && (
-        <Button
-          variant="contained"
-          onClick={secondAction}
-          color="secondary"
-          startIcon={secondActionIcon}
-        >
+        <Button variant="contained" onClick={secondAction} color="secondary">
           {secondActionText}
         </Button>
       )}
+      {children}
     </Stack>
   </Box>
 );

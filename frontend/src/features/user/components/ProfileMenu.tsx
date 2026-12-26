@@ -24,7 +24,7 @@ import { TasksMenuItem } from "../../tasks/components/TasksMenuItem";
 import { useAuth } from "../../../shared/hooks/useAuth";
 import { useMobile } from "../../../shared/hooks/useMobile";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
-import { ApplyModeToMobile } from "../../../InitializeMobile";
+import { ApplyModeToMobile } from "../../../shared/utils/MobileUtils";
 import {
   ProfileImageTypeDTO,
   type UserDTO,

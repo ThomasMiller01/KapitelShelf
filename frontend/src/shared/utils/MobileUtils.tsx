@@ -2,10 +2,13 @@ import { Browser } from "@capacitor/browser";
 import { Capacitor, CapacitorCookies } from "@capacitor/core";
 import { FileTransfer } from "@capacitor/file-transfer";
 import { Directory, Filesystem } from "@capacitor/filesystem";
+import { StatusBar, Style } from "@capacitor/status-bar";
 
 const API_BASE_KEY = "kapitelshelf.mobile.api-base-url";
 export const MOBILE_APP_TOP_INSET = "30px";
 export const MOBILE_APP_BOTTOM_INSET = "10px";
+
+export type MobileColorMode = "light" | "dark";
 
 export const IsMobileApp = (): boolean => Capacitor.getPlatform() !== "web";
 
@@ -43,7 +46,7 @@ export const OpenExternalPage = async (url: string): Promise<void> => {
  */
 export const DownloadMobileFile = async (
   url: string,
-  fileName: string
+  fileName: string,
 ): Promise<void> => {
   const { uri } = await Filesystem.getUri({
     directory: Directory.Documents,
@@ -59,6 +62,37 @@ export const GetMobileApiBaseUrl = (): string | null =>
 
 export const IsMobileApiBaseUrlConfigured = (): boolean =>
   GetMobileApiBaseUrl() !== null;
+
+export const ApplyModeToMobile = async (
+  mode: MobileColorMode,
+): Promise<void> => {
+  if (!IsMobileApp()) {
+    return;
+  }
+
+  await StatusBar.setStyle({
+    style: mode === "dark" ? Style.Dark : Style.Light,
+  });
+  await StatusBar.setBackgroundColor({
+    color: mode === "dark" ? "#000000" : "#ffffff",
+  });
+};
+
+export const HideMobileStatusBar = async (): Promise<void> => {
+  if (!IsMobileApp()) {
+    return;
+  }
+
+  await StatusBar.hide();
+};
+
+export const ShowMobileStatusBar = async (): Promise<void> => {
+  if (!IsMobileApp()) {
+    return;
+  }
+
+  await StatusBar.show();
+};
 
 export function IsValidUrl(input: string | null): boolean {
   if (input === null) {

@@ -1,7 +1,5 @@
 import {
   alpha,
-  FormControlLabel,
-  FormGroup,
   styled,
   Switch,
 } from "@mui/material";
@@ -28,17 +26,10 @@ export const BooleanSetting: React.FC<TypeSettingProps> = ({
   update,
   enabled,
 }) => (
-  <FormGroup>
-    <FormControlLabel
-      label={label}
-      control={
-        <PinkSwitch
-          onChange={(e) => update(e.target.checked)}
-          disabled={!enabled}
-        />
-      }
-      checked={value === true}
-      sx={{ mr: "10px" }}
-    />
-  </FormGroup>
+  <PinkSwitch
+    checked={value === true}
+    onChange={(e) => update(e.target.checked)}
+    disabled={!enabled}
+    slotProps={{ input: { "aria-label": label } }}
+  />
 );
