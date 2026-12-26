@@ -1,7 +1,7 @@
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import PeopleIcon from "@mui/icons-material/People";
-import { Box, Container, Divider } from "@mui/material";
+import { Box, Divider, Stack } from "@mui/material";
 import { type ReactElement, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -56,13 +56,10 @@ export const ViewProfilePage = (): ReactElement => {
         ]}
       />
       <Box padding="24px">
-        <ProfileDetails />
-
-        <Container maxWidth="sm">
-          <Divider sx={{ my: 4 }} />
-        </Container>
-
-        <AccountDetails />
+        <Stack spacing={4} alignItems="center">
+          <ProfileDetails />
+          <AccountDetails />
+        </Stack>
       </Box>
       <ConfirmDialog
         open={deleteOpen}
