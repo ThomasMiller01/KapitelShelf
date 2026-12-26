@@ -1,6 +1,6 @@
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import CancelIcon from "@mui/icons-material/Cancel";
-import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
+import LooksOneOutlinedIcon from "@mui/icons-material/LooksOneOutlined";
 import RepeatIcon from "@mui/icons-material/Repeat";
 import type { SvgIconOwnProps } from "@mui/material";
 import { Badge, GlobalStyles, Tooltip } from "@mui/material";
@@ -68,14 +68,14 @@ const TaskTypeIconComponent: React.FC<TaskTypeIconProps> = ({
   if (task.isSingleExecution) {
     return (
       <Tooltip title="One Time">
-        <FiberManualRecordIcon {...props} />
+        <LooksOneOutlinedIcon {...props} />
       </Tooltip>
     );
   }
 
-  // recuring execution
+  // recurring execution
   return (
-    <Tooltip title="Recuring">
+    <Tooltip title="Recurring">
       <RepeatIcon {...props} />
     </Tooltip>
   );
