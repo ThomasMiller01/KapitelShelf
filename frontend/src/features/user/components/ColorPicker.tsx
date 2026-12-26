@@ -13,9 +13,9 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
   colors,
   value,
   onChange,
-  size = 36,
+  size = 35,
 }) => (
-  <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
     {colors.map((color) => (
       <IconButton
         key={color}

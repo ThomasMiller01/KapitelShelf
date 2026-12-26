@@ -1,15 +1,13 @@
-import AddCircleIcon from "@mui/icons-material/AddCircle";
-import { Box, Grid } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 import type { ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
-import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
 import { ChangeApiUrlButton } from "../../../shared/components/mobile/ChangeApiUrlButton";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import { useUsersList } from "../hooks/api/useUsersList";
-import UserProfileCard from "./UserProfileCard";
+import { AddProfileCard, UserProfileCard } from "./UserProfileCard";
 
 export const ProfileList = (): ReactElement => {
   const { setProfile } = useUserProfile();
@@ -41,32 +39,21 @@ export const ProfileList = (): ReactElement => {
   }
 
   return (
-    <Grid
-      spacing={{ xs: 2, md: 4 }}
+    <Stack
+      direction="row"
+      flexWrap="wrap"
       justifyContent="center"
-      width="100%"
-      container
+      gap={{ xs: 2.5, sm: 4 }}
+      maxWidth="lg"
     >
       {userProfiles.map((userProfile) => (
-        <Grid
-          size={{ xs: 6, sm: 4, md: 3, lg: 2, xl: 1.5 }}
+        <UserProfileCard
           key={userProfile.id}
-        >
-          <UserProfileCard userProfile={userProfile} onClick={setProfile} />
-        </Grid>
+          userProfile={userProfile}
+          onClick={setProfile}
+        />
       ))}
-      <Grid
-        size={{ xs: 6, sm: 4, md: 3, lg: 2, xl: 1.5 }}
-        alignContent="center"
-      >
-        <IconButtonWithTooltip
-          tooltip="Create new user profile"
-          sx={{ mx: "2rem", my: "1rem" }}
-          onClick={() => navigate("/create-user-profile")}
-        >
-          <AddCircleIcon sx={{ fontSize: "5rem", color: "text.primary" }} />
-        </IconButtonWithTooltip>
-      </Grid>
-    </Grid>
+      <AddProfileCard onClick={() => navigate("/create-user-profile")} />
+    </Stack>
   );
 };

@@ -1,5 +1,4 @@
 import LockResetIcon from "@mui/icons-material/LockReset";
-import LogoutIcon from "@mui/icons-material/Logout";
 import {
   Box,
   Button,
@@ -12,7 +11,7 @@ import {
 import { type ReactElement, type ReactNode, useState } from "react";
 
 import { useAuth } from "../../../shared/hooks/useAuth";
-import { useLogout } from "../../auth";
+import { LogoutButton } from "../../auth";
 import { AccountRole } from "../utils/AccountUtils";
 import { ChangePasswordDialog } from "./dialogs/ChangePasswordDialog";
 import { RoleLabel } from "./RoleLabel";
@@ -45,7 +44,6 @@ const AccountRow = ({ label, children }: AccountRowProps): ReactElement => (
 
 export const AccountDetails = (): ReactElement | null => {
   const { account } = useAuth();
-  const { mutate: logout, isPending } = useLogout();
   const [passwordOpen, setPasswordOpen] = useState(false);
 
   if (!account) {
@@ -90,16 +88,7 @@ export const AccountDetails = (): ReactElement | null => {
               Change password
             </Button>
           )}
-          <Button
-            variant="outlined"
-            startIcon={<LogoutIcon />}
-            onClick={() => logout()}
-            loading={isPending}
-            loadingPosition="start"
-            size="small"
-          >
-            Log out
-          </Button>
+          <LogoutButton size="small" color="error" variant="contained" />
         </Stack>
       </Paper>
       {passwordOpen && (

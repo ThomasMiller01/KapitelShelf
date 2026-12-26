@@ -1,10 +1,10 @@
-import { Box, Container, Divider, Typography } from "@mui/material";
+import { Box, Container, Typography } from "@mui/material";
 import { type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { EditableProfileDetails, useCreateUser } from "../../features/user";
-import { useUserProfile } from "../../shared/hooks/useUserProfile";
 import type { UserDTO } from "../../lib/api/KapitelShelf.Api/api";
+import { useUserProfile } from "../../shared/hooks/useUserProfile";
 
 export const CreateProfilePage = (): ReactElement => {
   const navigate = useNavigate();
@@ -41,10 +41,9 @@ export const CreateProfilePage = (): ReactElement => {
         <Typography variant="h4" gutterBottom>
           Add Profile
         </Typography>
-        <Typography variant="body1" gutterBottom>
+        <Typography variant="body1" gutterBottom mb={2}>
           Add a profile for another person that is using KapitelShelf.
         </Typography>
-        <Divider sx={{ mb: 2.5, mt: 2 }} />
         <EditableProfileDetails
           confirmAction={{
             name: "Save",

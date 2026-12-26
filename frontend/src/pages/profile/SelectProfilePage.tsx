@@ -1,15 +1,13 @@
-import LogoutIcon from "@mui/icons-material/Logout";
-import { Box, Button } from "@mui/material";
+import { Box } from "@mui/material";
 import type { ReactElement } from "react";
 
-import { useLogout } from "../../features/auth";
+import { LogoutButton } from "../../features/auth";
 import { ProfileList } from "../../features/user";
 import FancyText from "../../shared/components/FancyText";
 import { useAuth } from "../../shared/hooks/useAuth";
 
 export const SelectProfilePage = (): ReactElement => {
   const { account } = useAuth();
-  const { mutate: logout, isPending } = useLogout();
 
   return (
     <Box
@@ -26,15 +24,9 @@ export const SelectProfilePage = (): ReactElement => {
       </FancyText>
       <ProfileList />
       {account && (
-        <Button
-          startIcon={<LogoutIcon />}
-          onClick={() => logout()}
-          loading={isPending}
-          loadingPosition="start"
-          sx={{ mt: 6 }}
-        >
+        <LogoutButton sx={{ mt: 6, textTransform: "none" }}>
           Log out ({account.username})
-        </Button>
+        </LogoutButton>
       )}
     </Box>
   );
