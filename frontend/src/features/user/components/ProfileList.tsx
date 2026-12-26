@@ -1,5 +1,4 @@
 import AddCircleIcon from "@mui/icons-material/AddCircle";
-import EditSquareIcon from "@mui/icons-material/EditSquare";
 import { Box, Grid } from "@mui/material";
 import type { ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,11 +6,8 @@ import { useNavigate } from "react-router-dom";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
+import { ChangeApiUrlButton } from "../../../shared/components/mobile/ChangeApiUrlButton";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
-import {
-  ChangeMobileApiBaseUrl,
-  IsMobileApp,
-} from "../../../shared/utils/MobileUtils";
 import { useUsersList } from "../hooks/api/useUsersList";
 import UserProfileCard from "./UserProfileCard";
 
@@ -37,14 +33,9 @@ export const ProfileList = (): ReactElement => {
   if (isError || userProfiles === undefined || userProfiles === null) {
     return (
       <Box padding="20px">
-        <RequestErrorCard
-          itemName="User Profiles"
-          useImage
-          onRetry={refetch}
-          secondAction={IsMobileApp() ? ChangeMobileApiBaseUrl : null}
-          secondActionText={IsMobileApp() ? "Change API URL" : null}
-          secondActionIcon={IsMobileApp() ? <EditSquareIcon /> : null}
-        />
+        <RequestErrorCard itemName="User Profiles" useImage onRetry={refetch}>
+          <ChangeApiUrlButton />
+        </RequestErrorCard>
       </Box>
     );
   }

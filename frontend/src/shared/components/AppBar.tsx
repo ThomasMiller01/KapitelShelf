@@ -17,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { SearchBar } from "../../features/search";
 import { ProfileMenu } from "../../features/user";
 import { useMobile } from "../hooks/useMobile";
-import { ApplyModeToMobile } from "../../InitializeMobile";
+import { ApplyModeToMobile } from "../utils/MobileUtils";
 import { ResponsiveDrawerAppBar } from "./base/ResponsiveDrawer";
 
 interface TopAppBarProps {
