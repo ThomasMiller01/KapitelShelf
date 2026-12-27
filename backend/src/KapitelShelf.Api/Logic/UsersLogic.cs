@@ -123,7 +123,8 @@ public class UsersLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactor
             .AsNoTracking()
 
             .Include(x => x.Book)
-                .ThenInclude(x => x.Author)
+                .ThenInclude(x => x.Authors)
+                    .ThenInclude(x => x.Author)
             .Include(x => x.Book)
                 .ThenInclude(x => x.Cover)
             .Include(x => x.Book)
@@ -168,7 +169,8 @@ public class UsersLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactor
             .AsNoTracking()
 
             .Include(x => x.Book)
-                .ThenInclude(x => x.Author)
+                .ThenInclude(x => x.Authors)
+                    .ThenInclude(x => x.Author)
             .Include(x => x.Book)
                 .ThenInclude(x => x.Cover)
             .Include(x => x.Book)

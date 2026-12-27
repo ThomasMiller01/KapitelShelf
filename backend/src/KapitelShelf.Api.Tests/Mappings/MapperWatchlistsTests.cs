@@ -45,7 +45,7 @@ public class MapperWatchlistsTests
             ReleaseDate = "2024-06-01",
             Pages = 120,
             Volume = 2,
-            Authors = ["John Doe"],
+            Authors = ["John Doe", "Jane Roe"],
             CoverUrl = "/covers/book.png",
             LocationType = LocationType.Kindle,
             LocationUrl = "https://amazon.de/book",
@@ -66,9 +66,7 @@ public class MapperWatchlistsTests
             Assert.That(dto.ReleaseDate?.Date, Is.EqualTo(DateTime.Parse("2024-06-01", CultureInfo.InvariantCulture).ToUniversalTime().Date));
             Assert.That(dto.PageNumber, Is.EqualTo(model.Pages));
             Assert.That(dto.SeriesNumber, Is.EqualTo(model.Volume));
-            Assert.That(dto.Author, Is.Not.Null);
-            Assert.That(dto.Author!.FirstName, Is.EqualTo("John"));
-            Assert.That(dto.Author.LastName, Is.EqualTo("Doe"));
+            Assert.That(dto.Authors.Select(x => $"{x.FirstName}|{x.LastName}"), Is.EqualTo(["John|Doe", "Jane|Roe"]));
             Assert.That(dto.Cover!.FilePath, Is.EqualTo(model.CoverUrl));
             Assert.That(dto.Location!.Url, Is.EqualTo(model.LocationUrl));
             Assert.That(dto.Location.Type.ToString(), Is.EqualTo(model.LocationType.ToString()));
@@ -92,7 +90,7 @@ public class MapperWatchlistsTests
             Pages = 300,
             Volume = 5,
             Series = new SeriesModel { Name = "SeriesName", },
-            Authors = ["Alice Smith"],
+            Authors = ["Alice Smith", "Bob Second"],
             LocationType = LocationType.Onleihe,
             LocationUrl = "https://onleihe.de/book",
             Categories = ["Drama"],
@@ -112,9 +110,7 @@ public class MapperWatchlistsTests
             Assert.That(dto.PageNumber, Is.EqualTo(model.Pages));
             Assert.That(dto.SeriesNumber, Is.EqualTo(model.Volume));
             Assert.That(dto.Series!.Name, Is.EqualTo(model.Series.Name));
-            Assert.That(dto.Author, Is.Not.Null);
-            Assert.That(dto.Author!.FirstName, Is.EqualTo("Alice"));
-            Assert.That(dto.Author.LastName, Is.EqualTo("Smith"));
+            Assert.That(dto.Authors.Select(x => $"{x.FirstName}|{x.LastName}"), Is.EqualTo(["Alice|Smith", "Bob|Second"]));
             Assert.That(dto.Location!.Url, Is.EqualTo(model.LocationUrl));
             Assert.That(dto.Location.Type.ToString(), Is.EqualTo(model.LocationType.ToString()));
             Assert.That(dto.Categories.Select(x => x.Name), Is.EquivalentTo(model.Categories));
@@ -224,92 +220,6 @@ public class MapperWatchlistsTests
             Assert.That(dto.Id, Is.EqualTo(model.Id));
             Assert.That(dto.Series.Name, Is.EqualTo(model.Series.Name));
             Assert.That(dto.Items, Is.Empty);
-        });
-    }
-
-    /// <summary>
-    /// Tests that WatchlistResultModelToAuthorDto returns null when there are no authors.
-    /// </summary>
-    [Test]
-    public void WatchlistResultModelToAuthorDto_ReturnsNull_WhenNoAuthors()
-    {
-        // setup
-        var model = new WatchlistResultModel
-        {
-            Authors = [],
-        };
-
-        // execute
-        var result = this.testee.WatchlistResultModelToAuthorDto(model);
-
-        // assert
-        Assert.That(result, Is.Null);
-    }
-
-    /// <summary>
-    /// Tests that WatchlistResultModelToAuthorDto maps the first author correctly.
-    /// </summary>
-    [Test]
-    public void WatchlistResultModelToAuthorDto_MapsFirstAuthorCorrectly()
-    {
-        // setup
-        var model = new WatchlistResultModel
-        {
-            Authors = ["Mary Shelley"],
-        };
-
-        // execute
-        var dto = this.testee.WatchlistResultModelToAuthorDto(model);
-
-        // assert
-        Assert.That(dto, Is.Not.Null);
-        Assert.Multiple(() =>
-        {
-            Assert.That(dto!.FirstName, Is.EqualTo("Mary"));
-            Assert.That(dto.LastName, Is.EqualTo("Shelley"));
-        });
-    }
-
-    /// <summary>
-    /// Tests that WatchlistResultModelToCreateAuthorDto returns null when there are no authors.
-    /// </summary>
-    [Test]
-    public void WatchlistResultModelToCreateAuthorDto_ReturnsNull_WhenNoAuthors()
-    {
-        // setup
-        var model = new WatchlistResultModel
-        {
-            Authors = [],
-        };
-
-        // execute
-        var result = this.testee.WatchlistResultModelToCreateAuthorDto(model);
-
-        // assert
-        Assert.That(result, Is.Null);
-    }
-
-    /// <summary>
-    /// Tests that WatchlistResultModelToCreateAuthorDto maps the first author correctly.
-    /// </summary>
-    [Test]
-    public void WatchlistResultModelToCreateAuthorDto_MapsFirstAuthorCorrectly()
-    {
-        // setup
-        var model = new WatchlistResultModel
-        {
-            Authors = ["Arthur Conan Doyle"],
-        };
-
-        // execute
-        var dto = this.testee.WatchlistResultModelToCreateAuthorDto(model);
-
-        // assert
-        Assert.That(dto, Is.Not.Null);
-        Assert.Multiple(() =>
-        {
-            Assert.That(dto!.FirstName, Is.EqualTo("Arthur"));
-            Assert.That(dto.LastName, Is.EqualTo("Conan Doyle"));
         });
     }
 }

@@ -2,7 +2,6 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
-using KapitelShelf.Api.DTOs.Author;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.Category;
 using KapitelShelf.Api.DTOs.FileInfo;
@@ -37,7 +36,7 @@ public sealed partial class Mapper
             ReleaseDate = ParseDate(model.ReleaseDate),
             PageNumber = model.Pages,
             SeriesNumber = model.Volume ?? 0,
-            Author = this.WatchlistResultModelToAuthorDto(model),
+            Authors = model.Authors.Select(NameToAuthorDto).ToList(),
             Cover = model.CoverUrl is null ? null : new FileInfoDTO { FilePath = model.CoverUrl },
             Location = new LocationDTO
             {
@@ -68,7 +67,7 @@ public sealed partial class Mapper
             PageNumber = model.Pages,
             SeriesNumber = model.Volume ?? 0,
             Series = new CreateSeriesDTO { Name = model.Series.Name },
-            Author = this.WatchlistResultModelToCreateAuthorDto(model),
+            Authors = model.Authors.Select(NameToCreateAuthorDto).ToList(),
             Categories = model.Categories.Select(name => new CreateCategoryDTO { Name = name }).ToList(),
             Tags = model.Tags.Select(name => new CreateTagDTO { Name = name }).ToList(),
             Location = new CreateLocationDTO
@@ -123,50 +122,6 @@ public sealed partial class Mapper
             Id = model.Id,
             Series = this.SeriesModelToSeriesDto(model.Series),
             Items = [],
-        };
-    }
-
-    /// <summary>
-    /// Map a watchlist result model to a author dto.
-    /// </summary>
-    /// <param name="model">The watchlist result model.</param>
-    /// <returns>The author dto.</returns>
-    public AuthorDTO? WatchlistResultModelToAuthorDto(WatchlistResultModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-
-        if (model.Authors.Count == 0)
-        {
-            return null;
-        }
-
-        var (firstName, lastName) = SplitName(model.Authors[0]);
-        return new AuthorDTO
-        {
-            FirstName = firstName,
-            LastName = lastName,
-        };
-    }
-
-    /// <summary>
-    /// Map a watchlist result model to a create author dto.
-    /// </summary>
-    /// <param name="model">The watchlist result model.</param>
-    /// <returns>The create author dto.</returns>
-    public CreateAuthorDTO? WatchlistResultModelToCreateAuthorDto(WatchlistResultModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-
-        if (model.Authors.Count == 0)
-        {
-            return null;
-        }
-
-        var (firstName, lastName) = SplitName(model.Authors[0]);
-        return new CreateAuthorDTO
-        {
-            FirstName = firstName,
-            LastName = lastName,
         };
     }
 }

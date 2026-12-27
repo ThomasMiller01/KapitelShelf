@@ -78,7 +78,8 @@ public class BooksLogic(
             .AsNoTracking()
 
             .Include(x => x.Series)
-            .Include(x => x.Author)
+            .Include(x => x.Authors)
+                .ThenInclude(x => x.Author)
             .Include(x => x.Categories)
                 .ThenInclude(x => x.Category)
             .Include(x => x.Tags)
@@ -104,7 +105,8 @@ public class BooksLogic(
             .AsNoTracking()
 #pragma warning disable CS8602 // Dereference of a possibly null reference.
             .Include(x => x.BookModel)
-                .ThenInclude(x => x.Author)
+                .ThenInclude(x => x.Authors)
+                    .ThenInclude(x => x.Author)
             .Include(x => x.BookModel)
                 .ThenInclude(x => x.Series)
             .Include(x => x.BookModel)
@@ -160,7 +162,8 @@ public class BooksLogic(
         var book = await context.Books
             .AsNoTracking()
 
-            .Include(x => x.Author)
+            .Include(x => x.Authors)
+                .ThenInclude(x => x.Author)
             .Include(x => x.Series)
             .Include(x => x.Cover)
             .Include(x => x.Location)
@@ -211,7 +214,8 @@ public class BooksLogic(
             .Include(x => x.BookModel)
                 .ThenInclude(x => x.Cover)
             .Include(x => x.BookModel)
-                .ThenInclude(x => x.Author)
+                .ThenInclude(x => x.Authors)
+                    .ThenInclude(x => x.Author)
             .Include(x => x.BookModel)
                 .ThenInclude(x => x.Series)
             .Include(x => x.BookModel)
@@ -285,21 +289,8 @@ public class BooksLogic(
             series.UpdatedAt = DateTime.UtcNow;
         }
 
-        // check for existing author
-        AuthorModel? author = null;
-        if (createBookDTO.Author is not null)
-        {
-            author = await context.Authors
-                .Where(x => x.FirstName == createBookDTO.Author.FirstName && x.LastName == createBookDTO.Author.LastName)
-                .FirstOrDefaultAsync();
-
-            if (author is null)
-            {
-                // create new author
-                author = this.mapper.CreateAuthorDtoToAuthorModel(createBookDTO.Author);
-                context.Authors.Add(author);
-            }
-        }
+        // get existing authors or create new ones
+        var authors = await GetOrCreateAuthorsAsync(context, createBookDTO.Authors.Select(x => (x.FirstName, x.LastName)));
 
         // save now, because of book foreign key constraints
         await context.SaveChangesAsync();
@@ -307,11 +298,13 @@ public class BooksLogic(
         var book = this.mapper.CreateBookDtoToBookModel(createBookDTO);
         book.Id = Guid.NewGuid();
         book.Series = series;
-        book.Author = author;
 
-        // clear categories and tags, as they will be added again
+        // clear authors, categories and tags, as they will be added again
+        book.Authors.Clear();
         book.Categories.Clear();
         book.Tags.Clear();
+
+        SetAuthors(book, authors);
 
         // map categories and check for existing categories
         foreach (var category in createBookDTO.Categories)
@@ -382,7 +375,8 @@ public class BooksLogic(
         await using var context = await this.dbContextFactory.CreateDbContextAsync();
 
         var book = await context.Books
-            .Include(b => b.Author)
+            .Include(b => b.Authors)
+                .ThenInclude(x => x.Author)
             .Include(b => b.Series)
             .Include(b => b.Cover)
             .Include(b => b.Location)!
@@ -412,25 +406,8 @@ public class BooksLogic(
             UpdatedAt = DateTime.UtcNow,
         });
 
-        // upsert Author (N:1)
-        if (bookDto.Author is null)
-        {
-            book.Author = null;
-        }
-        else
-        {
-            var author = await context.Authors
-                .SingleOrDefaultAsync(x =>
-                    x.FirstName == bookDto.Author.FirstName
-                    && x.LastName == bookDto.Author.LastName)
-                ?? new AuthorModel
-                {
-                    FirstName = bookDto.Author.FirstName,
-                    LastName = bookDto.Author.LastName,
-                };
-
-            book.Author = author;
-        }
+        // upsert Authors (M:N)
+        SetAuthors(book, await GetOrCreateAuthorsAsync(context, bookDto.Authors.Select(x => (x.FirstName, x.LastName))));
 
         // upsert Series (N:1)
         if (bookDto.Series is null)
@@ -643,7 +620,7 @@ public class BooksLogic(
 
         // Authors
         var orphanAuthors = await context.Authors
-            .Where(a => !context.Books.Any(b => b.AuthorId == a.Id))
+            .Where(a => !context.BookAuthors.Any(ba => ba.AuthorId == a.Id))
             .ToListAsync();
 
         context.Authors.RemoveRange(orphanAuthors);
@@ -713,7 +690,9 @@ public class BooksLogic(
 
         var title = book.Title;
         var description = string.IsNullOrWhiteSpace(book.Description) ? "(none)" : book.Description;
-        var author = book.Author is not null ? $"{book.Author.FirstName} {book.Author.LastName}".Trim() : "(none)";
+        var authors = book.Authors.Count > 0
+            ? string.Join(", ", book.Authors.Select(x => $"{x.FirstName} {x.LastName}".Trim()))
+            : "(none)";
         var series = book.Series?.Name ?? "(none)";
         var bookCategories = book.Categories ?? [];
         var bookTags = book.Tags ?? [];
@@ -725,7 +704,7 @@ public class BooksLogic(
             title,
             description,
             series,
-            author,
+            authors,
             bookCategories,
             bookTags,
             libraryCategories.Items,
@@ -775,6 +754,70 @@ public class BooksLogic(
         await context.SaveChangesAsync();
 
         return this.mapper.ReadingBookModelToReadingBookDto(readingBook);
+    }
+
+    /// <summary>
+    /// Get the authors by their names in the given order, creating the missing ones.
+    /// Authors without a name are ignored and every author is only returned once.
+    /// </summary>
+    private static async Task<List<AuthorModel>> GetOrCreateAuthorsAsync(KapitelShelfDBContext context, IEnumerable<(string FirstName, string LastName)> names)
+    {
+        var uniqueNames = names
+            .Select(x => (FirstName: x.FirstName?.Trim() ?? string.Empty, LastName: x.LastName?.Trim() ?? string.Empty))
+            .Where(x => x.FirstName.Length > 0 || x.LastName.Length > 0)
+
+            // the full name can be split differently, depending on where it came from
+            .DistinctBy(x => $"{x.FirstName} {x.LastName}".Trim())
+            .ToList();
+
+        var authors = new List<AuthorModel>();
+        foreach (var (firstName, lastName) in uniqueNames)
+        {
+            var author = await context.Authors
+                .FirstOrDefaultAsync(x => x.FirstName == firstName && x.LastName == lastName);
+
+            if (author is null)
+            {
+                author = new AuthorModel
+                {
+                    FirstName = firstName,
+                    LastName = lastName,
+                };
+                context.Authors.Add(author);
+            }
+
+            authors.Add(author);
+        }
+
+        return authors;
+    }
+
+    /// <summary>
+    /// Set the authors of the book, using the order of the list as position.
+    /// </summary>
+    private static void SetAuthors(BookModel book, List<AuthorModel> authors)
+    {
+        var existing = book.Authors.ToDictionary(x => x.AuthorId);
+
+        foreach (var removed in existing.Values.Where(x => authors.All(author => author.Id != x.AuthorId)))
+        {
+            book.Authors.Remove(removed);
+        }
+
+        for (var position = 0; position < authors.Count; position++)
+        {
+            if (existing.TryGetValue(authors[position].Id, out var bookAuthor))
+            {
+                bookAuthor.Position = position;
+                continue;
+            }
+
+            book.Authors.Add(new BookAuthorModel
+            {
+                Author = authors[position],
+                Position = position,
+            });
+        }
     }
 
     private async Task<IList<BookModel>> GetDuplicatesAsync(BookDTO book)

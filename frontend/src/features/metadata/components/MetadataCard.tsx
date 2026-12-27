@@ -11,6 +11,7 @@ import type {
   MetadataDTO,
   MetadataSources,
 } from "../../../lib/api/KapitelShelf.Api/api";
+import { ShortenAuthorNames } from "../../authors/utils/AuthorUtils";
 import { MetadataSourceToString } from "../utils/MetadataUtils";
 import ItemCardLayout, {
   ItemsMetadata,
@@ -76,12 +77,7 @@ interface MetadataProps {
 const AuthorMetadata = ({ metadata }: MetadataProps): ReactElement => {
   const { isMobile } = useMobile();
 
-  let author = undefined;
-  if (metadata.authors && metadata.authors.length > 0) {
-    author = metadata.authors[0];
-  }
-
-  if (!author) {
+  if (!metadata.authors || metadata.authors.length === 0) {
     return <></>;
   }
 
@@ -91,7 +87,7 @@ const AuthorMetadata = ({ metadata }: MetadataProps): ReactElement => {
       metadataVariant="detailed"
       sx={{ fontSize: isMobile ? "0.7rem" : "0.9rem" }}
     >
-      {author}
+      {ShortenAuthorNames(metadata.authors)}
     </MetadataItem>
   );
 };

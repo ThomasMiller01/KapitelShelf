@@ -495,6 +495,24 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.ToTable("Authors");
                 });
 
+            modelBuilder.Entity("KapitelShelf.Data.Models.BookAuthorModel", b =>
+                {
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("BookId", "AuthorId");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("BookAuthors");
+                });
+
             modelBuilder.Entity("KapitelShelf.Data.Models.BookCategoryModel", b =>
                 {
                     b.Property<Guid>("BookId")
@@ -514,9 +532,6 @@ namespace KapitelShelf.Data.Migrations.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("AuthorId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("CoverId")
@@ -553,8 +568,6 @@ namespace KapitelShelf.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AuthorId");
-
                     b.HasIndex("CoverId");
 
                     b.HasIndex("LocationId");
@@ -578,6 +591,10 @@ namespace KapitelShelf.Data.Migrations.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("MainAuthorName")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -1415,6 +1432,25 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.Navigation("JobDetail");
                 });
 
+            modelBuilder.Entity("KapitelShelf.Data.Models.BookAuthorModel", b =>
+                {
+                    b.HasOne("KapitelShelf.Data.Models.AuthorModel", "Author")
+                        .WithMany("Books")
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KapitelShelf.Data.Models.BookModel", "Book")
+                        .WithMany("Authors")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Book");
+                });
+
             modelBuilder.Entity("KapitelShelf.Data.Models.BookCategoryModel", b =>
                 {
                     b.HasOne("KapitelShelf.Data.Models.BookModel", "Book")
@@ -1436,11 +1472,6 @@ namespace KapitelShelf.Data.Migrations.Migrations
 
             modelBuilder.Entity("KapitelShelf.Data.Models.BookModel", b =>
                 {
-                    b.HasOne("KapitelShelf.Data.Models.AuthorModel", "Author")
-                        .WithMany("Books")
-                        .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.HasOne("KapitelShelf.Data.Models.FileInfoModel", "Cover")
                         .WithMany()
                         .HasForeignKey("CoverId");
@@ -1454,8 +1485,6 @@ namespace KapitelShelf.Data.Migrations.Migrations
                         .HasForeignKey("SeriesId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Author");
 
                     b.Navigation("Cover");
 
@@ -1716,6 +1745,8 @@ namespace KapitelShelf.Data.Migrations.Migrations
 
             modelBuilder.Entity("KapitelShelf.Data.Models.BookModel", b =>
                 {
+                    b.Navigation("Authors");
+
                     b.Navigation("Categories");
 
                     b.Navigation("Tags");

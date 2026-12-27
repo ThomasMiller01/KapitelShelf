@@ -51,7 +51,7 @@ Use the following column structure for successful imports:
 
 - **Title**: `string` (required)
 - **Description**: `string`
-- **Author**: `string` (first name and last name separated by a space)
+- **Author**: `string` (first name and last name separated by a space, or `Doe, Jane`). Separate several authors with semicolons, e.g. `Jane Doe;John Smith`. The first one is the main author.
 - **ReleaseDate**: `string` (UTC format `YYYY-mm-ddTHH:MM:ss.fffZ`)
 - **SeriesName**: `string`
 - **SeriesNumber**: `int` (>= 0)
@@ -63,10 +63,10 @@ Use the following column structure for successful imports:
 
 ### Example Rows
 
-| Title      | Description    | Author   | ReleaseDate              | SeriesName | SeriesNumber | Pages | Tags                | Categories                    | LocationType | LocationValue                          |
-| ---------- | -------------- | -------- | ------------------------ | ---------- | ------------ | ----- | ------------------- | ----------------------------- | ------------ | -------------------------------------- |
-| My Title   | My Description | Jane Doe | 2023-04-23T15:20:17.357Z | My Series  | 1            | 100   | Tag1,Tag2           | Category1,Category2           | Skoobe       | https://www.skoobe.de/books/mybook     |
-| My Title 2 | My Description | Jane     | 2023-04-23T15:20:17.357Z | My Series  | 1            | 100   | My Special Tag,Tag2 | My Special Category,Category2 | Kindle       | https://www.amazon.de/mybook/dp/bookid |
+| Title      | Description    | Author              | ReleaseDate              | SeriesName | SeriesNumber | Pages | Tags                | Categories                    | LocationType | LocationValue                          |
+| ---------- | -------------- | ------------------- | ------------------------ | ---------- | ------------ | ----- | ------------------- | ----------------------------- | ------------ | -------------------------------------- |
+| My Title   | My Description | Jane Doe;John Smith | 2023-04-23T15:20:17.357Z | My Series  | 1            | 100   | Tag1,Tag2           | Category1,Category2           | Skoobe       | https://www.skoobe.de/books/mybook     |
+| My Title 2 | My Description | Jane                | 2023-04-23T15:20:17.357Z | My Series  | 1            | 100   | My Special Tag,Tag2 | My Special Category,Category2 | Kindle       | https://www.amazon.de/mybook/dp/bookid |
 
 ## Import from ASIN
 

@@ -60,7 +60,7 @@ public class PDFParserTests
 
         if (!string.IsNullOrEmpty(author))
         {
-            Assert.That(result.Book.Author, Is.Not.Null);
+            Assert.That(result.Book.Authors, Has.Count.EqualTo(1));
         }
 
         if (!string.IsNullOrEmpty(subject))
@@ -107,6 +107,20 @@ public class PDFParserTests
     }
 
     /// <summary>
+    /// Tests that PDFParser returns no authors if the author is not set.
+    /// </summary>
+    /// <param name="author">The author.</param>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [TestCase(null!)]
+    [TestCase("")]
+    public async Task Parse_ReturnsNoAuthors_WhenAuthorIsMissing(string author)
+    {
+        var pdfFile = CreatePdf("TestBook", author, "Description");
+        var result = await testee.Parse(pdfFile);
+        Assert.That(result.Book.Authors, Is.Empty);
+    }
+
+    /// <summary>
     /// Tests that PDFParser parses author fields into first and last name.
     /// </summary>
     /// <param name="author">The author.</param>
@@ -117,17 +131,16 @@ public class PDFParserTests
     [TestCase("Jane Doe", "Jane", "Doe")]
     [TestCase("Mary Ann Smith", "Mary Ann", "Smith")]
     [TestCase("Plato", "Plato", "")]
-    [TestCase(null!, "", "")]
-    [TestCase("", "", "")]
+    [TestCase("Jane Doe; John Roe", "Jane Doe; John", "Roe")]
     public async Task Parse_ParsesAuthorFields(string author, string expectedFirst, string expectedLast)
     {
         var pdfFile = CreatePdf("TestBook", author, "Description");
         var result = await testee.Parse(pdfFile);
-        Assert.That(result.Book.Author, Is.Not.Null);
+        Assert.That(result.Book.Authors, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
         {
-            Assert.That(result.Book.Author.FirstName, Is.EqualTo(expectedFirst));
-            Assert.That(result.Book.Author.LastName, Is.EqualTo(expectedLast));
+            Assert.That(result.Book.Authors[0].FirstName, Is.EqualTo(expectedFirst));
+            Assert.That(result.Book.Authors[0].LastName, Is.EqualTo(expectedLast));
         });
     }
 

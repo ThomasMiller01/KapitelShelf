@@ -32,9 +32,14 @@ public class BookSearchView
     public string SeriesName { get; set; } = null!;
 
     /// <summary>
-    /// Gets or sets the author name.
+    /// Gets or sets the names of all authors, ordered by their position.
     /// </summary>
     public string AuthorNames { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the name of the main author.
+    /// </summary>
+    public string MainAuthorName { get; set; } = null!;
 
     /// <summary>
     /// Gets or sets the category names.

@@ -513,7 +513,7 @@ public class AuthorsLogicTests
             Id = Guid.NewGuid(),
             Title = "Book1".Unique(),
             Description = "Description",
-            AuthorId = sourceId1,
+            Authors = [new BookAuthorModel { AuthorId = sourceId1 }],
             SeriesId = seriesId,
         };
         var book2 = new BookModel
@@ -521,7 +521,7 @@ public class AuthorsLogicTests
             Id = Guid.NewGuid(),
             Title = "Book2".Unique(),
             Description = "Description",
-            AuthorId = sourceId2,
+            Authors = [new BookAuthorModel { AuthorId = sourceId2 }],
             SeriesId = seriesId,
         };
 
@@ -565,15 +565,15 @@ public class AuthorsLogicTests
         // assert
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            var b1 = await context.Books.FindAsync(book1.Id);
-            var b2 = await context.Books.FindAsync(book2.Id);
+            var b1 = await context.Books.Include(x => x.Authors).SingleOrDefaultAsync(x => x.Id == book1.Id);
+            var b2 = await context.Books.Include(x => x.Authors).SingleOrDefaultAsync(x => x.Id == book2.Id);
 
             Assert.Multiple(() =>
             {
                 Assert.That(b1, Is.Not.Null);
                 Assert.That(b2, Is.Not.Null);
-                Assert.That(b1!.AuthorId, Is.EqualTo(targetId));
-                Assert.That(b2!.AuthorId, Is.EqualTo(targetId));
+                Assert.That(b1!.Authors.Select(x => x.AuthorId), Is.EqualTo([targetId]));
+                Assert.That(b2!.Authors.Select(x => x.AuthorId), Is.EqualTo([targetId]));
             });
 
             Assert.Multiple(async () =>
@@ -582,6 +582,119 @@ public class AuthorsLogicTests
                 Assert.That(await context.Authors.FindAsync(sourceId2), Is.Null);
                 Assert.That(await context.Authors.FindAsync(targetId), Is.Not.Null);
             });
+        }
+    }
+
+    /// <summary>
+    /// Tests MergeAuthors lists the target only once and keeps the order of the other authors.
+    /// </summary>
+    /// <param name="before">The authors of the book before the merge (T: target, S: sources, others are not merged).</param>
+    /// <param name="after">The expected authors after the merge.</param>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [TestCase("A,S1,B", "A,T,B")]
+    [TestCase("S1,A,B", "T,A,B")]
+    [TestCase("A,T,B,S1", "A,T,B")]
+    [TestCase("S1,A,T,B", "T,A,B")]
+    [TestCase("A,S1,S2,B", "A,T,B")]
+    [TestCase("S2,A,S1,T", "T,A")]
+    [TestCase("T,A", "T,A")]
+    public async Task MergeAuthors_KeepsOrder_WhenBookHasMultipleAuthors(string before, string after)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+
+        // setup
+        var ids = "T,S1,S2,A,B".Split(',').ToDictionary(x => x, _ => Guid.NewGuid());
+        var bookId = Guid.NewGuid();
+
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            context.Authors.AddRange(ids.Select(x => new AuthorModel { Id = x.Value, FirstName = x.Key, LastName = "Merge".Unique() }));
+            context.Books.Add(new BookModel
+            {
+                Id = bookId,
+                Title = "Book".Unique(),
+                Description = "Description",
+                Series = new SeriesModel { Name = "Series".Unique() },
+                Authors = before.Split(',').Select((x, i) => new BookAuthorModel { AuthorId = ids[x], Position = i }).ToList(),
+            });
+            await context.SaveChangesAsync();
+        }
+
+        // execute, the target is ignored if it is also passed as a source
+        await this.testee.MergeAuthors(ids["T"], [ids["S1"], ids["S2"], ids["T"]]);
+
+        // assert
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            var authorIds = await context.BookAuthors
+                .Where(x => x.BookId == bookId)
+                .OrderBy(x => x.Position)
+                .Select(x => x.AuthorId)
+                .ToListAsync();
+
+            var remainingAuthors = await context.Authors.CountAsync(x => ids.Values.Contains(x.Id));
+            Assert.Multiple(() =>
+            {
+                Assert.That(authorIds, Is.EqualTo(after.Split(',').Select(x => ids[x])));
+                Assert.That(remainingAuthors, Is.EqualTo(3));
+            });
+        }
+    }
+
+    /// <summary>
+    /// Tests that co-written books are counted for every author and are kept when one of the authors is deleted.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [Test]
+    public async Task CoWrittenBooks_AreCounted_AndKeptOnDelete()
+    {
+        // setup
+        var lastName = "Cowriter".Unique();
+        var main = new AuthorModel { Id = Guid.NewGuid(), FirstName = "Main", LastName = lastName };
+        var coAuthor = new AuthorModel { Id = Guid.NewGuid(), FirstName = "Co", LastName = lastName };
+        var series = new SeriesModel { Name = "Series".Unique() };
+        var bookId = Guid.NewGuid();
+
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            context.Books.AddRange(
+                new BookModel
+                {
+                    Id = bookId,
+                    Title = "Together".Unique(),
+                    Description = "Description",
+                    Series = series,
+                    Authors =
+                    [
+                        new BookAuthorModel { Author = main, Position = 0 },
+                        new BookAuthorModel { Author = coAuthor, Position = 1 },
+                    ],
+                },
+                new BookModel
+                {
+                    Title = "Alone".Unique(),
+                    Description = "Description",
+                    Series = series,
+                    Authors = [new BookAuthorModel { Author = coAuthor }],
+                });
+            await context.SaveChangesAsync();
+        }
+
+        // execute & assert
+        var authors = await this.testee.GetAuthorsAsync(1, 2, AuthorSortByDTO.Default, SortDirectionDTO.Desc, lastName);
+        Assert.Multiple(() =>
+        {
+            Assert.That(authors.Items.Single(x => x.Id == main.Id).TotalBooks, Is.EqualTo(1));
+            Assert.That(authors.Items.Single(x => x.Id == coAuthor.Id).TotalBooks, Is.EqualTo(2));
+        });
+
+        await this.testee.DeleteAuthorsAsync([main.Id]);
+
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            var book = await context.Books.Include(x => x.Authors).SingleAsync(x => x.Id == bookId);
+            Assert.That(book.Authors.Select(x => x.AuthorId), Is.EqualTo([coAuthor.Id]));
         }
     }
 
@@ -620,7 +733,7 @@ public class AuthorsLogicTests
                 Id = Guid.NewGuid(),
                 Title = "Book".Unique(),
                 Description = "Description",
-                AuthorId = sourceId,
+                Authors = [new BookAuthorModel { AuthorId = sourceId }],
                 SeriesId = seriesId,
             });
 

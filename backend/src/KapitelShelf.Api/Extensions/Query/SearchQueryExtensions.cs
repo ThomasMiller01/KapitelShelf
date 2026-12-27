@@ -92,11 +92,11 @@ public static class SearchQueryExtensions
 
             // Author
             (BookSortByDTO.Author, SortDirectionDTO.Asc) =>
-                query.OrderBy(x => x.AuthorNames)
+                query.OrderBy(x => x.MainAuthorName)
                      .ThenBy(x => x.BookModel!.UpdatedAt),
 
             (BookSortByDTO.Author, SortDirectionDTO.Desc) =>
-                query.OrderByDescending(x => x.AuthorNames)
+                query.OrderByDescending(x => x.MainAuthorName)
                      .ThenByDescending(x => x.BookModel!.UpdatedAt),
 
             // Series

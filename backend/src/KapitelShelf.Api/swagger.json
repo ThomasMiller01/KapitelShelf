@@ -5929,8 +5929,13 @@
             "description": "Gets or sets the series number.",
             "format": "int32"
           },
-          "author": {
-            "$ref": "#/components/schemas/AuthorDTO"
+          "authors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthorDTO"
+            },
+            "description": "Gets or sets the authors in their display order, the first one is the main author.",
+            "nullable": true
           },
           "categories": {
             "type": "array",
@@ -6274,8 +6279,13 @@
             "format": "int32",
             "nullable": true
           },
-          "author": {
-            "$ref": "#/components/schemas/CreateAuthorDTO"
+          "authors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateAuthorDTO"
+            },
+            "description": "Gets or sets the authors in their display order, the first one is the main author.",
+            "nullable": true
           },
           "categories": {
             "type": "array",

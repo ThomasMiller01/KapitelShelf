@@ -57,12 +57,18 @@ public class MapperBooksTests
                 Id = seriesId,
                 Name = "Test Series",
             },
-            Author = new AuthorModel
-            {
-                Id = Guid.NewGuid(),
-                FirstName = "Jane",
-                LastName = "Doe",
-            },
+            Authors =
+            [
+                new BookAuthorModel
+                {
+                    Author = new AuthorModel
+                    {
+                        Id = Guid.NewGuid(),
+                        FirstName = "Jane",
+                        LastName = "Doe",
+                    },
+                },
+            ],
             Categories =
             [
                 new BookCategoryModel
@@ -110,6 +116,32 @@ public class MapperBooksTests
     }
 
     /// <summary>
+    /// Tests that BookModelToBookDto orders the authors by their position.
+    /// </summary>
+    [Test]
+    public void BookModelToBookDto_OrdersAuthorsByPosition()
+    {
+        // setup
+        var model = new BookModel
+        {
+            Title = "Title",
+            Description = "Description",
+            Authors =
+            [
+                new BookAuthorModel { Position = 2, Author = new AuthorModel { FirstName = "C", LastName = "Third" } },
+                new BookAuthorModel { Position = 0, Author = new AuthorModel { FirstName = "Z", LastName = "First" } },
+                new BookAuthorModel { Position = 1, Author = new AuthorModel { FirstName = "A", LastName = "Second" } },
+            ],
+        };
+
+        // execute
+        var dto = this.testee.BookModelToBookDto(model);
+
+        // assert
+        Assert.That(dto.Authors.Select(x => x.LastName), Is.EqualTo(["First", "Second", "Third"]));
+    }
+
+    /// <summary>
     /// Tests that BookModelToBookDtoNullable returns null if model is null.
     /// </summary>
     [Test]
@@ -137,7 +169,7 @@ public class MapperBooksTests
             PageNumber = 500,
             Series = new CreateSeriesDTO { Name = "Mapped Series", },
             SeriesNumber = 2,
-            Author = new CreateAuthorDTO { FirstName = "John", LastName = "Smith", },
+            Authors = [new CreateAuthorDTO { FirstName = "John", LastName = "Smith", }],
             Location = new CreateLocationDTO { Type = LocationTypeDTO.Skoobe, Url = "https://example.com", },
             Categories =
             [
@@ -166,9 +198,9 @@ public class MapperBooksTests
             Assert.That(model.Series, Is.Not.Null);
             Assert.That(model.Series!.Name, Is.EqualTo("Mapped Series"));
             Assert.That(model.SeriesNumber, Is.EqualTo(2));
-            Assert.That(model.Author, Is.Not.Null);
-            Assert.That(model.Author!.FirstName, Is.EqualTo("John"));
-            Assert.That(model.Author.LastName, Is.EqualTo("Smith"));
+            Assert.That(model.Authors, Has.Count.EqualTo(1));
+            Assert.That(model.Authors.First().Author.FirstName, Is.EqualTo("John"));
+            Assert.That(model.Authors.First().Author.LastName, Is.EqualTo("Smith"));
             Assert.That(model.Location, Is.Not.Null);
             Assert.That(model.Location!.Url, Is.EqualTo("https://example.com"));
             Assert.That(model.Categories, Has.Count.EqualTo(2));
@@ -192,7 +224,7 @@ public class MapperBooksTests
             PageNumber = 111,
             Series = new SeriesDTO { Name = "Series Name", },
             SeriesNumber = 3,
-            Author = new AuthorDTO { FirstName = "A", LastName = "B", },
+            Authors = [new AuthorDTO { FirstName = "A", LastName = "B", }],
             Categories = [new CategoryDTO { Name = "Category1", }],
             Tags = [new TagDTO { Name = "Tag1", }],
         };
@@ -239,9 +271,11 @@ public class MapperBooksTests
             Assert.That(dto.Description, Is.EqualTo(view.Description));
             Assert.That(dto.Series, Is.Not.Null);
             Assert.That(dto.Series!.Name, Is.EqualTo("Series Test"));
-            Assert.That(dto.Author, Is.Not.Null);
-            Assert.That(dto.Author!.FirstName, Is.EqualTo("John"));
-            Assert.That(dto.Author.LastName, Is.EqualTo("Doe"));
+            Assert.That(dto.Authors, Has.Count.EqualTo(2));
+            Assert.That(dto.Authors[0].FirstName, Is.EqualTo("John"));
+            Assert.That(dto.Authors[0].LastName, Is.EqualTo("Doe"));
+            Assert.That(dto.Authors[1].FirstName, Is.EqualTo("Jane"));
+            Assert.That(dto.Authors[1].LastName, Is.EqualTo("Smith"));
             Assert.That(dto.Categories, Has.Count.EqualTo(2));
             Assert.That(dto.Tags, Has.Count.EqualTo(2));
         });
@@ -260,7 +294,7 @@ public class MapperBooksTests
             Description = "From metadata source",
             Series = "Meta Series",
             Volume = 7,
-            Authors = ["Alice Example"],
+            Authors = ["Alice Example", "Bob Second"],
             ReleaseDate = "2025-10-08",
             Pages = 456,
             Categories = ["Horror", "Thriller"],
@@ -278,8 +312,7 @@ public class MapperBooksTests
             Assert.That(createDto.Description, Is.EqualTo(dto.Description));
             Assert.That(createDto.Series!.Name, Is.EqualTo("Meta Series"));
             Assert.That(createDto.SeriesNumber, Is.EqualTo(dto.Volume));
-            Assert.That(createDto.Author!.FirstName, Is.EqualTo("Alice"));
-            Assert.That(createDto.Author.LastName, Is.EqualTo("Example"));
+            Assert.That(createDto.Authors.Select(x => $"{x.FirstName}|{x.LastName}"), Is.EqualTo(["Alice|Example", "Bob|Second"]));
             Assert.That(createDto.Categories, Has.Count.EqualTo(2));
             Assert.That(createDto.Tags, Has.Count.EqualTo(2));
             Assert.That(createDto.PageNumber, Is.EqualTo(456));

@@ -5,6 +5,10 @@ import bookCover from "../../assets/books/nocover.png";
 import { useMobile } from "../hooks/useMobile";
 import type { BookDTO } from "../../lib/api/KapitelShelf.Api/api";
 import { CoverUrl } from "../utils/FileUtils";
+import {
+  AuthorNames,
+  ShortenAuthorNames,
+} from "../../features/authors/utils/AuthorUtils";
 import { LocationTypeToString } from "../../features/location/utils/LocationUtils";
 import type { ItemCardType } from "./layout/ItemCard/ItemCardLayout";
 import ItemCardLayout, { MetadataItem } from "./layout/ItemCard/ItemCardLayout";
@@ -46,7 +50,7 @@ const BookCard = ({
       metadata={[
         showAuthor ? (
           <MetadataItem key="author">
-            {book.author?.firstName} {book.author?.lastName}
+            {ShortenAuthorNames(AuthorNames(book.authors))}
           </MetadataItem>
         ) : (
           <React.Fragment key="no-author" />

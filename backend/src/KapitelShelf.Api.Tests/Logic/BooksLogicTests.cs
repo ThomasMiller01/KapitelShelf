@@ -880,7 +880,7 @@ public class BooksLogicTests
             Description = "Description",
             PageNumber = 42,
             ReleaseDate = new DateTime(2023, 1, 1).ToUniversalTime(),
-            Author = author,
+            Authors = [author],
             Series = series,
             Categories = [category],
             Tags = [tag],
@@ -897,8 +897,8 @@ public class BooksLogicTests
             Assert.That(result.Description, Is.EqualTo(createDto.Description));
             Assert.That(result.PageNumber, Is.EqualTo(createDto.PageNumber));
             Assert.That(result.ReleaseDate, Is.EqualTo(createDto.ReleaseDate));
-            Assert.That(result.Author!.FirstName, Is.EqualTo(author.FirstName));
-            Assert.That(result.Author.LastName, Is.EqualTo(author.LastName));
+            Assert.That(result.Authors.Single().FirstName, Is.EqualTo(author.FirstName));
+            Assert.That(result.Authors.Single().LastName, Is.EqualTo(author.LastName));
             Assert.That(result.Series, Is.Not.Null);
             Assert.That(result.Series!.Name, Is.EqualTo(series.Name));
             Assert.That(result.Categories, Has.Count.EqualTo(1));
@@ -997,11 +997,14 @@ public class BooksLogicTests
         {
             Title = "Book".Unique(),
             Description = "Description",
-            Author = new CreateAuthorDTO
-            {
-                FirstName = author.FirstName,
-                LastName = author.LastName,
-            },
+            Authors =
+            [
+                new CreateAuthorDTO
+                {
+                    FirstName = author.FirstName,
+                    LastName = author.LastName,
+                },
+            ],
             Series = new CreateSeriesDTO
             {
                 Name = "Series".Unique(),
@@ -1192,11 +1195,14 @@ public class BooksLogicTests
             // intentionally set Series to null
             Series = null,
 
-            Author = new AuthorDTO
-            {
-                FirstName = "First".Unique(),
-                LastName = "Last".Unique(),
-            },
+            Authors =
+            [
+                new AuthorDTO
+                {
+                    FirstName = "First".Unique(),
+                    LastName = "Last".Unique(),
+                },
+            ],
             Categories = [],
             Tags = [],
         };
@@ -1302,7 +1308,7 @@ public class BooksLogicTests
             Description = "DescNew",
             PageNumber = 42,
             ReleaseDate = new DateTime(2025, 1, 1).ToUniversalTime(),
-            Author = author,
+            Authors = [author],
             Series = new SeriesDTO
             {
                 Name = "SeriesNew".Unique(),
@@ -1324,8 +1330,8 @@ public class BooksLogicTests
             Assert.That(result.Description, Is.EqualTo(updatedDto.Description));
             Assert.That(result.PageNumber, Is.EqualTo(updatedDto.PageNumber));
             Assert.That(result.ReleaseDate, Is.EqualTo(updatedDto.ReleaseDate));
-            Assert.That(result.Author!.FirstName, Is.EqualTo(author.FirstName));
-            Assert.That(result.Author.LastName, Is.EqualTo(author.LastName));
+            Assert.That(result.Authors.Single().FirstName, Is.EqualTo(author.FirstName));
+            Assert.That(result.Authors.Single().LastName, Is.EqualTo(author.LastName));
             Assert.That(result.Series, Is.Not.Null);
             Assert.That(result.Series!.Name, Is.EqualTo(updatedDto.Series.Name));
             Assert.That(result.Categories, Has.Count.EqualTo(1));
@@ -1344,7 +1350,7 @@ public class BooksLogicTests
     /// </summary>
     /// <returns>A <see cref="Task"/> that completes when the test finishes.</returns>
     [Test]
-    public async Task UpdateBookAsync_RemovesAuthor_WhenAuthorNull()
+    public async Task UpdateBookAsync_RemovesAuthors_WhenAuthorsEmpty()
     {
         // Setup
         var id = Guid.NewGuid();
@@ -1358,11 +1364,17 @@ public class BooksLogicTests
             Id = id,
             Title = "Book".Unique(),
             Description = "Description",
-            Author = new AuthorModel
-            {
-                FirstName = "Jane".Unique(),
-                LastName = "Doe".Unique(),
-            },
+            Authors =
+            [
+                new BookAuthorModel
+                {
+                    Author = new AuthorModel
+                    {
+                        FirstName = "Jane".Unique(),
+                        LastName = "Doe".Unique(),
+                    },
+                },
+            ],
             Categories = [],
             Tags = [],
             SeriesId = series.Id,
@@ -1380,7 +1392,7 @@ public class BooksLogicTests
             Id = id,
             Title = book.Title,
             Description = "Description",
-            Author = null!,
+            Authors = [],
             Series = new SeriesDTO
             {
                 Id = series.Id,
@@ -1397,7 +1409,7 @@ public class BooksLogicTests
         Assert.That(result, Is.Not.Null);
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
-            Assert.That(context.Books.Single(x => x.Id == id).Author, Is.Null);
+            Assert.That(context.BookAuthors.Where(x => x.BookId == id), Is.Empty);
         }
     }
 
@@ -2728,6 +2740,187 @@ public class BooksLogicTests
     }
 
     /// <summary>
+    /// Tests that CreateBookAsync saves the authors in order, each only once and without empty ones.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CreateBookAsync_SavesAuthorsInOrder()
+    {
+        // Setup
+        var suffix = "Order".Unique();
+        var createDto = new CreateBookDTO
+        {
+            Title = "Book".Unique(),
+            Description = "Description",
+            Authors =
+            [
+                new CreateAuthorDTO { FirstName = "Zoe", LastName = suffix },
+                new CreateAuthorDTO { FirstName = "Adam", LastName = suffix },
+                new CreateAuthorDTO { FirstName = string.Empty, LastName = " " },
+                new CreateAuthorDTO { FirstName = "Zoe", LastName = suffix },
+                new CreateAuthorDTO { FirstName = string.Empty, LastName = $"Adam {suffix}" },
+                new CreateAuthorDTO { FirstName = "Mia", LastName = suffix },
+            ],
+        };
+
+        // Execute
+        var result = await this.testee.CreateBookAsync(createDto);
+
+        // Assert
+        var saved = await this.testee.GetBookByIdAsync(result!.Id);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Authors.Select(x => x.FirstName), Is.EqualTo(["Zoe", "Adam", "Mia"]));
+            Assert.That(saved!.Authors.Select(x => x.FirstName), Is.EqualTo(["Zoe", "Adam", "Mia"]));
+        });
+    }
+
+    /// <summary>
+    /// Tests that UpdateBookAsync can add, remove and reorder authors.
+    /// </summary>
+    /// <param name="updated">The updated authors.</param>
+    /// <returns>A task.</returns>
+    [TestCase("C,A,B")]
+    [TestCase("B")]
+    [TestCase("D,B,A,E,C")]
+    [TestCase("D")]
+    [TestCase("A,B,C")]
+    [TestCase("")]
+    public async Task UpdateBookAsync_UpdatesAuthors(string updated)
+    {
+        ArgumentNullException.ThrowIfNull(updated);
+
+        // Setup
+        var suffix = "Update".Unique();
+        var expected = updated.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        var book = await this.testee.CreateBookAsync(new CreateBookDTO
+        {
+            Title = "Book".Unique(),
+            Description = "Description",
+            Authors = "A,B,C".Split(',').Select(x => new CreateAuthorDTO { FirstName = x, LastName = suffix }).ToList(),
+        });
+
+        // Execute
+        book!.Authors = expected.Select(x => new AuthorDTO { FirstName = x, LastName = suffix }).ToList();
+        var result = await this.testee.UpdateBookAsync(book.Id, book);
+
+        // Assert
+        var saved = await this.testee.GetBookByIdAsync(book.Id);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result!.Authors.Select(x => x.FirstName), Is.EqualTo(expected));
+            Assert.That(saved!.Authors.Select(x => x.FirstName), Is.EqualTo(expected));
+        });
+
+        // authors without any books are cleaned up, all others are kept
+        using var context = new KapitelShelfDBContext(this.dbOptions);
+        Assert.That(context.Authors.Where(x => x.LastName == suffix).Select(x => x.FirstName), Is.EquivalentTo(expected));
+    }
+
+    /// <summary>
+    /// Tests that a book is found once by each of its authors.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Search_FindsBookOnce_ByAnyAuthor()
+    {
+        // Setup
+        var names = new[] { Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N") };
+        var book = await this.testee.CreateBookAsync(new CreateBookDTO
+        {
+            Title = "Anthology".Unique(),
+            Description = "Description",
+            Authors = names.Select(x => new CreateAuthorDTO { FirstName = "Writer", LastName = x }).ToList(),
+            Categories = [new CreateCategoryDTO { Name = "C1".Unique() }, new CreateCategoryDTO { Name = "C2".Unique() }],
+            Tags = [new CreateTagDTO { Name = "T1".Unique() }, new CreateTagDTO { Name = "T2".Unique() }],
+        });
+
+        foreach (var name in names)
+        {
+            // Execute
+            var search = await this.testee.Search(name, 1, 100);
+            var filter = await this.testee.GetBooksAsync(1, 100, BookSortByDTO.Default, SortDirectionDTO.Asc, name);
+
+            // Assert
+            Assert.Multiple(() =>
+            {
+                Assert.That(search.Items.Count(x => x.Id == book!.Id), Is.EqualTo(1));
+                Assert.That(search.Items.First().Id, Is.EqualTo(book!.Id));
+                Assert.That(search.Items.First().Authors.Select(x => x.LastName), Is.EqualTo(names));
+                Assert.That(search.TotalCount, Is.EqualTo(search.Items.Count));
+                Assert.That(filter.Items.Count(x => x.Id == book.Id), Is.EqualTo(1));
+            });
+        }
+    }
+
+    /// <summary>
+    /// Tests that sorting by author only uses the main author.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task GetBooksAsync_SortsByMainAuthor()
+    {
+        // Setup
+        var token = Guid.NewGuid().ToString("N");
+        async Task Create(string title, params string[] authors) => await this.testee.CreateBookAsync(new CreateBookDTO
+        {
+            Title = $"{title} {token}",
+            Description = "Description",
+            Authors = authors.Select(x => new CreateAuthorDTO { FirstName = x, LastName = token }).ToList(),
+        });
+
+        await Create("1", "Mia", "Zoe");
+        await Create("2", "Zoe", "Adam");
+        await Create("3", "Adam", "Zoe", "Mia");
+
+        // the same main author as the first book, so the co-author must not influence the order
+        await Create("4", "Mia", "Adam");
+
+        // Execute
+        var asc = await this.testee.GetBooksAsync(1, 100, BookSortByDTO.Author, SortDirectionDTO.Asc, null);
+        var desc = await this.testee.GetBooksAsync(1, 100, BookSortByDTO.Author, SortDirectionDTO.Desc, null);
+
+        // Assert
+        IEnumerable<string> Titles(PagedResult<BookDTO> result) => result.Items.Where(x => x.Title.EndsWith(token, StringComparison.Ordinal)).Select(x => x.Title[..1]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Titles(asc), Is.EqualTo(["3", "1", "4", "2"]));
+            Assert.That(Titles(desc), Is.EqualTo(["2", "4", "1", "3"]));
+        });
+    }
+
+    /// <summary>
+    /// Tests that CleanupDatabase keeps authors, that are only a co-author.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CleanupDatabase_KeepsCoAuthors()
+    {
+        // Setup
+        var suffix = "Cleanup".Unique();
+        await this.testee.CreateBookAsync(new CreateBookDTO
+        {
+            Title = "Book".Unique(),
+            Description = "Description",
+            Authors =
+            [
+                new CreateAuthorDTO { FirstName = "Main", LastName = suffix },
+                new CreateAuthorDTO { FirstName = "Co", LastName = suffix },
+            ],
+        });
+
+        using var context = new KapitelShelfDBContext(this.dbOptions);
+        context.Authors.Add(new AuthorModel { FirstName = "Orphan", LastName = suffix });
+        await context.SaveChangesAsync();
+
+        // Execute
+        await this.testee.CleanupDatabase();
+
+        // Assert
+        Assert.That(context.Authors.Where(x => x.LastName == suffix).Select(x => x.FirstName), Is.EquivalentTo(["Main", "Co"]));
+    }
+
+    /// <summary>
     /// Tests CleanupDatabase removes orphaned entries and deletes files.
     /// </summary>
     /// <returns>A task.</returns>
@@ -2845,11 +3038,14 @@ public class BooksLogicTests
             {
                 Name = "Series".Unique(),
             },
-            Author = new CreateAuthorDTO
-            {
-                FirstName = "A".Unique(),
-                LastName = "B".Unique(),
-            },
+            Authors =
+            [
+                new CreateAuthorDTO
+                {
+                    FirstName = "A".Unique(),
+                    LastName = "B".Unique(),
+                },
+            ],
         });
         Assert.That(createdBookDto, Is.Not.Null);
 

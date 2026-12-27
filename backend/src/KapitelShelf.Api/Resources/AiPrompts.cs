@@ -29,7 +29,7 @@ public class AiPrompts
     /// <param name="title">The title.</param>
     /// <param name="description">The description.</param>
     /// <param name="series">The series.</param>
-    /// <param name="author">The author.</param>
+    /// <param name="authors">The authors of the book.</param>
     /// <param name="bookCategories">The book categories.</param>
     /// <param name="bookTags">The book tags.</param>
     /// <param name="libraryCategories">The library categories.</param>
@@ -39,7 +39,7 @@ public class AiPrompts
         string title,
         string description,
         string series,
-        string author,
+        string authors,
         IList<CategoryDTO> bookCategories,
         IList<TagDTO> bookTags,
         IList<CategoryDTO> libraryCategories,
@@ -48,7 +48,7 @@ public class AiPrompts
         Title: {title}
         Description: {description}
         Series: {series}
-        Author: {author}
+        Authors: {authors}
 
         Existing metadata of this book:
         Categories: {string.Join(", ", bookCategories.Select(x => x.Name).ToList())}

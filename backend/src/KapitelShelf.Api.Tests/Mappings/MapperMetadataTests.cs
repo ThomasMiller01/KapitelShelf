@@ -29,51 +29,6 @@ public class MapperMetadataTests
     }
 
     /// <summary>
-    /// Tests that MetadataDtoToCreateAuthorDto returns null when Authors is empty.
-    /// </summary>
-    [Test]
-    public void MetadataDtoToCreateAuthorDto_ReturnsNull_WhenNoAuthors()
-    {
-        // setup
-        var metadata = new MetadataDTO
-        {
-            Title = "Book without Author",
-            Authors = [],
-        };
-
-        // execute
-        var result = this.testee.MetadataDtoToCreateAuthorDto(metadata);
-
-        // assert
-        Assert.That(result, Is.Null);
-    }
-
-    /// <summary>
-    /// Tests that MetadataDtoToCreateAuthorDto maps the first author correctly.
-    /// </summary>
-    [Test]
-    public void MetadataDtoToCreateAuthorDto_MapsFirstAuthorCorrectly()
-    {
-        // setup
-        var metadata = new MetadataDTO
-        {
-            Title = "Test Title",
-            Authors = ["John Doe", "Jane Smith"],
-        };
-
-        // execute
-        var result = this.testee.MetadataDtoToCreateAuthorDto(metadata);
-
-        // assert
-        Assert.That(result, Is.Not.Null);
-        Assert.Multiple(() =>
-        {
-            Assert.That(result!.FirstName, Is.EqualTo("John"));
-            Assert.That(result.LastName, Is.EqualTo("Doe"));
-        });
-    }
-
-    /// <summary>
     /// Tests that MetadataSourceToLocationTypeDto maps MetadataSources.Amazon to LocationTypeDTO.Kindle.
     /// </summary>
     [Test]

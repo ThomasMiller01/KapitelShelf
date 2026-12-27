@@ -55,6 +55,11 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
     public DbSet<TagModel> Tags => Set<TagModel>();
 
     /// <summary>
+    /// Gets the bookauthors table.
+    /// </summary>
+    public DbSet<BookAuthorModel> BookAuthors => Set<BookAuthorModel>();
+
+    /// <summary>
     /// Gets the booktags table.
     /// </summary>
     public DbSet<BookTagModel> BookTags => Set<BookTagModel>();
@@ -156,12 +161,6 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
 
         // Books
         builder.Entity<BookModel>()
-            .HasOne(x => x.Author)
-            .WithMany(x => x.Books)
-            .HasForeignKey(x => x.AuthorId)
-            .OnDelete(DeleteBehavior.SetNull);
-
-        builder.Entity<BookModel>()
             .HasOne(x => x.Series)
             .WithMany(x => x.Books)
             .HasForeignKey(x => x.SeriesId)
@@ -244,6 +243,21 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
             .OnDelete(DeleteBehavior.Cascade);
 
         // Author
+        builder.Entity<BookAuthorModel>()
+            .HasKey(x => new { x.BookId, x.AuthorId });
+
+        builder.Entity<BookAuthorModel>()
+            .HasOne(x => x.Book)
+            .WithMany(x => x.Authors)
+            .HasForeignKey(x => x.BookId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<BookAuthorModel>()
+            .HasOne(x => x.Author)
+            .WithMany(x => x.Books)
+            .HasForeignKey(x => x.AuthorId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.Entity<AuthorModel>()
             .HasIndex(x => new { x.FirstName, x.LastName })
             .IsUnique();

@@ -144,8 +144,7 @@ public class AuthorsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFact
         }
 
         var sourceAuthors = await context.Authors
-            .Include(x => x.Books)
-            .Where(x => sourceAuthorsIds.Contains(x.Id))
+            .Where(x => sourceAuthorsIds.Contains(x.Id) && x.Id != targetAuthorId)
             .ToListAsync();
 
         if (sourceAuthors.Count == 0)
@@ -153,11 +152,34 @@ public class AuthorsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFact
             throw new ArgumentException("Unknown source author ids.");
         }
 
-        // update the author of all books
-        var sourceBooks = sourceAuthors.SelectMany(x => x.Books);
-        foreach (var book in sourceBooks)
+        var sourceIds = sourceAuthors.Select(x => x.Id).ToList();
+        var affectedBooks = await context.Books
+            .Include(x => x.Authors)
+            .Where(x => x.Authors.Any(a => sourceIds.Contains(a.AuthorId)))
+            .ToListAsync();
+
+        // replace the source authors of all books with the target author
+        foreach (var book in affectedBooks)
         {
-            book.AuthorId = targetAuthorId;
+            var sources = book.Authors.Where(x => sourceIds.Contains(x.AuthorId)).ToList();
+            var position = sources.Min(x => x.Position);
+
+            // a book can only have the target author once, it takes the first position of all merged authors
+            var target = book.Authors.FirstOrDefault(x => x.AuthorId == targetAuthorId);
+            if (target is null)
+            {
+                book.Authors.Add(new BookAuthorModel { AuthorId = targetAuthorId, Position = position });
+            }
+            else
+            {
+                target.Position = Math.Min(target.Position, position);
+            }
+
+            foreach (var source in sources)
+            {
+                book.Authors.Remove(source);
+            }
+
             book.UpdatedAt = DateTime.UtcNow;
         }
 
@@ -166,7 +188,7 @@ public class AuthorsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFact
         await context.SaveChangesAsync();
 
         // delete source authors
-        await this.DeleteAuthorsAsync(sourceAuthors.Select(x => x.Id).ToList());
+        await this.DeleteAuthorsAsync(sourceIds);
     }
 
     internal async Task<IList<AuthorModel>> GetDuplicatesAsync(string firstName, string lastName)

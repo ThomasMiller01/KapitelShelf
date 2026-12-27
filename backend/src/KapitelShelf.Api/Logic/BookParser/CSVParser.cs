@@ -5,7 +5,6 @@
 using System.Globalization;
 using CsvHelper;
 using CsvHelper.Configuration;
-using KapitelShelf.Api.DTOs.Author;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.BookParser;
 using KapitelShelf.Api.DTOs.Category;
@@ -62,7 +61,9 @@ public class CSVParser : BookParserBase
             }
 
             var description = this.SanitizeText(record.Description ?? string.Empty);
-            var (firstName, lastName) = this.ParseAuthor(record.Author ?? string.Empty);
+
+            // multiple authors are separated by semicolons, as a comma can also mean "LastName, FirstName"
+            var authors = this.ParseAuthors(record.Author?.Split(';') ?? []);
 
             var book = new BookDTO
             {
@@ -75,11 +76,7 @@ public class CSVParser : BookParserBase
                     Name = record.SeriesName,
                 },
                 SeriesNumber = ParseInt(record.SeriesNumber, 0)!.Value,
-                Author = new AuthorDTO
-                {
-                    FirstName = firstName,
-                    LastName = lastName,
-                },
+                Authors = authors,
                 Tags = ParseTags(record.Tags),
                 Categories = ParseCategories(record.Categories),
                 Location = ParseLocation(record.LocationType, record.LocationValue),

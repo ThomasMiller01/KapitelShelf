@@ -52,11 +52,6 @@ public class BookModel
     public int SeriesNumber { get; set; } = 0;
 
     /// <summary>
-    /// Gets or sets the author id.
-    /// </summary>
-    public Guid? AuthorId { get; set; }
-
-    /// <summary>
     /// Gets or sets the creation time.
     /// </summary>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -67,9 +62,9 @@ public class BookModel
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>
-    /// Gets or sets the author.
+    /// Gets or sets the authors.
     /// </summary>
-    public virtual AuthorModel? Author { get; set; }
+    public virtual ICollection<BookAuthorModel> Authors { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the cover.

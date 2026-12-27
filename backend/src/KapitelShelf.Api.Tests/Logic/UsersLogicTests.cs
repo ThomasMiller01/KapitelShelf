@@ -356,11 +356,17 @@ public class UsersLogicTests
             Id = Guid.NewGuid(),
             Title = "Book 1",
             Description = "Desc",
-            Author = new AuthorModel
-            {
-                FirstName = "John",
-                LastName = "Doe",
-            },
+            Authors =
+            [
+                new BookAuthorModel
+                {
+                    Author = new AuthorModel
+                    {
+                        FirstName = "John",
+                        LastName = "Doe",
+                    },
+                },
+            ],
             Series = series,
         };
 
@@ -369,11 +375,17 @@ public class UsersLogicTests
             Id = Guid.NewGuid(),
             Title = "Book 2",
             Description = "Desc",
-            Author = new AuthorModel
-            {
-                FirstName = "Jane",
-                LastName = "Smith",
-            },
+            Authors =
+            [
+                new BookAuthorModel
+                {
+                    Author = new AuthorModel
+                    {
+                        FirstName = "Jane",
+                        LastName = "Smith",
+                    },
+                },
+            ],
             Series = series,
         };
 
