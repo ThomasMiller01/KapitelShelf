@@ -6122,6 +6122,10 @@
             "format": "int32",
             "nullable": true
           },
+          "isPageNumberEstimated": {
+            "type": "boolean",
+            "description": "Gets or sets a value indicating whether the page number is only an estimate."
+          },
           "series": {
             "$ref": "#/components/schemas/SeriesDTO"
           },
@@ -6484,6 +6488,10 @@
             "description": "Gets or sets the page number.",
             "format": "int32",
             "nullable": true
+          },
+          "isPageNumberEstimated": {
+            "type": "boolean",
+            "description": "Gets or sets a value indicating whether the page number is only an estimate."
           },
           "series": {
             "$ref": "#/components/schemas/CreateSeriesDTO"

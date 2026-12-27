@@ -42,7 +42,7 @@ public class EPUBParser : BookParserBase
 
         // load the epub
         using var stream = file.OpenReadStream();
-        var epubBook = await this.BookLoader.OpenBookAsync(stream);
+        var epubBook = await this.OpenBook(file, stream);
 
         var metadata = epubBook.Schema.Package.Metadata;
 
@@ -57,8 +57,7 @@ public class EPUBParser : BookParserBase
             : epubBook.Description) ?? string.Empty);
 
         // page number
-        // TODO: https://github.com/ThomasMiller01/KapitelShelf/issues/123
-        int? pageNumber = null;
+        var (pageNumber, isPageNumberEstimated) = await EPUBPageNumber.GetPageNumber(epubBook);
 
         // release date
         var releaseDate = ParseReleaseDate(metadata);
@@ -87,6 +86,7 @@ public class EPUBParser : BookParserBase
             Description = description,
             ReleaseDate = releaseDate,
             PageNumber = pageNumber,
+            IsPageNumberEstimated = isPageNumberEstimated,
             Series = series,
             SeriesNumber = seriesNumber,
             Authors = authors,
@@ -163,6 +163,20 @@ public class EPUBParser : BookParserBase
         }
 
         return (seriesName, seriesNumber);
+    }
+
+    private async Task<EpubBookRef> OpenBook(IFormFile file, Stream stream)
+    {
+        try
+        {
+            return await this.BookLoader.OpenBookAsync(stream);
+        }
+        catch (Exception ex) when (ex is Epub2NcxException or Epub3NavException)
+        {
+            // a broken page list must not prevent the import, so try again without it
+            var withoutPageLists = await EPUBPageNumber.RemovePageLists(file.OpenReadStream());
+            return await this.BookLoader.OpenBookAsync(withoutPageLists);
+        }
     }
 }
 

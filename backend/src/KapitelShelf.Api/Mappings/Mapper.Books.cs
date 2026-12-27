@@ -233,6 +233,7 @@ public sealed partial class Mapper
     [MapperIgnoreTarget(nameof(BookDTO.Location))]
     [MapperIgnoreTarget(nameof(BookDTO.ReleaseDate))]
     [MapperIgnoreTarget(nameof(BookDTO.PageNumber))]
+    [MapperIgnoreTarget(nameof(BookDTO.IsPageNumberEstimated))]
     [MapperIgnoreTarget(nameof(BookDTO.SeriesNumber))]
     [MapperIgnoreTarget(nameof(BookDTO.UserMetadata))]
     public partial BookDTO BookSearchViewToBookDtoCore(BookSearchView view);
@@ -313,6 +314,7 @@ public sealed partial class Mapper
     [MapperIgnoreTarget(nameof(CreateBookDTO.Location))]
     [MapperIgnoreTarget(nameof(CreateBookDTO.ReleaseDate))]
     [MapperIgnoreTarget(nameof(CreateBookDTO.PageNumber))]
+    [MapperIgnoreTarget(nameof(CreateBookDTO.IsPageNumberEstimated))]
     public partial CreateBookDTO MetadataDtoToCreateBookDtoCore(MetadataDTO dto);
 
     /// <summary>

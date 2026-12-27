@@ -544,6 +544,9 @@ namespace KapitelShelf.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsPageNumberEstimated")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("LocationId")
                         .HasColumnType("uuid");
 

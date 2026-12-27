@@ -111,6 +111,7 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
           <Grid container rowSpacing={1} columnSpacing={2.5} mb={2}>
             {book.pageNumber !== null && (
               <MetadataGridItem icon={<DescriptionIcon />}>
+                {book.isPageNumberEstimated && "~"}
                 {book.pageNumber} pages
               </MetadataGridItem>
             )}

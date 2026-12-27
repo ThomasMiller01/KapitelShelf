@@ -33,6 +33,7 @@ interface ItemListProps {
   onChange: (items: string[]) => void;
   width?: string;
   variant?: ChipVariant;
+  square?: boolean;
   reorderable?: boolean;
   useAutocomplete?: boolean;
   autocompleteFetchSuggestions?: (value: string) => Promise<string[]>;
@@ -44,6 +45,7 @@ const ItemList: React.FC<ItemListProps> = ({
   onChange,
   width = "25ch",
   variant = "filled",
+  square = false,
   reorderable = false,
   useAutocomplete = false,
   autocompleteFetchSuggestions = undefined,
@@ -117,6 +119,8 @@ const ItemList: React.FC<ItemListProps> = ({
                     <ChevronLeftIcon fontSize="inherit" />
                   </IconButtonWithTooltip>
                 )}
+
+                {/* Item */}
                 {item}
 
                 {/* Move to the right */}
@@ -138,7 +142,7 @@ const ItemList: React.FC<ItemListProps> = ({
           onDelete={() => setItems((items) => items.filter((x) => x !== item))}
           color="primary"
           variant={variant}
-          sx={{ mb: "8px !important" }}
+          sx={{ mb: "8px !important", borderRadius: square ? "8px" : "30px" }}
         />
       ))}
       {!showAddTextfield && (

@@ -182,6 +182,12 @@ export interface BookDTO {
      */
     'pageNumber'?: number | null;
     /**
+     * Gets or sets a value indicating whether the page number is only an estimate.
+     * @type {boolean}
+     * @memberof BookDTO
+     */
+    'isPageNumberEstimated'?: boolean;
+    /**
      * 
      * @type {SeriesDTO}
      * @memberof BookDTO
@@ -573,6 +579,12 @@ export interface CreateBookDTO {
      * @memberof CreateBookDTO
      */
     'pageNumber'?: number | null;
+    /**
+     * Gets or sets a value indicating whether the page number is only an estimate.
+     * @type {boolean}
+     * @memberof CreateBookDTO
+     */
+    'isPageNumberEstimated'?: boolean;
     /**
      * 
      * @type {CreateSeriesDTO}
