@@ -194,11 +194,11 @@ export interface BookDTO {
      */
     'seriesNumber'?: number;
     /**
-     * 
-     * @type {AuthorDTO}
+     * Gets or sets the authors in their display order, the first one is the main author.
+     * @type {Array<AuthorDTO>}
      * @memberof BookDTO
      */
-    'author'?: AuthorDTO;
+    'authors'?: Array<AuthorDTO> | null;
     /**
      * Gets or sets the categories.
      * @type {Array<CategoryDTO>}
@@ -567,11 +567,11 @@ export interface CreateBookDTO {
      */
     'seriesNumber'?: number | null;
     /**
-     * 
-     * @type {CreateAuthorDTO}
+     * Gets or sets the authors in their display order, the first one is the main author.
+     * @type {Array<CreateAuthorDTO>}
      * @memberof CreateBookDTO
      */
-    'author'?: CreateAuthorDTO;
+    'authors'?: Array<CreateAuthorDTO> | null;
     /**
      * Gets or sets the categories.
      * @type {Array<CreateCategoryDTO>}

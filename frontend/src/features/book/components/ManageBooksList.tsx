@@ -17,6 +17,12 @@ import {
 import { ApiClients, useApi } from "../../../shared/contexts/ApiProvider";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
 import { FormatTime } from "../../../shared/utils/TimeUtils";
+import {
+  AuthorName,
+  AuthorNames,
+  ParseAuthorName,
+  ShortenAuthorNames,
+} from "../../authors/utils/AuthorUtils";
 import { LocationTypeToString } from "../../location/utils/LocationUtils";
 import { useBooksList } from "../hooks/api/useBooksList";
 import { useDeleteBooks } from "../hooks/api/useDeleteBooks";
@@ -40,41 +46,30 @@ const columns = (clients: ApiClients): GridColDef<BookDTO>[] => [
     width: 150,
     sortable: true,
     editable: true,
-    valueGetter: (_, row) => {
-      {
-        const first = row.author?.firstName?.trim() ?? "";
-        const last = row.author?.lastName?.trim() ?? "";
-        const full = `${first} ${last}`.trim();
-
-        return full.length > 0 ? full : null;
-      }
-    },
-    valueFormatter: (value) => value ?? "-",
+    // only the main author can be edited inline, the other authors are kept
+    valueGetter: (_, row) => AuthorNames(row.authors)[0] ?? null,
+    valueFormatter: (_, row) =>
+      ShortenAuthorNames(AuthorNames(row.authors)) || "-",
     valueSetter: (value, row) => {
-      if (value === null) {
-        return {
-          ...row,
-          author: undefined,
-        };
+      const [mainAuthor, ...coAuthors] = (row.authors ?? []).filter(
+        (x) => AuthorName(x).length > 0,
+      );
+
+      const name = value?.trim() ?? "";
+      if (name === AuthorName(mainAuthor)) {
+        return row;
       }
 
-      const parts = value?.split(" ").filter(Boolean);
-      if (parts.length === 1) {
-        return {
-          ...row,
-          author: {
-            firstName: parts[0],
-            lastName: "",
-          },
-        };
+      if (name === "") {
+        return { ...row, authors: coAuthors };
       }
 
       return {
         ...row,
-        author: {
-          firstName: parts.slice(0, -1).join(" "),
-          lastName: parts[parts.length - 1] ?? "",
-        },
+        authors: [
+          ParseAuthorName(name, coAuthors),
+          ...coAuthors.filter((x) => AuthorName(x) !== name),
+        ],
       };
     },
     renderEditCell: ({ id, field, value, api }) => (

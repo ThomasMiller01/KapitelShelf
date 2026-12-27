@@ -30,10 +30,11 @@ public sealed partial class Mapper
     [MapperIgnoreSource(nameof(BookModel.Categories))]
     [MapperIgnoreSource(nameof(BookModel.Tags))]
     [MapperIgnoreSource(nameof(BookModel.SeriesId))]
-    [MapperIgnoreSource(nameof(BookModel.AuthorId))]
+    [MapperIgnoreSource(nameof(BookModel.Authors))]
     [MapperIgnoreSource(nameof(BookModel.CreatedAt))]
     [MapperIgnoreSource(nameof(BookModel.UpdatedAt))]
     [MapperIgnoreSource(nameof(BookModel.UserMetadata))]
+    [MapperIgnoreTarget(nameof(BookDTO.Authors))]
     [MapperIgnoreTarget(nameof(BookDTO.Categories))]
     [MapperIgnoreTarget(nameof(BookDTO.Tags))]
     [MapperIgnoreTarget(nameof(BookDTO.UserMetadata))]
@@ -50,6 +51,12 @@ public sealed partial class Mapper
         ArgumentNullException.ThrowIfNull(model);
 
         var dto = this.BookModelToBookDtoCore(model);
+
+        // authors
+        dto.Authors = model.Authors
+            .OrderBy(x => x.Position)
+            .Select(x => this.AuthorModelToAuthorDto(x.Author))
+            .ToList();
 
         // categories
         dto.Categories = model.Categories
@@ -97,7 +104,7 @@ public sealed partial class Mapper
     /// <returns>The book model.</returns>
     [MapperIgnoreSource(nameof(CreateBookDTO.Series))]
     [MapperIgnoreSource(nameof(CreateBookDTO.SeriesNumber))]
-    [MapperIgnoreSource(nameof(CreateBookDTO.Author))]
+    [MapperIgnoreSource(nameof(CreateBookDTO.Authors))]
     [MapperIgnoreSource(nameof(CreateBookDTO.Categories))]
     [MapperIgnoreSource(nameof(CreateBookDTO.Tags))]
     [MapperIgnoreSource(nameof(CreateBookDTO.Location))]
@@ -105,8 +112,7 @@ public sealed partial class Mapper
     [MapperIgnoreTarget(nameof(BookModel.Series))]
     [MapperIgnoreTarget(nameof(BookModel.SeriesId))]
     [MapperIgnoreTarget(nameof(BookModel.SeriesNumber))]
-    [MapperIgnoreTarget(nameof(BookModel.Author))]
-    [MapperIgnoreTarget(nameof(BookModel.AuthorId))]
+    [MapperIgnoreTarget(nameof(BookModel.Authors))]
     [MapperIgnoreTarget(nameof(BookModel.Categories))]
     [MapperIgnoreTarget(nameof(BookModel.Tags))]
     [MapperIgnoreTarget(nameof(BookModel.Cover))]
@@ -139,15 +145,18 @@ public sealed partial class Mapper
 
         model.SeriesNumber = dto.SeriesNumber ?? 0;
 
-        // author
-        if (dto.Author != null)
-        {
-            model.Author = new AuthorModel
+        // authors
+        model.Authors = dto.Authors
+            .Select((a, position) => new BookAuthorModel
             {
-                FirstName = dto.Author.FirstName ?? string.Empty,
-                LastName = dto.Author.LastName ?? string.Empty,
-            };
-        }
+                Author = new AuthorModel
+                {
+                    FirstName = a.FirstName ?? string.Empty,
+                    LastName = a.LastName ?? string.Empty,
+                },
+                Position = position,
+            })
+            .ToList();
 
         // location
         if (dto.Location != null)
@@ -210,13 +219,14 @@ public sealed partial class Mapper
     /// <returns>The book dto.</returns>
     [MapperIgnoreSource(nameof(BookSearchView.SeriesName))]
     [MapperIgnoreSource(nameof(BookSearchView.AuthorNames))]
+    [MapperIgnoreSource(nameof(BookSearchView.MainAuthorName))]
     [MapperIgnoreSource(nameof(BookSearchView.CategoryNames))]
     [MapperIgnoreSource(nameof(BookSearchView.TagNames))]
     [MapperIgnoreSource(nameof(BookSearchView.SearchVector))]
     [MapperIgnoreSource(nameof(BookSearchView.SearchText))]
     [MapperIgnoreSource(nameof(BookSearchView.BookModel))]
     [MapperIgnoreTarget(nameof(BookDTO.Series))]
-    [MapperIgnoreTarget(nameof(BookDTO.Author))]
+    [MapperIgnoreTarget(nameof(BookDTO.Authors))]
     [MapperIgnoreTarget(nameof(BookDTO.Categories))]
     [MapperIgnoreTarget(nameof(BookDTO.Tags))]
     [MapperIgnoreTarget(nameof(BookDTO.Cover))]
@@ -248,22 +258,13 @@ public sealed partial class Mapper
             };
         }
 
-        // map author (may contain multiple comma-separated values)
+        // map authors (may contain multiple comma-separated values)
         if (!string.IsNullOrWhiteSpace(view.AuthorNames))
         {
-            var firstAuthor = view.AuthorNames
+            dto.Authors = view.AuthorNames
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .FirstOrDefault();
-
-            if (firstAuthor is not null)
-            {
-                var (firstName, lastName) = SplitName(firstAuthor);
-                dto.Author = new AuthorDTO
-                {
-                    FirstName = firstName,
-                    LastName = lastName,
-                };
-            }
+                .Select(NameToAuthorDto)
+                .ToList();
         }
 
         // map categories
@@ -306,7 +307,7 @@ public sealed partial class Mapper
     [MapperIgnoreTarget(nameof(CreateBookDTO.Series))]
     [MapperIgnoreTarget(nameof(CreateBookDTO.Description))]
     [MapperIgnoreTarget(nameof(CreateBookDTO.SeriesNumber))]
-    [MapperIgnoreTarget(nameof(CreateBookDTO.Author))]
+    [MapperIgnoreTarget(nameof(CreateBookDTO.Authors))]
     [MapperIgnoreTarget(nameof(CreateBookDTO.Categories))]
     [MapperIgnoreTarget(nameof(CreateBookDTO.Tags))]
     [MapperIgnoreTarget(nameof(CreateBookDTO.Location))]
@@ -338,12 +339,7 @@ public sealed partial class Mapper
             target.SeriesNumber = dto.Volume;
         }
 
-        if (dto.Authors.Count > 0)
-        {
-            var (first, last) = SplitName(dto.Authors.First());
-            target.Author = new CreateAuthorDTO { FirstName = first, LastName = last };
-        }
-
+        target.Authors = dto.Authors.Select(NameToCreateAuthorDto).ToList();
         target.Categories = dto.Categories.Select(c => new CreateCategoryDTO { Name = c }).ToList();
         target.Tags = dto.Tags.Select(t => new CreateTagDTO { Name = t }).ToList();
 

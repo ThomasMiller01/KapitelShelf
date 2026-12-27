@@ -1,4 +1,6 @@
 import AddIcon from "@mui/icons-material/Add";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CloseIcon from "@mui/icons-material/Close";
 import SaveIcon from "@mui/icons-material/Save";
 import {
@@ -11,8 +13,19 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { AutoComplete } from "./AutoComplete";
+import { IconButtonWithTooltip } from "./IconButtonWithTooltip";
 
 type ChipVariant = React.ComponentProps<typeof Chip>["variant"];
+
+// match the look of the delete icon of the chip
+const MoveButtonSX = {
+  p: 0,
+  fontSize: 18,
+  color: "primary.main",
+  bgcolor: "primary.contrastText",
+  opacity: 0.7,
+  "&:hover": { opacity: 1, bgcolor: "primary.contrastText" },
+};
 
 interface ItemListProps {
   itemName: string;
@@ -20,6 +33,7 @@ interface ItemListProps {
   onChange: (items: string[]) => void;
   width?: string;
   variant?: ChipVariant;
+  reorderable?: boolean;
   useAutocomplete?: boolean;
   autocompleteFetchSuggestions?: (value: string) => Promise<string[]>;
 }
@@ -30,6 +44,7 @@ const ItemList: React.FC<ItemListProps> = ({
   onChange,
   width = "25ch",
   variant = "filled",
+  reorderable = false,
   useAutocomplete = false,
   autocompleteFetchSuggestions = undefined,
 }) => {
@@ -51,11 +66,22 @@ const ItemList: React.FC<ItemListProps> = ({
     const next: string = value ?? addTextfield;
     if (next !== "") {
       // dont allow duplicates
-      setItems((items) => [...items.filter((x) => x !== next), next]);
+      setItems((items) =>
+        reorderable && items.includes(next)
+          ? items // keep the order set by the user
+          : [...items.filter((x) => x !== next), next],
+      );
     }
 
     onClose();
   };
+  const onMove = (index: number, offset: number): void =>
+    setItems((items) => {
+      const next = [...items];
+      const [moved] = next.splice(index, 1);
+      next.splice(index + offset, 0, moved);
+      return next;
+    });
   const onKeyDown = (key: string): void => {
     if (key === "Enter") {
       onSave();
@@ -74,10 +100,41 @@ const ItemList: React.FC<ItemListProps> = ({
       flexWrap="wrap"
       alignItems="center"
     >
-      {items.map((item) => (
+      {items.map((item, index) => (
         <Chip
           key={item}
-          label={item}
+          label={
+            reorderable && items.length > 1 ? (
+              <Stack direction="row" alignItems="center">
+                {/* Move to the left */}
+                {index !== 0 && (
+                  <IconButtonWithTooltip
+                    tooltip={`Move before ${items[index - 1]}`}
+                    disableRipple
+                    onClick={() => onMove(index, -1)}
+                    sx={{ ...MoveButtonSX, ml: "-5px", mr: "7px" }}
+                  >
+                    <ChevronLeftIcon fontSize="inherit" />
+                  </IconButtonWithTooltip>
+                )}
+                {item}
+
+                {/* Move to the right */}
+                {index !== items.length - 1 && (
+                  <IconButtonWithTooltip
+                    tooltip={`Move after ${items[index + 1]}`}
+                    disableRipple
+                    onClick={() => onMove(index, 1)}
+                    sx={{ ...MoveButtonSX, ml: "7px", mr: "-4px" }}
+                  >
+                    <ChevronRightIcon fontSize="inherit" />
+                  </IconButtonWithTooltip>
+                )}
+              </Stack>
+            ) : (
+              item
+            )
+          }
           onDelete={() => setItems((items) => items.filter((x) => x !== item))}
           color="primary"
           variant={variant}

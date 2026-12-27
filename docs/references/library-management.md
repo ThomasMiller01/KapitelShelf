@@ -44,7 +44,7 @@ Select one or more items using the checkboxes on the left, then click the **Dele
 >
 > - Deleting a **book** removes the book and associated files (covers, attachments).
 > - Deleting a **series** removes the series and **all books** within it.
-> - Deleting an **author**, **category**, or **tag** removes only the metadata, books are not deleted.
+> - Deleting an **author**, **category**, or **tag** removes only the metadata, books are not deleted. The other authors of a book are kept.
 
 ## Series Management
 
@@ -76,15 +76,21 @@ Manage individual books in your library with the ability to edit metadata and de
 3. For **Release Date**, click the "Calender" icon to open a date picker.
 4. Press **Enter** to save changes.
 
+> ℹ️ For books with several authors, the **Author** column shows the main author and the number of other authors, e.g. "Jane Doe +2". Editing the column only changes the main author. To change the other authors or their order, [edit the book](./book-management.md).
+
 ## Authors Management
 
 Manage authors in your library, including merging duplicates when the same author is listed under different name variations.
+
+The number of books of an author includes the books they co-wrote. Authors without any books are removed automatically.
 
 ### Merge Authors
 
 Similarly to the series, you can also merge multiple authors, if the same author appears under different name variations (e.g., "John Smith" and "J. Smith").
 
 To merge two authors, go to the authors tab and follow the same instructions that are detailed in the series tab.
+
+If a book has several of the merged authors, the target author is listed only once, at the first position of the merged authors. The order of the other authors is kept.
 
 ## Categories Management
 

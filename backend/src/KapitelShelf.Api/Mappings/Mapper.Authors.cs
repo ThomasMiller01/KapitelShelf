@@ -64,6 +64,18 @@ public sealed partial class Mapper
     [MapperIgnoreSource(nameof(AuthorDTO.TotalBooks))]
     public partial CreateAuthorDTO AuthorDtoToCreateAuthorDto(AuthorDTO dto);
 
+    internal static AuthorDTO NameToAuthorDto(string name)
+    {
+        var (firstName, lastName) = SplitName(name);
+        return new AuthorDTO { FirstName = firstName, LastName = lastName };
+    }
+
+    internal static CreateAuthorDTO NameToCreateAuthorDto(string name)
+    {
+        var (firstName, lastName) = SplitName(name);
+        return new CreateAuthorDTO { FirstName = firstName, LastName = lastName };
+    }
+
     internal static (string FirstName, string LastName) SplitName(string value)
     {
         var parts = value.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);

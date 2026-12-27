@@ -43,7 +43,8 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
             .AsNoTracking()
 
             .Include(x => x.Books)
-                .ThenInclude(x => x.Author)
+                .ThenInclude(x => x.Authors)
+                    .ThenInclude(x => x.Author)
             .Include(x => x.Books)
                 .ThenInclude(b => b.Cover)
             .Include(x => x.Books)
@@ -87,7 +88,8 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
             .AsNoTracking()
 
             .Include(x => x.Books)
-                .ThenInclude(x => x.Author)
+                .ThenInclude(x => x.Authors)
+                    .ThenInclude(x => x.Author)
             .Include(x => x.Books)
                 .ThenInclude(b => b.Cover)
             .Include(x => x.Books)
@@ -123,7 +125,8 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
             .AsNoTracking()
 
             .Include(x => x.Books)
-                .ThenInclude(x => x.Author)
+                .ThenInclude(x => x.Authors)
+                    .ThenInclude(x => x.Author)
             .Include(x => x.Books)
                 .ThenInclude(b => b.Cover)
             .Include(x => x.Books)
@@ -182,7 +185,8 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
             .AsNoTracking();
 
         var items = await query
-            .Include(x => x.Author)
+            .Include(x => x.Authors)
+                .ThenInclude(x => x.Author)
             .Include(x => x.Cover)
             .Include(x => x.Location)
             .Include(x => x.Categories)

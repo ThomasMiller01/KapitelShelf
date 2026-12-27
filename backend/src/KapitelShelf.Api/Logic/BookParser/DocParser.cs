@@ -2,7 +2,6 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
-using KapitelShelf.Api.DTOs.Author;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.BookParser;
 using KapitelShelf.Api.DTOs.Category;
@@ -38,7 +37,7 @@ public class DocParser : BookParserBase
         var description = info.Subject ?? string.Empty;
 
         // author
-        var (firstName, lastName) = this.ParseAuthor(info.Author ?? string.Empty);
+        var authors = this.ParseAuthors(info.Author);
 
         // releaseDate
         var releaseDate = info.CreateDateTime?.ToUniversalTime();
@@ -55,11 +54,7 @@ public class DocParser : BookParserBase
         {
             Title = title,
             Description = description,
-            Author = new AuthorDTO
-            {
-                FirstName = firstName,
-                LastName = lastName,
-            },
+            Authors = authors,
             ReleaseDate = releaseDate,
             PageNumber = pageNumber,
         };

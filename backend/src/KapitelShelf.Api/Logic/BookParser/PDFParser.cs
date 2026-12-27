@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Xobject;
-using KapitelShelf.Api.DTOs.Author;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.BookParser;
 using KapitelShelf.Api.DTOs.Category;
@@ -54,8 +53,7 @@ public class PDFParser : BookParserBase
         var releaseDate = ParseReleaseDate(info);
 
         // author
-        var rawAuthor = info.GetAuthor();
-        var (firstName, lastName) = ParseAuthor(rawAuthor);
+        var authors = this.ParseAuthors(info.GetAuthor());
 
         // cover
         var coverFile = ParseCover(pdf, title);
@@ -67,7 +65,7 @@ public class PDFParser : BookParserBase
             ReleaseDate = releaseDate,
             PageNumber = pageNumber,
             Series = null,
-            Author = new AuthorDTO { FirstName = firstName, LastName = lastName },
+            Authors = authors,
             Categories = Array.Empty<CategoryDTO>().ToList(),
             Tags = Array.Empty<TagDTO>().ToList(),
         };

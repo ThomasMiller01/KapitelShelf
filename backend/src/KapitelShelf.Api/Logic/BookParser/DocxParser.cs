@@ -3,7 +3,6 @@
 // </copyright>
 
 using DocumentFormat.OpenXml.Packaging;
-using KapitelShelf.Api.DTOs.Author;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.BookParser;
 
@@ -36,7 +35,7 @@ public class DocxParser : BookParserBase
         var description = props.Subject ?? string.Empty;
 
         // author
-        var (firstName, lastName) = this.ParseAuthor(props.Creator ?? string.Empty);
+        var authors = this.ParseAuthors(props.Creator);
 
         // releaseDate
         var releaseDate = props.Created?.ToUniversalTime();
@@ -45,11 +44,7 @@ public class DocxParser : BookParserBase
         {
             Title = title,
             Description = description,
-            Author = new AuthorDTO
-            {
-                FirstName = firstName,
-                LastName = lastName,
-            },
+            Authors = authors,
             ReleaseDate = releaseDate,
         };
 

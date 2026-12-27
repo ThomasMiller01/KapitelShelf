@@ -11,6 +11,10 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 
+import {
+  AuthorNames,
+  ShortenAuthorNames,
+} from "../../authors/utils/AuthorUtils";
 import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
@@ -191,9 +195,7 @@ const BookReader = ({
     <ReaderThemeProvider>
       <ReadingView
         title={book.title ?? "Book"}
-        subtitle={[book.author?.firstName, book.author?.lastName]
-          .filter(Boolean)
-          .join(" ")}
+        subtitle={ShortenAuthorNames(AuthorNames(book.authors))}
         returnUrl={returnUrl}
         book={loaded.document}
         bookPageCount={book.pageNumber ?? undefined}

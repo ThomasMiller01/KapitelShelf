@@ -54,9 +54,9 @@ public class BookDTO
     public int SeriesNumber { get; set; }
 
     /// <summary>
-    /// Gets or sets the author.
+    /// Gets or sets the authors in their display order, the first one is the main author.
     /// </summary>
-    public AuthorDTO? Author { get; set; }
+    public IList<AuthorDTO> Authors { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the categories.

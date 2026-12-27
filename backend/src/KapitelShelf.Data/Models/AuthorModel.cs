@@ -37,5 +37,5 @@ public class AuthorModel
     /// <summary>
     /// Gets or sets the books.
     /// </summary>
-    public ICollection<BookModel> Books { get; set; } = [];
+    public ICollection<BookAuthorModel> Books { get; set; } = [];
 }

@@ -69,8 +69,8 @@ public class DocxParserTests
         {
             Assert.That(result.Book.Title, Is.EqualTo("Test Title"));
             Assert.That(result.Book.Description, Is.EqualTo("Test Subject"));
-            Assert.That(result.Book.Author?.FirstName, Is.EqualTo("Thomas"));
-            Assert.That(result.Book.Author?.LastName, Is.EqualTo("Miller"));
+            Assert.That(result.Book.Authors.Single().FirstName, Is.EqualTo("Thomas"));
+            Assert.That(result.Book.Authors.Single().LastName, Is.EqualTo("Miller"));
             Assert.That(result.Book.ReleaseDate, Is.EqualTo(new DateTime(2025, 5, 24, 11, 25, 0, DateTimeKind.Utc)));
         });
     }
@@ -106,12 +106,7 @@ public class DocxParserTests
         var result = await this.testee.Parse(file);
 
         // Assert
-        Assert.That(result.Book.Author, Is.Not.Null);
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.Book.Author!.FirstName, Is.EqualTo(string.Empty));
-            Assert.That(result.Book.Author.LastName, Is.EqualTo(string.Empty));
-        });
+        Assert.That(result.Book.Authors, Is.Empty);
     }
 
     private static IFormFile LoadFile(string fileName, string subDir = "")

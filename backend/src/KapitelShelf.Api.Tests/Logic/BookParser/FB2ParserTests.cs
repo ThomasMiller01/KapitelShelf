@@ -83,8 +83,8 @@ public class FB2ParserTests
         {
             Assert.That(result.Book.Title, Is.EqualTo("Test Book"));
             Assert.That(result.Book.Description, Does.Contain("Book description."));
-            Assert.That(result.Book.Author?.FirstName, Is.EqualTo("John"));
-            Assert.That(result.Book.Author?.LastName, Is.EqualTo("Doe"));
+            Assert.That(result.Book.Authors.Single().FirstName, Is.EqualTo("John"));
+            Assert.That(result.Book.Authors.Single().LastName, Is.EqualTo("Doe"));
             Assert.That(result.Book.ReleaseDate, Is.Not.Null);
             Assert.That(result.Book.Series, Is.Not.Null);
             Assert.That(result.Book.Series!.Name, Is.EqualTo("SeriesName"));
@@ -124,8 +124,7 @@ public class FB2ParserTests
         {
             Assert.That(result.Book.Title, Is.EqualTo(string.Empty));
             Assert.That(result.Book.Description, Is.EqualTo(string.Empty));
-            Assert.That(result.Book.Author?.FirstName, Is.EqualTo(string.Empty));
-            Assert.That(result.Book.Author?.LastName, Is.EqualTo(string.Empty));
+            Assert.That(result.Book.Authors, Is.Empty);
             Assert.That(result.Book.Series, Is.Null);
             Assert.That(result.Book.Categories, Is.Empty);
             Assert.That(result.CoverFile, Is.Null);
@@ -155,9 +154,29 @@ public class FB2ParserTests
         Assert.Multiple(() =>
         {
             // Assert
-            Assert.That(result.Book.Author?.FirstName, Is.EqualTo("Nick"));
-            Assert.That(result.Book.Author?.LastName, Is.EqualTo("Last"));
+            Assert.That(result.Book.Authors.Single().FirstName, Is.EqualTo("Nick"));
+            Assert.That(result.Book.Authors.Single().LastName, Is.EqualTo("Last"));
         });
+    }
+
+    /// <summary>
+    /// Tests that Parse adds all authors in the order of the file.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Parse_ParsesAllAuthors()
+    {
+        // Setup
+        var fb2 = CreateFB2(
+            firstName: "Zoe",
+            lastName: "First",
+            additionalAuthors: "<author><first-name>Jane</first-name><last-name>Doe</last-name></author><author><nickname>Nick</nickname></author><author></author>");
+
+        // Execute
+        var result = await testee.Parse(CreateFile(fb2));
+
+        // Assert
+        Assert.That(result.Book.Authors.Select(x => $"{x.FirstName}|{x.LastName}"), Is.EqualTo(["Zoe|First", "Jane|Doe", "Nick|"]));
     }
 
     // ---- Helper Methods ----
@@ -186,7 +205,8 @@ public class FB2ParserTests
         string? date = null,
         string? seriesName = null,
         string? seriesNumber = null,
-        string? coverBase64 = null)
+        string? coverBase64 = null,
+        string additionalAuthors = "")
     {
         var @namespace = "http://www.gribuser.ru/xml/fictionbook/2.0";
         var titleInfo =
@@ -198,6 +218,7 @@ public class FB2ParserTests
                         {(nickname != null ? $"<nickname>{nickname}</nickname>" : string.Empty)}
                         {(lastName != null ? $"<last-name>{lastName}</last-name>" : string.Empty)}
                     </author>
+                    {additionalAuthors}
                     {(description != null ? $"<annotation>{description}</annotation>" : string.Empty)}
                     {(date != null ? $"<date value=\"{date}\"></date>" : string.Empty)}
                     {(seriesName != null ? $"<sequence name=\"{seriesName}\"{(seriesNumber != null ? $" number=\"{seriesNumber}\"" : string.Empty)}/>" : string.Empty)}

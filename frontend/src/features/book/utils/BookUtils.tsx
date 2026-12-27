@@ -1,9 +1,9 @@
 import { BookDTO } from "../../../lib/api/KapitelShelf.Api/index.ts";
+import { AuthorNames } from "../../authors/utils/AuthorUtils";
 
 export const normalizeBook = (b: BookDTO) => {
-  const authorFirst = b.author?.firstName?.trim() ?? "";
-  const authorLast = b.author?.lastName?.trim() ?? "";
-  const authorName = `${authorFirst} ${authorLast}`.trim();
+  // the order of the authors is relevant
+  const authorNames = AuthorNames(b.authors);
 
   const seriesName = b.series?.name?.trim() ?? "";
 
@@ -33,7 +33,7 @@ export const normalizeBook = (b: BookDTO) => {
     description: (b.description ?? "").trim(),
     pageNumber: b.pageNumber ?? null,
     seriesNumber: b.seriesNumber ?? null,
-    authorName,
+    authorNames,
     seriesName,
     releaseDateIso,
     categories,

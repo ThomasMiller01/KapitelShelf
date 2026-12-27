@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Text.RegularExpressions;
+using KapitelShelf.Api.DTOs.Author;
 using KapitelShelf.Api.DTOs.BookParser;
 using KapitelShelf.Api.Logic.Interfaces.BookParser;
 
@@ -81,6 +82,20 @@ public abstract partial class BookParserBase : IBookParser
         }
 
         return (firstName, lastName);
+    }
+
+    /// <summary>
+    /// Parse multiple author strings, each containing a single author. Empty authors are skipped.
+    /// </summary>
+    /// <param name="authors">The author strings.</param>
+    /// <returns>The authors in the same order.</returns>
+    protected IList<AuthorDTO> ParseAuthors(params IEnumerable<string?> authors)
+    {
+        return authors
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => this.ParseAuthor(x!.Trim()))
+            .Select(x => new AuthorDTO { FirstName = x.firstName, LastName = x.lastName })
+            .ToList();
     }
 
     /// <summary>

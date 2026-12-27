@@ -22,6 +22,7 @@ import { useCoverImage } from "../hooks/useCoverImage";
 import { useMobile } from "../../../shared/hooks/useMobile";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
+import { AuthorNames } from "../../authors/utils/AuthorUtils";
 import LocationDetails from "../../location/components/LocationDetails";
 import { EditableUserBookMetadata } from "./EditableUserBookMetadata";
 
@@ -52,6 +53,7 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
   const { isMobile } = useMobile();
   const { coverImage, onLoadingError } = useCoverImage({ initial: book });
   const { profile } = useUserProfile();
+  const authorNames = AuthorNames(book.authors);
 
   const currentUserBookMetadata = useMemo(() => {
     return book.userMetadata?.find((x) => x.userId === profile?.id);
@@ -106,9 +108,9 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
                 {book.pageNumber} pages
               </MetadataGridItem>
             )}
-            {book.author && (
+            {authorNames.length > 0 && (
               <MetadataGridItem icon={<PersonIcon />}>
-                {book.author.firstName} {book.author.lastName}
+                {authorNames.join(", ")}
               </MetadataGridItem>
             )}
             {book.releaseDate && (

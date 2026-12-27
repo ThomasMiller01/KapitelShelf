@@ -564,6 +564,7 @@ public class WatchlistLogicTests
                 LocationUrl = "ASIN".Unique(),
                 LocationType = LocationType.Kindle,
                 CoverUrl = "https://example.com/cover.png",
+                Authors = ["Jane Doe", "John Roe"],
             });
             await context.SaveChangesAsync();
         }
@@ -604,6 +605,9 @@ public class WatchlistLogicTests
         // Verify that the result has been removed from the DB
         using var context2 = new KapitelShelfDBContext(this.dbOptions);
         Assert.That(await context2.WatchlistResults.AnyAsync(r => r.Id == resultId), Is.False);
+
+        // Verify that all authors were added
+        await this.booksLogic.Received().CreateBookAsync(Arg.Is<CreateBookDTO>(x => string.Join(',', x.Authors.Select(a => a.LastName)) == "Doe,Roe"));
 
         // Verify that the book was updated
         await this.booksLogic.Received().UpdateBookAsync(bookId, Arg.Any<BookDTO>());

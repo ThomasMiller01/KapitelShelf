@@ -20,7 +20,7 @@ export const BookSchema = yup.object({
     .min(0, "Volume must be zero or positive")
     .integer("Volume must be an integer")
     .nullable(),
-  author: yup.string().nullable(),
+  authors: yup.array().of(yup.string()),
   locationType: yup.number(),
   locationUrl: yup
     .string()

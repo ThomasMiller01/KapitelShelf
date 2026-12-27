@@ -42,18 +42,8 @@ public class MapperAuthorsTests
             LastName = "Doe",
             Books =
             [
-                new()
-                {
-                    Id = Guid.NewGuid(),
-                    Title = "Test Book 1",
-                    Description = "A book to test mapping.",
-                },
-                new()
-                {
-                    Id = Guid.NewGuid(),
-                    Title = "Test Book 2",
-                    Description = "Another book to test mapping.",
-                },
+                new(),
+                new(),
             ],
         };
 
@@ -108,12 +98,7 @@ public class MapperAuthorsTests
             LastName = "Mapping",
             Books =
             [
-                new()
-                {
-                    Id = Guid.NewGuid(),
-                    Title = "Should be ignored",
-                    Description = "Books should not be mapped.",
-                },
+                new(),
             ],
         };
 

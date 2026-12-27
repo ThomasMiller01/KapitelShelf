@@ -9,6 +9,10 @@ import ItemCardLayout, {
   MetadataItem,
 } from "../../../shared/components/layout/ItemCard/ItemCardLayout";
 import { useMobile } from "../../../shared/hooks/useMobile";
+import {
+  AuthorNames,
+  ShortenAuthorNames,
+} from "../../authors/utils/AuthorUtils";
 import { CoverUrl } from "../../../shared/utils/FileUtils";
 
 interface SeriesCardProps {
@@ -56,7 +60,7 @@ const SeriesCard = ({
           key="author"
           sx={{ fontSize: isMobile ? "0.7rem" : "0.9rem" }}
         >
-          {book?.author?.firstName} {book?.author?.lastName}
+          {ShortenAuthorNames(AuthorNames(book?.authors))}
         </MetadataItem>,
         series.rating ? (
           <Rating

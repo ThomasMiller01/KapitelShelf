@@ -3,6 +3,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import CategoryIcon from "@mui/icons-material/Category";
 import ImportContactsIcon from "@mui/icons-material/ImportContacts";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
+import PersonIcon from "@mui/icons-material/Person";
 import { Box, Button, Divider, Grid, Stack, TextField } from "@mui/material";
 import { DateField } from "@mui/x-date-pickers/DateField";
 import dayjs from "dayjs";
@@ -20,7 +21,6 @@ import { useCoverImage } from "../hooks/useCoverImage";
 import { useMobile } from "../../../shared/hooks/useMobile";
 import type { MetadataDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import {
-  type AuthorDTO,
   type BookDTO,
   type CategoryDTO,
   type SeriesDTO,
@@ -33,6 +33,7 @@ import { BookSchema } from "../utils/BookSchema";
 import { ImageTypes } from "../../../shared/utils/FileTypesUtils";
 import { BookFileUrl, RenameFile, UrlToFile } from "../../../shared/utils/FileUtils";
 import { toLocationTypeDTO } from "../../location/utils/LocationUtils";
+import { AuthorNames, ParseAuthorName } from "../../authors/utils/AuthorUtils";
 import EditableLocationDetails from "../../location/components/EditableLocationDetails";
 import MetadataDialog from "../../metadata/components/MetadataDialog";
 
@@ -60,11 +61,6 @@ const EditableBookDetails = ({
     isPending: aiGenerateCategoriesTagsLoading,
   } = useAiGenerateCategoriesTags();
 
-  let initialAuthor = initial?.author?.firstName ?? "";
-  if (initial?.author?.lastName) {
-    initialAuthor += " " + initial.author.lastName;
-  }
-
   const methods = useForm({
     resolver: yupResolver(BookSchema),
     mode: "onBlur",
@@ -75,7 +71,7 @@ const EditableBookDetails = ({
       pageNumber: initial?.pageNumber,
       series: initial?.series?.name,
       seriesNumber: initial?.seriesNumber,
-      author: initialAuthor,
+      authors: AuthorNames(initial?.authors),
       locationUrl: initial?.location?.url ?? "",
       locationType: initial?.location?.type ?? 1,
       categories:
@@ -118,28 +114,6 @@ const EditableBookDetails = ({
       return;
     }
 
-    const parseAuthor = (author: string): AuthorDTO => {
-      let firstName: string;
-      let lastName: string;
-
-      // split author into firstName and lastName
-      const parts = author.split(" ");
-      if (parts.length === 1) {
-        // no last name
-        firstName = parts[0];
-        lastName = "";
-      } else {
-        // everything except last goes into firstName
-        firstName = parts.slice(0, -1).join(" ");
-        lastName = parts[parts.length - 1];
-      }
-
-      return {
-        firstName,
-        lastName,
-      };
-    };
-
     const book: BookDTO = {
       title: data.title,
       description: data.description,
@@ -147,7 +121,9 @@ const EditableBookDetails = ({
       pageNumber: data.pageNumber ?? undefined,
       series: data.series ? ({ name: data.series } as SeriesDTO) : undefined,
       seriesNumber: data.seriesNumber ?? undefined,
-      author: data.author ? parseAuthor(data.author) : undefined,
+      authors: data.authors?.flatMap((x) =>
+        x ? [ParseAuthorName(x, initial?.authors)] : [],
+      ),
       location: {
         type: toLocationTypeDTO(data.locationType ?? -1),
         url: data.locationUrl !== "" ? data.locationUrl : undefined,
@@ -169,9 +145,13 @@ const EditableBookDetails = ({
   const handleImportMetadata = (metadata: MetadataDTO): void => {
     setImportMetadataDialogOpen(false);
 
-    let author = methods.getValues("author");
-    if (metadata.authors && metadata.authors.length > 0) {
-      author = metadata.authors[0];
+    let authors = methods.getValues("authors");
+    const { authors: importedAuthors } = metadata;
+    if (importedAuthors && importedAuthors.length > 0) {
+      // an author can only be added once
+      authors = [...new Set(importedAuthors.map((x) => x.trim()))].filter(
+        (x) => x.length > 0,
+      );
     }
 
     let categories = methods.getValues("categories");
@@ -190,7 +170,7 @@ const EditableBookDetails = ({
     methods.reset({
       title: metadata.title ?? methods.getValues("title"),
       description: metadata.description ?? methods.getValues("description"),
-      author,
+      authors,
       releaseDate: metadata.releaseDate
         ? dayjs(metadata.releaseDate)
         : methods.getValues("releaseDate"),
@@ -312,23 +292,28 @@ const EditableBookDetails = ({
                   />
                 </Stack>
 
-                {/* Author */}
-                <Controller
-                  name="author"
-                  control={control}
-                  render={({ field }) => (
-                    <AutoComplete
-                      {...field}
-                      label="Author"
-                      variant="filled"
-                      fetchSuggestions={async (value) => {
-                        const { data } =
-                          await clients.authors.authorsAutocompleteGet(value);
-                        return data;
-                      }}
-                    />
-                  )}
-                />
+                {/* Authors, the first one is the main author */}
+                <Stack direction="row" spacing={1} alignItems="start">
+                  <PersonIcon sx={{ mr: "5px !important" }} />
+                  <Controller
+                    name="authors"
+                    control={control}
+                    render={({ field }) => (
+                      <ItemList
+                        itemName="Author"
+                        items={field.value?.map((x) => x ?? "")}
+                        onChange={field.onChange}
+                        reorderable
+                        useAutocomplete
+                        autocompleteFetchSuggestions={async (x) => {
+                          const { data } =
+                            await clients.authors.authorsAutocompleteGet(x);
+                          return data;
+                        }}
+                      />
+                    )}
+                  />
+                </Stack>
 
                 <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
                   {/* Series */}

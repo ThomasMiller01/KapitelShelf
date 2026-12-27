@@ -67,8 +67,8 @@ public class FB2Parser : BookParserBase
         // release date
         var releaseDate = ParseReleaseDate(titleInfo, documentInfo, fb2);
 
-        // author
-        var (firstName, lastName) = ParseAuthor(titleInfo, documentInfo, fb2);
+        // authors
+        var authors = ParseAuthors(titleInfo, documentInfo, fb2);
 
         // series
         var (seriesName, seriesNumber) = ParseSeries(titleInfo, documentInfo, publishInfo, fb2);
@@ -96,7 +96,7 @@ public class FB2Parser : BookParserBase
             Description = description,
             ReleaseDate = releaseDate,
             Series = series,
-            Author = new AuthorDTO { FirstName = firstName, LastName = lastName },
+            Authors = authors,
             Categories = categories,
             Tags = Array.Empty<TagDTO>().ToList(),
         };
@@ -129,21 +129,22 @@ public class FB2Parser : BookParserBase
         return null;
     }
 
-    private static (string firstName, string lastName) ParseAuthor(XElement? titleInfo, XElement? documentInfo, XNamespace fb2)
+    private static List<AuthorDTO> ParseAuthors(XElement? titleInfo, XElement? documentInfo, XNamespace fb2)
     {
-        var authorElement = titleInfo?.Element(fb2 + "author") ?? documentInfo?.Element(fb2 + "author");
-        if (authorElement is null)
+        var authorElements = titleInfo?.Elements(fb2 + "author").ToList() ?? [];
+        if (authorElements.Count == 0)
         {
-            return (string.Empty, string.Empty);
+            authorElements = documentInfo?.Elements(fb2 + "author").ToList() ?? [];
         }
 
-        var firstName = authorElement.Element(fb2 + "first-name")?.Value
-            ?? authorElement.Element(fb2 + "nickname")?.Value
-            ?? string.Empty;
-
-        var lastName = authorElement.Element(fb2 + "last-name")?.Value ?? string.Empty;
-
-        return (firstName, lastName);
+        return authorElements
+            .Select(x => new AuthorDTO
+            {
+                FirstName = (x.Element(fb2 + "first-name") ?? x.Element(fb2 + "nickname"))?.Value.Trim() ?? string.Empty,
+                LastName = x.Element(fb2 + "last-name")?.Value.Trim() ?? string.Empty,
+            })
+            .Where(x => x.FirstName.Length > 0 || x.LastName.Length > 0)
+            .ToList();
     }
 
     private static (string? seriesName, int seriesNumber) ParseSeries(XElement? titleInfo, XElement? documentInfo, XElement? publishInfo, XNamespace fb2)

@@ -4,7 +4,6 @@
 
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using KapitelShelf.Api.DTOs.Author;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.BookParser;
 using KapitelShelf.Api.DTOs.Category;
@@ -64,10 +63,8 @@ public class EPUBParser : BookParserBase
         // release date
         var releaseDate = ParseReleaseDate(metadata);
 
-        // author
-        // TODO: https://github.com/ThomasMiller01/KapitelShelf/issues/121
-        var author = epubBook.AuthorList.FirstOrDefault();
-        var (firstName, lastName) = this.ParseAuthor(author ?? string.Empty);
+        // authors
+        var authors = this.ParseAuthors(epubBook.AuthorList);
 
         // series
         var (seriesName, seriesNumber) = ParseSeries(metadata);
@@ -92,11 +89,7 @@ public class EPUBParser : BookParserBase
             PageNumber = pageNumber,
             Series = series,
             SeriesNumber = seriesNumber,
-            Author = new AuthorDTO
-            {
-                FirstName = firstName,
-                LastName = lastName,
-            },
+            Authors = authors,
             Categories = Array.Empty<CategoryDTO>().ToList(),
             Tags = Array.Empty<TagDTO>().ToList(),
         };

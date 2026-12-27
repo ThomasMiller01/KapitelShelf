@@ -75,8 +75,8 @@ public class EPUBParserTests
             // Assert
             Assert.That(result.Book.Title, Is.EqualTo("The EPUB Title"));
             Assert.That(result.Book.Description, Is.EqualTo("An EPUB book"));
-            Assert.That(result.Book.Author?.FirstName, Is.EqualTo("First"));
-            Assert.That(result.Book.Author?.LastName, Is.EqualTo("Last"));
+            Assert.That(result.Book.Authors.Single().FirstName, Is.EqualTo("First"));
+            Assert.That(result.Book.Authors.Single().LastName, Is.EqualTo("Last"));
             Assert.That(result.Book.ReleaseDate?.Date, Is.EqualTo(new DateTime(2023, 5, 1).Date));
             Assert.That(result.CoverFile, Is.Not.Null);
         });
@@ -114,11 +114,31 @@ public class EPUBParserTests
             // Assert
             Assert.That(result.Book.Title, Is.EqualTo("Fallback Title"));
             Assert.That(result.Book.Description, Is.EqualTo("Fallback Description"));
-            Assert.That(result.Book.Author?.FirstName, Is.EqualTo(string.Empty));
-            Assert.That(result.Book.Author?.LastName, Is.EqualTo(string.Empty));
+            Assert.That(result.Book.Authors, Is.Empty);
             Assert.That(result.Book.ReleaseDate, Is.Null);
             Assert.That(result.CoverFile, Is.Null);
         });
+    }
+
+    /// <summary>
+    /// Tests Parse adds all authors in the order of the file.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [Test]
+    public async Task Parse_ParsesAllAuthors()
+    {
+        // Setup
+        var file = Substitute.For<IFormFile>();
+        file.OpenReadStream().Returns(new MemoryStream());
+
+        var epubBook = CreateEpub(title: "Book Title", authors: ["Zoe Last", "Doe, Jane", " ", "Plato"]);
+        this.testee.BookLoader = new EpubBookLoaderMock(epubBook);
+
+        // Execute
+        var result = await testee.Parse(file);
+
+        // Assert
+        Assert.That(result.Book.Authors.Select(x => $"{x.FirstName}|{x.LastName}"), Is.EqualTo(["Zoe|Last", "Jane|Doe", "Plato|"]));
     }
 
     /// <summary>
@@ -248,7 +268,8 @@ public class EPUBParserTests
         string? metadataDescription = null,
         string? creationDate = null,
         bool addCover = false,
-        Dictionary<string, string>? metaItems = null)
+        Dictionary<string, string>? metaItems = null,
+        List<string>? authors = null)
     {
         if (metaItems is null)
         {
@@ -285,7 +306,7 @@ public class EPUBParserTests
             null,
             title ?? string.Empty,
             author ?? string.Empty,
-            author is not null ? [author] : [],
+            authors ?? (author is not null ? [author] : []),
             description,
             schema,
             content);
