@@ -80,6 +80,8 @@ After each sync, KapitelShelf scans the storage for new books. Files that could 
 
 If a file fails during a scan, you also get a notification. Open it and click **View Details** to go to the detail page.
 
+Use the buttons above the list to switch between a table and a folder view. In the folder view, you can select all files of a folder at once. In both views, you can search by folder, file name and error. KapitelShelf remembers the selected view.
+
 To resolve failed imports, select one or several files and choose an action:
 
 | Action                 | Description                                                                                                                             |
@@ -92,6 +94,8 @@ To resolve failed imports, select one or several files and choose an action:
 **Replace File** and **Import as New Book** are only available if the book is already in your library. **Replace File** also needs exactly one matching book that has a file or a different author. If you select several files, the action must fit all of them.
 
 To bring ignored files back, turn on **Show ignored**, select them and click **Retry**.
+
+If your cloud storage contains a book in several formats, for example as EPUB and PDF, only one of them is used. The others are ignored automatically, if they are in the same folder and have the same file name. To use another format, turn on **Show ignored**, select the file and click **Replace File**.
 
 A book is already in your library if it has the same title, regardless of upper and lower case.
 

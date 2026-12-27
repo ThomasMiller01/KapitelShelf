@@ -180,17 +180,19 @@ public class CloudStorageController(ILogger<CloudStorageController> logger, IClo
     /// <param name="page">The page number.</param>
     /// <param name="pageSize">The page size.</param>
     /// <param name="ignored">Get only the ignored files, instead of the files that are not ignored.</param>
+    /// <param name="filter">Get only the files whose folder, name or error contain all of these words.</param>
     /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet("storages/{storageId}/failed-imports")]
     public async Task<ActionResult<PagedResult<FailedCloudFileImportDTO>>> GetFailedImports(
         Guid storageId,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 15,
-        [FromQuery] bool ignored = false)
+        [FromQuery] bool ignored = false,
+        [FromQuery] string? filter = null)
     {
         try
         {
-            var failedImports = await this.logic.GetFailedImports(storageId, page, pageSize, ignored);
+            var failedImports = await this.logic.GetFailedImports(storageId, page, pageSize, ignored, filter);
             if (failedImports is null)
             {
                 return NotFound();

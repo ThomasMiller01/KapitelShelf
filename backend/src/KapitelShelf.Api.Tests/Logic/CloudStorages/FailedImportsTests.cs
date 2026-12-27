@@ -167,6 +167,42 @@ public class FailedImportsTests
     }
 
     /// <summary>
+    /// Tests that failed imports are found by their folder, name and error, but not by the path of the cloud directory.
+    /// </summary>
+    /// <param name="filter">The filter.</param>
+    /// <param name="expected">The expected files.</param>
+    /// <returns>A task.</returns>
+    [TestCase("DUNE", "dune.epub")]
+    [TestCase("herbert", "dune.epub")]
+    [TestCase("scifi/herbert corrupt", "dune.epub")]
+    [TestCase("herbert missing", "")]
+    [TestCase("100%", "100%_real.epub")]
+    [TestCase("%_r", "100%_real.epub")]
+    [TestCase("e_p", "")]
+    [TestCase("CLOUD_DIRECTORY", "")]
+    [TestCase(" ", "100%_real.epub,dune.epub")]
+    public async Task GetFailedImports_FiltersFiles(string filter, string expected)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(expected);
+
+        // Setup
+        await this.AddFailedImport(Path.Combine("SciFi", "Herbert", "dune.epub"), $"Corrupt {this.cloudDirectory}");
+        await this.AddFailedImport("100%_real.epub", "Missing");
+        filter = filter.Replace("CLOUD_DIRECTORY", Path.GetFileName(this.cloudDirectory), StringComparison.Ordinal);
+
+        // Execute
+        var result = await this.testee.GetFailedImports(this.storage.Id, 1, 15, filter: filter);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(string.Join(',', result!.Items.Select(x => x.FileName)), Is.EqualTo(expected));
+            Assert.That(result.TotalCount, Is.EqualTo(result.Items.Count));
+        });
+    }
+
+    /// <summary>
     /// Tests that a path outside of the cloud directory is never exposed.
     /// </summary>
     /// <returns>A task.</returns>
@@ -240,6 +276,40 @@ public class FailedImportsTests
         Assert.That(await this.ListedErrors(), Is.EqualTo([DuplicateError]));
         await this.booksLogic.Received(1).ImportBookAsync(Arg.Any<IFormFile>());
         Assert.That(this.notificationsLogic.ReceivedCalls(), Is.Empty);
+    }
+
+    /// <summary>
+    /// Tests that another format of an imported file is ignored, but other files of the same book are listed.
+    /// </summary>
+    /// <param name="importedFile">The file that is already imported.</param>
+    /// <param name="reason">The reason why the new file could not be imported.</param>
+    /// <param name="isIgnored">Whether the new file is ignored.</param>
+    /// <returns>A task.</returns>
+    [TestCase("Series/book.pdf", ImportErrorReasonDTO.DifferentFile, true)]
+    [TestCase("Series/BOOK.pdf", ImportErrorReasonDTO.DifferentFile, true)]
+    [TestCase("Series/book.pdf", ImportErrorReasonDTO.MultipleBooks, false)]
+    [TestCase("Series/other.pdf", ImportErrorReasonDTO.DifferentFile, false)]
+    [TestCase("Other/book.pdf", ImportErrorReasonDTO.DifferentFile, false)]
+    public async Task Scan_IgnoresOtherFormats(string importedFile, ImportErrorReasonDTO reason, bool isIgnored)
+    {
+        // Setup
+        this.WriteFile(importedFile);
+        this.WriteFile("Series/book.epub");
+        this.booksLogic.BookFileExists(Arg.Is<IFormFile>(x => x.FileName == Path.GetFileName(importedFile))).Returns(true);
+        this.booksLogic.ImportBookAsync(Arg.Any<IFormFile>())
+            .Returns(new ImportResultDTO { Errors = [DuplicateError], ErrorReason = reason, ImportedBooks = [] });
+
+        // Execute
+        await this.testee.ScanStorageForBooks(this.storage);
+
+        // Assert
+        var listed = await this.testee.GetFailedImports(this.storage.Id, 1, 15);
+        var ignored = await this.testee.GetFailedImports(this.storage.Id, 1, 15, ignored: true);
+        Assert.Multiple(() =>
+        {
+            Assert.That(ignored!.Items.Select(x => x.FileName), Is.EqualTo(isIgnored ? ["book.epub"] : Array.Empty<string>()));
+            Assert.That(listed!.TotalCount, Is.EqualTo(isIgnored ? 0 : 1));
+        });
     }
 
     /// <summary>

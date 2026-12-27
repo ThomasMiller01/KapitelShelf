@@ -3268,6 +3268,14 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "description": "Get only the files whose folder, name or error contain all of these words.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

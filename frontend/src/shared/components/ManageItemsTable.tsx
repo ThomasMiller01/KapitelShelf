@@ -52,7 +52,7 @@ const StyledQuickFilter = styled(QuickFilter)({
   marginLeft: "auto",
 });
 
-interface AdditionalAction {
+export interface AdditionalAction {
   label: string;
   icon?: ReactNode;
   action: (selectedItemIds: string[]) => void;

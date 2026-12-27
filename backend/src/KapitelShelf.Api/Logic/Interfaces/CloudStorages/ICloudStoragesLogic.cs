@@ -102,8 +102,9 @@ public interface ICloudStoragesLogic
     /// <param name="fileInfo">The file info.</param>
     /// <param name="errorMessage">The error message.</param>
     /// <param name="reason">The reason why the import failed.</param>
+    /// <param name="isIgnored">Hide the file from the failed imports.</param>
     /// <returns>A task.</returns>
-    Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage, ImportErrorReasonDTO reason = ImportErrorReasonDTO.Other);
+    Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage, ImportErrorReasonDTO reason = ImportErrorReasonDTO.Other, bool isIgnored = false);
 
     /// <summary>
     /// Check if the import for this storage and file failed before.
@@ -120,8 +121,9 @@ public interface ICloudStoragesLogic
     /// <param name="page">The page number.</param>
     /// <param name="pageSize">The page size.</param>
     /// <param name="ignored">Get only the ignored files, instead of the files that are not ignored.</param>
+    /// <param name="filter">Get only the files whose folder, name or error contain all of these words.</param>
     /// <returns>The failed imports, or null if the storage does not exist.</returns>
-    Task<PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false);
+    Task<PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false, string? filter = null);
 
     /// <summary>
     /// Ignore failed imports, so they are hidden and not imported by scans.

@@ -6049,10 +6049,11 @@ export const CloudStorageApiAxiosParamCreator = function (configuration?: Config
          * @param {number} [page] The page number.
          * @param {number} [pageSize] The page size.
          * @param {boolean} [ignored] Get only the ignored files, instead of the files that are not ignored.
+         * @param {string} [filter] Get only the files whose folder, name or error contain all of these words.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        cloudstorageStoragesStorageIdFailedImportsGet: async (storageId: string, page?: number, pageSize?: number, ignored?: boolean, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        cloudstorageStoragesStorageIdFailedImportsGet: async (storageId: string, page?: number, pageSize?: number, ignored?: boolean, filter?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'storageId' is not null or undefined
             assertParamExists('cloudstorageStoragesStorageIdFailedImportsGet', 'storageId', storageId)
             const localVarPath = `/cloudstorage/storages/{storageId}/failed-imports`
@@ -6078,6 +6079,10 @@ export const CloudStorageApiAxiosParamCreator = function (configuration?: Config
 
             if (ignored !== undefined) {
                 localVarQueryParameter['ignored'] = ignored;
+            }
+
+            if (filter !== undefined) {
+                localVarQueryParameter['filter'] = filter;
             }
 
 
@@ -6397,11 +6402,12 @@ export const CloudStorageApiFp = function(configuration?: Configuration) {
          * @param {number} [page] The page number.
          * @param {number} [pageSize] The page size.
          * @param {boolean} [ignored] Get only the ignored files, instead of the files that are not ignored.
+         * @param {string} [filter] Get only the files whose folder, name or error contain all of these words.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FailedCloudFileImportDTOPagedResult>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, options);
+        async cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, filter?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FailedCloudFileImportDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, filter, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CloudStorageApi.cloudstorageStoragesStorageIdFailedImportsGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -6557,11 +6563,12 @@ export const CloudStorageApiFactory = function (configuration?: Configuration, b
          * @param {number} [page] The page number.
          * @param {number} [pageSize] The page size.
          * @param {boolean} [ignored] Get only the ignored files, instead of the files that are not ignored.
+         * @param {string} [filter] Get only the files whose folder, name or error contain all of these words.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, options?: RawAxiosRequestConfig): AxiosPromise<FailedCloudFileImportDTOPagedResult> {
-            return localVarFp.cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, options).then((request) => request(axios, basePath));
+        cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, filter?: string, options?: RawAxiosRequestConfig): AxiosPromise<FailedCloudFileImportDTOPagedResult> {
+            return localVarFp.cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, filter, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -6706,12 +6713,13 @@ export class CloudStorageApi extends BaseAPI {
      * @param {number} [page] The page number.
      * @param {number} [pageSize] The page size.
      * @param {boolean} [ignored] Get only the ignored files, instead of the files that are not ignored.
+     * @param {string} [filter] Get only the files whose folder, name or error contain all of these words.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof CloudStorageApi
      */
-    public cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, options?: RawAxiosRequestConfig) {
-        return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, options).then((request) => request(this.axios, this.basePath));
+    public cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, filter?: string, options?: RawAxiosRequestConfig) {
+        return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, filter, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

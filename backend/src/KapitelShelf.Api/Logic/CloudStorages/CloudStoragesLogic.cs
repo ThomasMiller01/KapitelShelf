@@ -309,7 +309,7 @@ public class CloudStoragesLogic(
     }
 
     /// <inheritdoc/>
-    public async Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage, ImportErrorReasonDTO reason = ImportErrorReasonDTO.Other)
+    public async Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage, ImportErrorReasonDTO reason = ImportErrorReasonDTO.Other, bool isIgnored = false)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(fileInfo);
@@ -323,6 +323,7 @@ public class CloudStoragesLogic(
             ErrorMessaget = errorMessage,
             Reason = this.mapper.ImportErrorReasonDtoToImportErrorReason(reason),
             FailedAt = DateTime.UtcNow,
+            IsIgnored = isIgnored,
         };
 
         context.FailedCloudFileImports.Add(failedCLoudFileImport);
@@ -344,7 +345,7 @@ public class CloudStoragesLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false)
+    public async Task<PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false, string? filter = null)
     {
         var storage = await this.GetStorage(storageId);
         if (storage is null)
@@ -358,6 +359,18 @@ public class CloudStoragesLogic(
             .AsNoTracking()
             .Where(x => x.StorageId == storageId && x.IsIgnored == ignored);
 
+        var localPath = this.storage.FullPath(storage, StaticConstants.CloudStorageCloudDataSubPath);
+        foreach (var word in (filter ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var escapedWord = word.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+            var pattern = $"%{escapedWord}%";
+
+            // don't search in the path of the cloud directory, because it is the same for all files
+            query = query.Where(x =>
+                EF.Functions.ILike(x.FileInfo.FilePath.Substring(localPath.Length).Replace(@"\", "/"), pattern, @"\") ||
+                EF.Functions.ILike(x.ErrorMessaget.Replace(localPath, string.Empty), pattern, @"\"));
+        }
+
         var failedImports = await query
             .Include(x => x.FileInfo)
             .OrderByDescending(x => x.FailedAt)
@@ -365,8 +378,6 @@ public class CloudStoragesLogic(
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
-
-        var localPath = this.storage.FullPath(storage, StaticConstants.CloudStorageCloudDataSubPath);
 
         return new PagedResult<FailedCloudFileImportDTO>
         {
@@ -618,7 +629,9 @@ public class CloudStoragesLogic(
 
                 if (error is not null)
                 {
-                    await this.AddCloudFileImportFail(storage, fileInfo, error, reason);
+                    // the user can still replace the file by the other format from the ignored files
+                    var isIgnored = reason == ImportErrorReasonDTO.DifferentFile && await this.IsOtherFormatImported(filePath);
+                    await this.AddCloudFileImportFail(storage, fileInfo, error, reason, isIgnored);
                 }
                 else
                 {
@@ -767,6 +780,28 @@ public class CloudStoragesLogic(
     {
         var result = await this.booksLogic.ImportBookAsync(file, duplicateHandling: duplicateHandling);
         return (result.Errors.Count > 0 ? string.Join("\n", result.Errors) : null, result.ErrorReason);
+    }
+
+    /// <summary>
+    /// Check if the same file is already imported in another format, e.g. as epub instead of pdf.
+    /// </summary>
+    private async Task<bool> IsOtherFormatImported(string filePath)
+    {
+        var name = Path.GetFileNameWithoutExtension(filePath);
+        var extension = Path.GetExtension(filePath);
+        var otherFormats = Directory.EnumerateFiles(Path.GetDirectoryName(filePath)!)
+            .Where(x => string.Equals(Path.GetFileNameWithoutExtension(x), name, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Path.GetExtension(x), extension, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var otherFormat in otherFormats)
+        {
+            if (await this.booksLogic.BookFileExists(otherFormat.ToFile()))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

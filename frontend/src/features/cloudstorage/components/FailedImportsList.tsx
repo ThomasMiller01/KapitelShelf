@@ -1,7 +1,9 @@
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import LibraryAddIcon from "@mui/icons-material/LibraryAdd";
 import ReplayIcon from "@mui/icons-material/Replay";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import TableRowsIcon from "@mui/icons-material/TableRows";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import {
   Box,
@@ -9,6 +11,8 @@ import {
   Paper,
   Stack,
   Switch,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -23,13 +27,19 @@ import {
 import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
+import type { AdditionalAction } from "../../../shared/components/ManageItemsTable";
 import { ManageItemsTable } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
+import { useSetting } from "../../../shared/hooks/useSetting";
 import { FormatFileSize } from "../../../shared/utils/FileUtils";
 import { FormatTime } from "../../../shared/utils/TimeUtils";
 import { useFailedImports } from "../hooks/api/useFailedImports";
 import { useIgnoreFailedImports } from "../hooks/api/useIgnoreFailedImports";
 import { useRetryFailedImports } from "../hooks/api/useRetryFailedImports";
+import { FailedImportsTree } from "./FailedImportsTree";
+
+// the tree shows all files at once
+const TREE_PAGE_SIZE = 10000;
 
 // long texts are cut off, so show them on hover or touch
 const renderText = ({ value }: GridRenderCellParams): ReactElement => (
@@ -91,14 +101,35 @@ interface FailedImportsListProps {
 export const FailedImportsList = ({
   storageId,
 }: FailedImportsListProps): ReactElement => {
-  const { page, pageSize, setItemsTableParams } = useItemsTableParams({
+  const [view, setView] = useSetting<string>(
+    "cloudstorage-failed-imports-view",
+    "table"
+  );
+  const isTree = view === "tree";
+
+  const {
+    page: tablePage,
+    pageSize: tablePageSize,
+    filter,
+    setItemsTableParams,
+  } = useItemsTableParams({
     defaultPageSize: 15,
   });
+  const page = isTree ? 1 : tablePage;
+  const pageSize = isTree ? TREE_PAGE_SIZE : tablePageSize;
+
   const [showIgnored, setShowIgnored] = useState(false);
   const [replaceIds, setReplaceIds] = useState<string[]>([]);
 
   const { data, isLoading, isError, refetch, isPlaceholderData } =
-    useFailedImports({ storageId, page, pageSize, ignored: showIgnored });
+    useFailedImports({
+      storageId,
+      page,
+      pageSize,
+      ignored: showIgnored,
+      // the tree searches in the already loaded files
+      filter: isTree ? undefined : (filter ?? undefined),
+    });
 
   const { mutate: retryImports } = useRetryFailedImports(storageId);
   const { mutate: ignoreImports } = useIgnoreFailedImports(storageId);
@@ -123,6 +154,42 @@ export const FailedImportsList = ({
         data?.items?.some((item) => item.id === id && isAllowed(item))
       );
 
+  const itemName = showIgnored ? "ignored file" : "failed import";
+  const actions: AdditionalAction[] = [
+    {
+      label: "Retry",
+      icon: <ReplayIcon />,
+      action: (selected) => retryImports({ failedImportIds: selected }),
+      disabled: (selected) => selected.length === 0,
+    },
+    {
+      label: "Replace File",
+      icon: <SwapHorizIcon />,
+      action: setReplaceIds,
+      disabled: isDisabledFor(canReplaceFile),
+    },
+    {
+      label: "Import as New Book",
+      icon: <LibraryAddIcon />,
+      action: (selected) =>
+        retryImports({
+          failedImportIds: selected,
+          duplicateHandling: DuplicateHandlingDTO.NUMBER_2,
+        }),
+      disabled: isDisabledFor(canImportAsNew),
+    },
+    ...(showIgnored
+      ? []
+      : [
+          {
+            label: "Ignore",
+            icon: <VisibilityOffIcon />,
+            action: ignoreImports,
+            disabled: (selected: string[]) => selected.length === 0,
+          },
+        ]),
+  ];
+
   if (isLoading) {
     return <LoadingCard delayed itemName="Failed Imports" small />;
   }
@@ -146,22 +213,42 @@ export const FailedImportsList = ({
         <Typography variant="h6">
           {showIgnored ? "Ignored Files" : "Failed Imports"}
         </Typography>
-        <FormControlLabel
-          control={
-            <Switch
-              size="small"
-              checked={showIgnored}
-              onChange={(_, checked) => {
-                setShowIgnored(checked);
-                setItemsTableParams({ nextPage: 1 });
-              }}
-            />
-          }
-          label="Show ignored"
-          sx={{ mr: 0 }}
-        />
+        <Stack direction="row" alignItems="center" gap={2}>
+          <FormControlLabel
+            control={
+              <Switch
+                size="small"
+                checked={showIgnored}
+                onChange={(_, checked) => {
+                  setShowIgnored(checked);
+                  setItemsTableParams({ nextPage: 1 });
+                }}
+              />
+            }
+            label="Show ignored"
+            sx={{ mr: 0 }}
+          />
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            value={isTree ? "tree" : "table"}
+            onChange={(_, next: string | null) => {
+              if (next !== null) {
+                setView(next);
+              }
+            }}
+            aria-label="View"
+          >
+            <ToggleButton value="table" aria-label="Table" title="Table">
+              <TableRowsIcon fontSize="small" />
+            </ToggleButton>
+            <ToggleButton value="tree" aria-label="Folders" title="Folders">
+              <AccountTreeIcon fontSize="small" />
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Stack>
       </Stack>
-      {totalCount === 0 ? (
+      {totalCount === 0 && (isTree || !filter) ? (
         <Paper variant="outlined">
           <Stack alignItems="center" gap={1} py={5} color="text.secondary">
             {!showIgnored && (
@@ -174,6 +261,15 @@ export const FailedImportsList = ({
             </Typography>
           </Stack>
         </Paper>
+      ) : isTree ? (
+        <FailedImportsTree
+          // reset the selection when switching the list
+          key={String(showIgnored)}
+          items={data?.items ?? []}
+          isLoading={isPlaceholderData}
+          itemName={itemName}
+          actions={actions}
+        />
       ) : (
         <ManageItemsTable
           // reset the selection when switching the list
@@ -185,46 +281,14 @@ export const FailedImportsList = ({
           totalItems={totalCount}
           // layout
           columns={columns}
-          itemName={showIgnored ? "ignored file" : "failed import"}
+          itemName={itemName}
           // pagination
           page={page}
           pageSize={pageSize}
+          filter={filter}
           setItemsTableParams={setItemsTableParams}
           // actions
-          additionalActions={[
-            {
-              label: "Retry",
-              icon: <ReplayIcon />,
-              action: (selected) => retryImports({ failedImportIds: selected }),
-              disabled: (selected) => selected.length === 0,
-            },
-            {
-              label: "Replace File",
-              icon: <SwapHorizIcon />,
-              action: setReplaceIds,
-              disabled: isDisabledFor(canReplaceFile),
-            },
-            {
-              label: "Import as New Book",
-              icon: <LibraryAddIcon />,
-              action: (selected) =>
-                retryImports({
-                  failedImportIds: selected,
-                  duplicateHandling: DuplicateHandlingDTO.NUMBER_2,
-                }),
-              disabled: isDisabledFor(canImportAsNew),
-            },
-            ...(showIgnored
-              ? []
-              : [
-                  {
-                    label: "Ignore",
-                    icon: <VisibilityOffIcon />,
-                    action: ignoreImports,
-                    disabled: (selected: string[]) => selected.length === 0,
-                  },
-                ]),
-          ]}
+          additionalActions={actions}
         />
       )}
       <ConfirmDialog

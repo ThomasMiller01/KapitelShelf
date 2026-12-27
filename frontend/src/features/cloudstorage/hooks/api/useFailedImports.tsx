@@ -6,6 +6,7 @@ interface useFailedImportsProps {
   page: number;
   pageSize: number;
   ignored: boolean;
+  filter?: string;
 }
 
 export const useFailedImports = ({
@@ -13,6 +14,7 @@ export const useFailedImports = ({
   page,
   pageSize,
   ignored,
+  filter,
 }: useFailedImportsProps) => {
   const { clients } = useApi();
 
@@ -23,6 +25,7 @@ export const useFailedImports = ({
       page,
       pageSize,
       ignored,
+      filter,
     ],
     queryFn: async () => {
       const { data } =
@@ -30,7 +33,8 @@ export const useFailedImports = ({
           storageId,
           page,
           pageSize,
-          ignored
+          ignored,
+          filter
         );
       return data;
     },
