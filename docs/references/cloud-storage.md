@@ -29,7 +29,7 @@ Once configured, add your first storage instance.
 
 After authentication, choose the directory KapitelShelf should synchronise.
 
-1. Click the red **Configure** button.
+1. Click **Select Directory**.
 2. Select the directory to use.
 
 ![Configure Directory](../.attachments/references/cloud-storage/configure_directory.png)
@@ -59,6 +59,56 @@ A bi-directional sync propagates changes from KapitelShelf to the cloud and vice
 ### Uni-directional Sync
 
 A uni-directional sync copies updates from the cloud into KapitelShelf.
+
+## Cloud Storage Details
+
+Click a cloud storage to open its detail page. It shows the provider, owner, directory and download status, and whether you have to authenticate again. You can sync, scan, re-authenticate or delete the storage there, and change its directory.
+
+![Cloud Storage Details](../.attachments/references/cloud-storage/storage_details.png)
+
+## See Which Books Are from a Cloud Storage
+
+If the file of a book is from a cloud storage, its book page shows the provider below the tags, for example **OneDrive**. Click it to open the storage.
+
+- Books that are already in your library get this link with the next scan, if the storage contains exactly the same file.
+- If several storages contain the same file, the book stays linked to the first one.
+- The link is removed if you upload a different file for the book or delete the storage. The book itself is kept.
+
+## Resolve Failed Imports
+
+After each sync, KapitelShelf scans the storage for new books. Files that could not be imported are listed on the detail page, newest first. This includes files whose book is already in your library with a different file. The number of failed imports is also shown on the Cloud Storages page.
+
+If a file fails during a scan, you also get a notification. Open it and click **View Details** to go to the detail page.
+
+Use the buttons above the list to switch between a table and a folder view. In the folder view, you can select all files of a folder at once. In both views, you can search by folder, file name and error. KapitelShelf remembers the selected view.
+
+To resolve failed imports, select one or several files and choose an action:
+
+| Action                 | Description                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Retry**              | Imports the files again as a [task](./tasks.md). Imported files disappear from the list, others stay with the new error.                |
+| **Replace File**       | Deletes the current file of the existing book and uses this file instead. The book keeps its metadata.                                  |
+| **Import as New Book** | Adds the file as a separate book, even if the book already exists.                                                                      |
+| **Ignore**             | Hides files you don't want to import, such as duplicates. They stay in your cloud storage, and scans skip them unless they are changed. |
+
+**Replace File** and **Import as New Book** are only available if the book is already in your library. **Replace File** also needs exactly one matching book that has a file or a different author. If you select several files, the action must fit all of them.
+
+To bring ignored files back, turn on **Show ignored**, select them and click **Retry**.
+
+If your cloud storage contains a book in several formats, for example as EPUB and PDF, only one of them is used. The others are ignored automatically, if they are in the same folder and have the same file name. To use another format, turn on **Show ignored**, select the file and click **Replace File**.
+
+A book is already in your library if it has the same title, regardless of upper and lower case.
+
+- If the existing book has no file yet, the file is added to it automatically, unless the authors differ.
+- If the authors differ, the error shows both. Use **Replace File** if it is the same book, for example because the author is spelled differently, or **Import as New Book** if it is another book.
+- If the existing book is marked as a physical or Kindle book, for example, it is never changed. Use **Import as New Book** instead.
+
+You can also fix the file in your cloud storage. After the next sync and scan:
+
+- a changed file is imported again.
+- a deleted file disappears from the list.
+
+> ℹ️ KapitelShelf doesn't retry failed imports on its own, unless the file is changed.
 
 ## Disable rclone bisync in Settings
 

@@ -24,7 +24,10 @@ public class BookStorage(KapitelShelfSettings settings) : StorageBase(settings),
     {
         ArgumentNullException.ThrowIfNull(file);
 
-        var filePath = Path.Combine(bookId.ToString(), file.FileName);
+        // covers are named after the book title, which can contain characters that are not allowed in file names
+        var fileName = string.Join("_", file.FileName.Split(Path.GetInvalidFileNameChars()));
+
+        var filePath = Path.Combine(bookId.ToString(), fileName);
         return await Save(filePath, file);
     }
 

@@ -22,9 +22,10 @@ public interface INotificationsLogic
     /// <param name="expires">The expiry date.</param>
     /// <param name="source">The source.</param>
     /// <param name="userId">The user id.</param>
-    /// <param name="parentId">The parent id.</param>
+    /// <param name="parentId">The parent id. Without a user id, the notification is only added for the user of the parent.</param>
     /// <param name="disableAutoGrouping">Disable that notifications are automatically grouped by their title.</param>
     /// <param name="ignoreWhenDuplicate">Ignore this notification, if there already exists a duplicate.</param>
+    /// <param name="link">The link to the related page.</param>
     /// <returns>A task.</returns>
     /// <remarks>If userId is null, the notification will be added to all users.</remarks>
     Task<List<NotificationDto>> AddNotification(
@@ -38,7 +39,8 @@ public interface INotificationsLogic
         Guid? userId = null,
         Guid? parentId = null,
         bool disableAutoGrouping = false,
-        bool ignoreWhenDuplicate = false);
+        bool ignoreWhenDuplicate = false,
+        string? link = null);
 
     /// <summary>
     /// Add a notification.
@@ -50,9 +52,10 @@ public interface INotificationsLogic
     /// <param name="expires">The expiry date.</param>
     /// <param name="source">The source.</param>
     /// <param name="userId">The user id.</param>
-    /// <param name="parentId">The parent id.</param>
+    /// <param name="parentId">The parent id. Without a user id, the notification is only added for the user of the parent.</param>
     /// <param name="disableAutoGrouping">Disable that notifications are automatically grouped by their title.</param>
     /// <param name="ignoreWhenDuplicate">Ignore this notification, if there already exists a duplicate.</param>
+    /// <param name="link">The link to the related page.</param>
     /// <returns>A task.</returns>
     /// <remarks>If userId is null, the notification will be added to all users.</remarks>
     Task<List<NotificationDto>> AddNotification(
@@ -65,7 +68,8 @@ public interface INotificationsLogic
         Guid? userId = null,
         Guid? parentId = null,
         bool disableAutoGrouping = false,
-        bool ignoreWhenDuplicate = false);
+        bool ignoreWhenDuplicate = false,
+        string? link = null);
 
     /// <summary>
     /// Get all notifications for the current user.

@@ -401,6 +401,12 @@ export interface CloudStorageDTO {
      * @memberof CloudStorageDTO
      */
     'isDownloaded'?: boolean;
+    /**
+     * Gets or sets the number of files that could not be imported.
+     * @type {number}
+     * @memberof CloudStorageDTO
+     */
+    'failedImportsCount'?: number;
 }
 
 
@@ -446,6 +452,19 @@ export const CloudTypeDTO = {
 } as const;
 
 export type CloudTypeDTO = typeof CloudTypeDTO[keyof typeof CloudTypeDTO];
+
+
+/**
+ * 
+ * @export
+ * @enum {number}
+ */
+
+export const CloudTypeDTONullable = {
+    NUMBER_0: 0
+} as const;
+
+export type CloudTypeDTONullable = typeof CloudTypeDTONullable[keyof typeof CloudTypeDTONullable];
 
 
 /**
@@ -717,6 +736,21 @@ export interface DetectedLanguage {
     'language'?: string | null;
 }
 /**
+ * What to do with an imported file, when its book already exists with another file.
+ * @export
+ * @enum {number}
+ */
+
+export const DuplicateHandlingDTO = {
+    NUMBER_0: 0,
+    NUMBER_1: 1,
+    NUMBER_2: 2
+} as const;
+
+export type DuplicateHandlingDTO = typeof DuplicateHandlingDTO[keyof typeof DuplicateHandlingDTO];
+
+
+/**
  * An external login provider.
  * @export
  * @interface ExternalProviderDTO
@@ -734,6 +768,76 @@ export interface ExternalProviderDTO {
      * @memberof ExternalProviderDTO
      */
     'displayName'?: string | null;
+}
+/**
+ * The failed cloud file import dto.
+ * @export
+ * @interface FailedCloudFileImportDTO
+ */
+export interface FailedCloudFileImportDTO {
+    /**
+     * Gets or sets the id.
+     * @type {string}
+     * @memberof FailedCloudFileImportDTO
+     */
+    'id'?: string;
+    /**
+     * Gets or sets the file name.
+     * @type {string}
+     * @memberof FailedCloudFileImportDTO
+     */
+    'fileName'?: string | null;
+    /**
+     * Gets or sets the folder inside the cloud directory.
+     * @type {string}
+     * @memberof FailedCloudFileImportDTO
+     */
+    'folder'?: string | null;
+    /**
+     * Gets or sets the file size in bytes.
+     * @type {number}
+     * @memberof FailedCloudFileImportDTO
+     */
+    'fileSizeBytes'?: number;
+    /**
+     * Gets or sets the import error message.
+     * @type {string}
+     * @memberof FailedCloudFileImportDTO
+     */
+    'errorMessage'?: string | null;
+    /**
+     * 
+     * @type {ImportErrorReasonDTO}
+     * @memberof FailedCloudFileImportDTO
+     */
+    'reason'?: ImportErrorReasonDTO;
+    /**
+     * Gets or sets the date of the last failed import.
+     * @type {string}
+     * @memberof FailedCloudFileImportDTO
+     */
+    'failedAt'?: string;
+}
+
+
+/**
+ * The paginated result.
+ * @export
+ * @interface FailedCloudFileImportDTOPagedResult
+ */
+export interface FailedCloudFileImportDTOPagedResult {
+    /**
+     * Gets or sets the items.
+     * @type {Array<FailedCloudFileImportDTO>}
+     * @memberof FailedCloudFileImportDTOPagedResult
+     */
+    'items'?: Array<FailedCloudFileImportDTO> | null;
+    /**
+     * Gets or sets the total number of items.
+     * @type {number}
+     * @memberof FailedCloudFileImportDTOPagedResult
+     */
+    'totalCount'?: number;
 }
 /**
  * Gets or sets the fileinfo dto.
@@ -834,6 +938,22 @@ export interface ImportBookDTO {
     'title'?: string | null;
 }
 /**
+ * The reason why a file could not be imported.
+ * @export
+ * @enum {number}
+ */
+
+export const ImportErrorReasonDTO = {
+    NUMBER_0: 0,
+    NUMBER_1: 1,
+    NUMBER_2: 2,
+    NUMBER_3: 3
+} as const;
+
+export type ImportErrorReasonDTO = typeof ImportErrorReasonDTO[keyof typeof ImportErrorReasonDTO];
+
+
+/**
  * Represents the result of an import operation, including details about the success or failure of the process.
  * @export
  * @interface ImportResultDTO
@@ -852,12 +972,20 @@ export interface ImportResultDTO {
      */
     'errors'?: Array<string> | null;
     /**
+     * 
+     * @type {ImportErrorReasonDTO}
+     * @memberof ImportResultDTO
+     */
+    'errorReason'?: ImportErrorReasonDTO;
+    /**
      * Gets or sets the successfully imported books, containing their IDs and titles.
      * @type {Array<ImportBookDTO>}
      * @memberof ImportResultDTO
      */
     'importedBooks'?: Array<ImportBookDTO> | null;
 }
+
+
 /**
  * The location dto.
  * @export
@@ -888,6 +1016,18 @@ export interface LocationDTO {
      * @memberof LocationDTO
      */
     'fileInfo'?: FileInfoDTO;
+    /**
+     * Gets or sets the id of the cloud storage that contains the file.
+     * @type {string}
+     * @memberof LocationDTO
+     */
+    'cloudStorageId'?: string | null;
+    /**
+     * 
+     * @type {CloudTypeDTONullable}
+     * @memberof LocationDTO
+     */
+    'cloudStorageType'?: CloudTypeDTONullable | null;
 }
 
 
@@ -1114,6 +1254,12 @@ export interface NotificationDto {
      * @memberof NotificationDto
      */
     'source'?: string | null;
+    /**
+     * Gets or sets the link to the related page.
+     * @type {string}
+     * @memberof NotificationDto
+     */
+    'link'?: string | null;
     /**
      * Gets or sets the children.
      * @type {Array<NotificationDto>}
@@ -5898,6 +6044,141 @@ export const CloudStorageApiAxiosParamCreator = function (configuration?: Config
         },
         /**
          * 
+         * @summary Get the files of a cloud storage that could not be imported.
+         * @param {string} storageId The storage id.
+         * @param {number} [page] The page number.
+         * @param {number} [pageSize] The page size.
+         * @param {boolean} [ignored] Get only the ignored files, instead of the files that are not ignored.
+         * @param {string} [filter] Get only the files whose folder, name or error contain all of these words.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        cloudstorageStoragesStorageIdFailedImportsGet: async (storageId: string, page?: number, pageSize?: number, ignored?: boolean, filter?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'storageId' is not null or undefined
+            assertParamExists('cloudstorageStoragesStorageIdFailedImportsGet', 'storageId', storageId)
+            const localVarPath = `/cloudstorage/storages/{storageId}/failed-imports`
+                .replace(`{${"storageId"}}`, encodeURIComponent(String(storageId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (page !== undefined) {
+                localVarQueryParameter['page'] = page;
+            }
+
+            if (pageSize !== undefined) {
+                localVarQueryParameter['pageSize'] = pageSize;
+            }
+
+            if (ignored !== undefined) {
+                localVarQueryParameter['ignored'] = ignored;
+            }
+
+            if (filter !== undefined) {
+                localVarQueryParameter['filter'] = filter;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Ignore failed imports, so they are hidden and not imported by scans.
+         * @param {string} storageId The storage id.
+         * @param {Array<string>} [requestBody] The ids of the failed imports to ignore.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        cloudstorageStoragesStorageIdFailedImportsIgnorePut: async (storageId: string, requestBody?: Array<string>, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'storageId' is not null or undefined
+            assertParamExists('cloudstorageStoragesStorageIdFailedImportsIgnorePut', 'storageId', storageId)
+            const localVarPath = `/cloudstorage/storages/{storageId}/failed-imports/ignore`
+                .replace(`{${"storageId"}}`, encodeURIComponent(String(storageId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(requestBody, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Import files again that could not be imported.
+         * @param {string} storageId The storage id.
+         * @param {DuplicateHandlingDTO} [duplicateHandling] What to do when the book already exists with another file.
+         * @param {Array<string>} [requestBody] The ids of the failed imports to retry.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        cloudstorageStoragesStorageIdFailedImportsRetryPut: async (storageId: string, duplicateHandling?: DuplicateHandlingDTO, requestBody?: Array<string>, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'storageId' is not null or undefined
+            assertParamExists('cloudstorageStoragesStorageIdFailedImportsRetryPut', 'storageId', storageId)
+            const localVarPath = `/cloudstorage/storages/{storageId}/failed-imports/retry`
+                .replace(`{${"storageId"}}`, encodeURIComponent(String(storageId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (duplicateHandling !== undefined) {
+                localVarQueryParameter['duplicateHandling'] = duplicateHandling;
+            }
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(requestBody, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Get a cloud storage.
          * @param {string} storageId The cloud storage id.
          * @param {*} [options] Override http request option.
@@ -6116,6 +6397,52 @@ export const CloudStorageApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Get the files of a cloud storage that could not be imported.
+         * @param {string} storageId The storage id.
+         * @param {number} [page] The page number.
+         * @param {number} [pageSize] The page size.
+         * @param {boolean} [ignored] Get only the ignored files, instead of the files that are not ignored.
+         * @param {string} [filter] Get only the files whose folder, name or error contain all of these words.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, filter?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FailedCloudFileImportDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, filter, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CloudStorageApi.cloudstorageStoragesStorageIdFailedImportsGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Ignore failed imports, so they are hidden and not imported by scans.
+         * @param {string} storageId The storage id.
+         * @param {Array<string>} [requestBody] The ids of the failed imports to ignore.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async cloudstorageStoragesStorageIdFailedImportsIgnorePut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageStoragesStorageIdFailedImportsIgnorePut(storageId, requestBody, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CloudStorageApi.cloudstorageStoragesStorageIdFailedImportsIgnorePut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Import files again that could not be imported.
+         * @param {string} storageId The storage id.
+         * @param {DuplicateHandlingDTO} [duplicateHandling] What to do when the book already exists with another file.
+         * @param {Array<string>} [requestBody] The ids of the failed imports to retry.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, duplicateHandling?: DuplicateHandlingDTO, requestBody?: Array<string>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, duplicateHandling, requestBody, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CloudStorageApi.cloudstorageStoragesStorageIdFailedImportsRetryPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Get a cloud storage.
          * @param {string} storageId The cloud storage id.
          * @param {*} [options] Override http request option.
@@ -6231,6 +6558,43 @@ export const CloudStorageApiFactory = function (configuration?: Configuration, b
         },
         /**
          * 
+         * @summary Get the files of a cloud storage that could not be imported.
+         * @param {string} storageId The storage id.
+         * @param {number} [page] The page number.
+         * @param {number} [pageSize] The page size.
+         * @param {boolean} [ignored] Get only the ignored files, instead of the files that are not ignored.
+         * @param {string} [filter] Get only the files whose folder, name or error contain all of these words.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, filter?: string, options?: RawAxiosRequestConfig): AxiosPromise<FailedCloudFileImportDTOPagedResult> {
+            return localVarFp.cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, filter, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Ignore failed imports, so they are hidden and not imported by scans.
+         * @param {string} storageId The storage id.
+         * @param {Array<string>} [requestBody] The ids of the failed imports to ignore.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        cloudstorageStoragesStorageIdFailedImportsIgnorePut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.cloudstorageStoragesStorageIdFailedImportsIgnorePut(storageId, requestBody, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Import files again that could not be imported.
+         * @param {string} storageId The storage id.
+         * @param {DuplicateHandlingDTO} [duplicateHandling] What to do when the book already exists with another file.
+         * @param {Array<string>} [requestBody] The ids of the failed imports to retry.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, duplicateHandling?: DuplicateHandlingDTO, requestBody?: Array<string>, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, duplicateHandling, requestBody, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Get a cloud storage.
          * @param {string} storageId The cloud storage id.
          * @param {*} [options] Override http request option.
@@ -6340,6 +6704,49 @@ export class CloudStorageApi extends BaseAPI {
      */
     public cloudstorageStoragesStorageIdDelete(storageId: string, options?: RawAxiosRequestConfig) {
         return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdDelete(storageId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Get the files of a cloud storage that could not be imported.
+     * @param {string} storageId The storage id.
+     * @param {number} [page] The page number.
+     * @param {number} [pageSize] The page size.
+     * @param {boolean} [ignored] Get only the ignored files, instead of the files that are not ignored.
+     * @param {string} [filter] Get only the files whose folder, name or error contain all of these words.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CloudStorageApi
+     */
+    public cloudstorageStoragesStorageIdFailedImportsGet(storageId: string, page?: number, pageSize?: number, ignored?: boolean, filter?: string, options?: RawAxiosRequestConfig) {
+        return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdFailedImportsGet(storageId, page, pageSize, ignored, filter, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Ignore failed imports, so they are hidden and not imported by scans.
+     * @param {string} storageId The storage id.
+     * @param {Array<string>} [requestBody] The ids of the failed imports to ignore.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CloudStorageApi
+     */
+    public cloudstorageStoragesStorageIdFailedImportsIgnorePut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig) {
+        return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdFailedImportsIgnorePut(storageId, requestBody, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Import files again that could not be imported.
+     * @param {string} storageId The storage id.
+     * @param {DuplicateHandlingDTO} [duplicateHandling] What to do when the book already exists with another file.
+     * @param {Array<string>} [requestBody] The ids of the failed imports to retry.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CloudStorageApi
+     */
+    public cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, duplicateHandling?: DuplicateHandlingDTO, requestBody?: Array<string>, options?: RawAxiosRequestConfig) {
+        return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, duplicateHandling, requestBody, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

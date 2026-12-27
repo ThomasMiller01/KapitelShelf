@@ -18,6 +18,19 @@ export const UrlToFile = async (url: string): Promise<File> => {
   return new File([blob], fileName, { type: blob.type });
 };
 
+export const FormatFileSize = (bytes: number | undefined): string => {
+  const units = ["B", "KB", "MB", "GB"];
+
+  let size = bytes ?? 0;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit++;
+  }
+
+  return `${unit === 0 ? size : size.toFixed(1)} ${units[unit]}`;
+};
+
 export const CoverUrl = (book: BookDTO | undefined): string | undefined => {
   if (book === undefined || book?.cover === undefined || book?.cover === null) {
     return undefined;

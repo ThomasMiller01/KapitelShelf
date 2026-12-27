@@ -3,6 +3,8 @@
 // </copyright>
 
 using System.Diagnostics;
+using KapitelShelf.Api.DTOs;
+using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.FileInfo;
 using KapitelShelf.Data.Models.CloudStorage;
@@ -99,8 +101,10 @@ public interface ICloudStoragesLogic
     /// <param name="storage">The cloud storage.</param>
     /// <param name="fileInfo">The file info.</param>
     /// <param name="errorMessage">The error message.</param>
+    /// <param name="reason">The reason why the import failed.</param>
+    /// <param name="isIgnored">Hide the file from the failed imports.</param>
     /// <returns>A task.</returns>
-    Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage);
+    Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage, ImportErrorReasonDTO reason = ImportErrorReasonDTO.Other, bool isIgnored = false);
 
     /// <summary>
     /// Check if the import for this storage and file failed before.
@@ -109,6 +113,45 @@ public interface ICloudStoragesLogic
     /// <param name="file">The file.</param>
     /// <returns>True if the import failed before, otherwise false.</returns>
     Task<bool> CloudFileImportFailed(CloudStorageDTO storage, IFormFile file);
+
+    /// <summary>
+    /// Get the files of a storage that could not be imported, newest first.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="page">The page number.</param>
+    /// <param name="pageSize">The page size.</param>
+    /// <param name="ignored">Get only the ignored files, instead of the files that are not ignored.</param>
+    /// <param name="filter">Get only the files whose folder, name or error contain all of these words.</param>
+    /// <returns>The failed imports, or null if the storage does not exist.</returns>
+    Task<PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false, string? filter = null);
+
+    /// <summary>
+    /// Ignore failed imports, so they are hidden and not imported by scans.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="failedImportIds">The ids of the failed imports.</param>
+    /// <returns>A task.</returns>
+    Task IgnoreFailedImports(Guid storageId, List<Guid> failedImportIds);
+
+    /// <summary>
+    /// Import files again that could not be imported before.
+    /// </summary>
+    /// <param name="storage">The cloud storage.</param>
+    /// <param name="failedImportIds">The ids of the failed imports.</param>
+    /// <param name="onFileRetried">Called after each file was retried with: (totalFiles, fileIndex).</param>
+    /// <param name="duplicateHandling">What to do when the book already exists with another file.</param>
+    /// <returns>A task.</returns>
+    /// <remarks>This method is possibly long running.</remarks>
+    Task RetryFailedImports(CloudStorageDTO storage, List<Guid> failedImportIds, Action<int, int>? onFileRetried = null, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting);
+
+    /// <summary>
+    /// Retry failed imports task. Ignored files are not ignored anymore.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="failedImportIds">The ids of the failed imports.</param>
+    /// <param name="duplicateHandling">What to do when the book already exists with another file.</param>
+    /// <returns>A task.</returns>
+    Task RetryFailedImportsTask(Guid storageId, List<Guid> failedImportIds, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting);
 
     /// <summary>
     /// Sync a single storage.

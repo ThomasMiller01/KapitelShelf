@@ -299,6 +299,13 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
             .HasIndex(x => new { x.Type, x.CloudOwnerEmail })
             .IsUnique();
 
+        // Locations
+        builder.Entity<LocationModel>()
+            .HasOne(x => x.CloudStorage)
+            .WithMany()
+            .HasForeignKey(x => x.CloudStorageId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // Failed Cloud File Imports
         builder.Entity<FailedCloudFileImportModel>()
             .HasOne(x => x.Storage)

@@ -2,10 +2,12 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.FileInfo;
 using KapitelShelf.Api.DTOs.Location;
 using KapitelShelf.Api.Mappings;
 using KapitelShelf.Data.Models;
+using KapitelShelf.Data.Models.CloudStorage;
 
 namespace KapitelShelf.Api.Tests.Mappings;
 
@@ -76,6 +78,8 @@ public class MapperLocationsTests
                 MimeType = "application/x-mobipocket-ebook",
                 Sha256 = "sha256hash",
             },
+            CloudStorageId = Guid.NewGuid(),
+            CloudStorage = new CloudStorageModel { Type = CloudType.OneDrive },
         };
 
         // execute
@@ -91,6 +95,8 @@ public class MapperLocationsTests
             Assert.That(dto.FileInfo, Is.Not.Null);
             Assert.That(dto.FileInfo!.FilePath, Is.EqualTo(model.FileInfo!.FilePath));
             Assert.That(dto.FileInfo.MimeType, Is.EqualTo(model.FileInfo.MimeType));
+            Assert.That(dto.CloudStorageId, Is.EqualTo(model.CloudStorageId));
+            Assert.That(dto.CloudStorageType, Is.EqualTo(CloudTypeDTO.OneDrive));
         });
     }
 

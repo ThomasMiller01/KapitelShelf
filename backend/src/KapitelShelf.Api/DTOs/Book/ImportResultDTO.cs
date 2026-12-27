@@ -20,6 +20,11 @@ public class ImportResultDTO
     public List<string> Errors { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the reason why a single import failed.
+    /// </summary>
+    public ImportErrorReasonDTO ErrorReason { get; set; }
+
+    /// <summary>
     /// Gets or sets the successfully imported books, containing their IDs and titles.
     /// </summary>
     public List<ImportBookDTO> ImportedBooks { get; set; } = [];

@@ -55,6 +55,11 @@ public class NotificationDto
     public string Source { get; set; } = null!;
 
     /// <summary>
+    /// Gets or sets the link to the related page.
+    /// </summary>
+    public string? Link { get; set; }
+
+    /// <summary>
     /// Gets or sets the children.
     /// </summary>
     public List<NotificationDto> Children { get; set; } = [];

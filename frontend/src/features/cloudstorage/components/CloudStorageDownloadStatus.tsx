@@ -1,13 +1,12 @@
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import DownloadingIcon from "@mui/icons-material/Downloading";
-import type { SvgIconOwnProps } from "@mui/material";
-import { Tooltip } from "@mui/material";
+import { Chip } from "@mui/material";
 
 import { useEffect, useState } from "react";
 import type { CloudStorageDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { useStorageDownloadStatus } from "../hooks/api/useStorageDownloadStatus";
 
-interface CloudStorageDownloadStatusProps extends SvgIconOwnProps {
+interface CloudStorageDownloadStatusProps {
   cloudstorage: CloudStorageDTO;
 }
 
@@ -38,29 +37,29 @@ export const CloudStorageDownloadStatus: React.FC<
   }, [isDownloaded]);
 
   // download could not be started yet, first the cloud directory has to be set
-  if (cloudstorage.cloudDirectory === null) {
-    return <></>;
+  if (!cloudstorage.cloudDirectory) {
+    return <Chip size="small" variant="outlined" label="Not downloaded" />;
   }
 
   if (downloadStatus) {
     return (
-      <Tooltip title="Downloaded">
-        <CheckCircleOutlineIcon
-          color="success"
-          fontSize="small"
-          sx={{ bgcolor: "background.paper", borderRadius: "15px" }}
-        />
-      </Tooltip>
+      <Chip
+        size="small"
+        variant="outlined"
+        color="success"
+        icon={<CheckCircleOutlineIcon />}
+        label="Downloaded"
+      />
     );
   }
 
   return (
-    <Tooltip title="Downloading ...">
-      <DownloadingIcon
-        color="info"
-        fontSize="small"
-        sx={{ bgcolor: "background.paper", borderRadius: "15px" }}
-      />
-    </Tooltip>
+    <Chip
+      size="small"
+      variant="outlined"
+      color="info"
+      icon={<DownloadingIcon />}
+      label="Downloading ..."
+    />
   );
 };

@@ -146,7 +146,7 @@ Reason: {1}</value>
     <value>Book import incomplete ({0} items)</value>
   </data>
   <data name="CloudStorageBookImportFailedDuringScan_Message" xml:space="preserve">
-    <value>The book '{0}' could not be imported during the cloudstorage scan. No further attempts will be made.
+    <value>The book '{0}' could not be imported during the cloudstorage scan. Open the cloudstorage to retry or ignore it.
 Reason: {1}</value>
   </data>
   <data name="CloudStorageBookImportFailedDuringScan_Title" xml:space="preserve">

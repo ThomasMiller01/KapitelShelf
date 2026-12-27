@@ -2,8 +2,12 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Linq.Expressions;
 using System.Text.Json;
+using KapitelShelf.Api.DTOs;
+using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.CloudStorage.RClone;
 using KapitelShelf.Api.DTOs.FileInfo;
@@ -41,6 +45,8 @@ public class CloudStoragesLogic(
     IDynamicSettingsManager dynamicSettings,
     INotificationsLogic notifications) : ICloudStoragesLogic
 {
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> ImportLocks = new();
+
     private readonly IDbContextFactory<KapitelShelfDBContext> dbContextFactory = dbContextFactory;
 
     private readonly Mapper mapper = mapper;
@@ -172,7 +178,18 @@ public class CloudStoragesLogic(
     public async Task<CloudStorageDTO?> GetStorage(Guid storageId)
     {
         var storageModel = await this.GetStorageModel(storageId);
-        return storageModel is null ? null : this.mapper.CloudStorageModelToCloudStorageDto(storageModel);
+        if (storageModel is null)
+        {
+            return null;
+        }
+
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        var storage = this.mapper.CloudStorageModelToCloudStorageDto(storageModel);
+        storage.FailedImportsCount = await context.FailedCloudFileImports
+            .CountAsync(x => x.StorageId == storageId && !x.IsIgnored);
+
+        return storage;
     }
 
     /// <inheritdoc/>
@@ -199,10 +216,23 @@ public class CloudStoragesLogic(
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
-        return context.CloudStorages
+        var storages = context.CloudStorages
             .Where(x => x.Type == this.mapper.CloudTypeDtoToCloudType(cloudType))
             .Select(this.mapper.CloudStorageModelToCloudStorageDto)
             .ToList();
+
+        var failedImportsCounts = await context.FailedCloudFileImports
+            .Where(x => !x.IsIgnored)
+            .GroupBy(x => x.StorageId)
+            .Select(x => new { StorageId = x.Key, Count = x.Count() })
+            .ToDictionaryAsync(x => x.StorageId, x => x.Count);
+
+        foreach (var storage in storages)
+        {
+            storage.FailedImportsCount = failedImportsCounts.GetValueOrDefault(storage.Id);
+        }
+
+        return storages;
     }
 
     /// <inheritdoc/>
@@ -270,6 +300,8 @@ public class CloudStoragesLogic(
         var scheduler = await this.schedulerFactory.GetScheduler();
         await RemoveStorageData.Schedule(scheduler, this.mapper.CloudStorageModelToCloudStorageDto(storage));
 
+        await this.DeleteFailedImports(x => x.StorageId == storageId);
+
         context.CloudStorages.Remove(storage);
         await context.SaveChangesAsync();
 
@@ -277,7 +309,7 @@ public class CloudStoragesLogic(
     }
 
     /// <inheritdoc/>
-    public async Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage)
+    public async Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage, ImportErrorReasonDTO reason = ImportErrorReasonDTO.Other, bool isIgnored = false)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(fileInfo);
@@ -289,6 +321,9 @@ public class CloudStoragesLogic(
             StorageId = storage.Id,
             FileInfo = this.mapper.FileInfoDtoToFileInfoModel(fileInfo),
             ErrorMessaget = errorMessage,
+            Reason = this.mapper.ImportErrorReasonDtoToImportErrorReason(reason),
+            FailedAt = DateTime.UtcNow,
+            IsIgnored = isIgnored,
         };
 
         context.FailedCloudFileImports.Add(failedCLoudFileImport);
@@ -307,6 +342,98 @@ public class CloudStoragesLogic(
             .AsNoTracking()
             .Include(x => x.FileInfo)
             .AnyAsync(x => x.StorageId == storage.Id && x.FileInfo.Sha256 == file.Checksum());
+    }
+
+    /// <inheritdoc/>
+    public async Task<PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false, string? filter = null)
+    {
+        var storage = await this.GetStorage(storageId);
+        if (storage is null)
+        {
+            return null;
+        }
+
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        var query = context.FailedCloudFileImports
+            .AsNoTracking()
+            .Where(x => x.StorageId == storageId && x.IsIgnored == ignored);
+
+        var localPath = this.storage.FullPath(storage, StaticConstants.CloudStorageCloudDataSubPath);
+        foreach (var word in (filter ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var escapedWord = word.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+            var pattern = $"%{escapedWord}%";
+
+            // don't search in the path of the cloud directory, because it is the same for all files
+            query = query.Where(x =>
+                EF.Functions.ILike(x.FileInfo.FilePath.Substring(localPath.Length).Replace(@"\", "/"), pattern, @"\") ||
+                EF.Functions.ILike(x.ErrorMessaget.Replace(localPath, string.Empty), pattern, @"\"));
+        }
+
+        var failedImports = await query
+            .Include(x => x.FileInfo)
+            .OrderByDescending(x => x.FailedAt)
+                .ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return new PagedResult<FailedCloudFileImportDTO>
+        {
+            Items = failedImports
+                .Select(x => this.mapper.FailedCloudFileImportModelToFailedCloudFileImportDto(x, localPath))
+                .ToList(),
+            TotalCount = await query.CountAsync(),
+        };
+    }
+
+    /// <inheritdoc/>
+    public async Task IgnoreFailedImports(Guid storageId, List<Guid> failedImportIds)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        // keep the records, otherwise the next scan imports the files again
+        await context.FailedCloudFileImports
+            .Where(x => x.StorageId == storageId && failedImportIds.Contains(x.Id))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsIgnored, true));
+    }
+
+    /// <inheritdoc/>
+    public async Task RetryFailedImports(CloudStorageDTO storage, List<Guid> failedImportIds, Action<int, int>? onFileRetried = null, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting)
+    {
+        ArgumentNullException.ThrowIfNull(storage);
+        ArgumentNullException.ThrowIfNull(failedImportIds);
+
+        await RunExclusive(storage.Id, async () =>
+        {
+            await this.DeleteFailedImportsOfDeletedFiles(storage.Id);
+
+            for (int i = 0; i < failedImportIds.Count; i++)
+            {
+                await this.RetryFailedImport(storage.Id, failedImportIds[i], duplicateHandling);
+                onFileRetried?.Invoke(failedImportIds.Count, i);
+            }
+        });
+    }
+
+    /// <inheritdoc/>
+    public async Task RetryFailedImportsTask(Guid storageId, List<Guid> failedImportIds, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting)
+    {
+        var storage = await this.GetStorage(storageId);
+        if (storage is null)
+        {
+            throw new InvalidOperationException(StaticConstants.CloudStorageStorageNotFoundExceptionKey);
+        }
+
+        // list ignored files again, so the result of the retry is visible
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+        await context.FailedCloudFileImports
+            .Where(x => x.StorageId == storageId && failedImportIds.Contains(x.Id))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsIgnored, false));
+
+        var scheduler = await this.schedulerFactory.GetScheduler();
+        await Tasks.CloudStorage.RetryFailedImports.Schedule(scheduler, storage, failedImportIds, duplicateHandling);
     }
 
     /// <inheritdoc/>
@@ -440,6 +567,8 @@ public class CloudStoragesLogic(
     /// <inheritdoc/>
     public async Task ScanStorageForBooks(CloudStorageDTO storage, Action<int, int>? onFileScanned = null)
     {
+        ArgumentNullException.ThrowIfNull(storage);
+
         // download new data
         var localPath = this.storage.FullPath(storage, StaticConstants.CloudStorageCloudDataSubPath);
 
@@ -449,40 +578,72 @@ public class CloudStoragesLogic(
             files.AddRange(Directory.EnumerateFiles(localPath, $"*.{extension}", SearchOption.AllDirectories));
         }
 
-        int j = 0;
-        foreach (var filePath in files)
+        await RunExclusive(storage.Id, async () =>
         {
-            var file = filePath.ToFile();
-
-            var fileImported = await this.booksLogic.BookFileExists(file);
-            var fileImportFailedBefore = await this.CloudFileImportFailed(storage, file);
-            if (fileImported || fileImportFailedBefore)
+            int j = 0;
+            foreach (var filePath in files)
             {
-                // ignore file
-                continue;
+                var file = filePath.ToFile();
+                var fileInfo = file.ToFileInfo(filePath);
+
+                // the file changed since its import failed, so import it again
+                await this.DeleteFailedImports(x => x.StorageId == storage.Id && x.FileInfo.FilePath == filePath && x.FileInfo.Sha256 != fileInfo.Sha256);
+
+                var fileImported = await this.booksLogic.BookFileExists(file);
+                if (fileImported)
+                {
+                    await this.LinkBooksToStorage(storage.Id, fileInfo.Sha256);
+
+                    // the book was added in another way, so there is nothing left to resolve
+                    await this.DeleteFailedImports(x => x.StorageId == storage.Id && x.FileInfo.Sha256 == fileInfo.Sha256 && !x.IsIgnored);
+                    continue;
+                }
+
+                var fileImportFailedBefore = await this.CloudFileImportFailed(storage, file);
+                if (fileImportFailedBefore)
+                {
+                    await this.UpdateMovedFailedImport(storage, fileInfo);
+                    continue;
+                }
+
+                string? error;
+                var reason = ImportErrorReasonDTO.Other;
+                try
+                {
+                    // import book
+                    (error, reason) = await this.ImportFile(file);
+                }
+                catch (Exception ex)
+                {
+                    error = ex.Message;
+
+                    _ = this.notifications.AddNotification(
+                        "CloudStorageBookImportFailedDuringScan",
+                        titleArgs: [$"{storage.Type}-{storage.CloudOwnerName}"],
+                        messageArgs: [Path.GetRelativePath(localPath, filePath), ex.Message],
+                        type: NotificationTypeDto.Error,
+                        severity: NotificationSeverityDto.High,
+                        source: "Cloud Storage",
+                        link: $"/settings/cloudstorages/{storage.Id}");
+                }
+
+                if (error is not null)
+                {
+                    // the user can still replace the file by the other format from the ignored files
+                    var isIgnored = reason == ImportErrorReasonDTO.DifferentFile && await this.IsOtherFormatImported(filePath);
+                    await this.AddCloudFileImportFail(storage, fileInfo, error, reason, isIgnored);
+                }
+                else
+                {
+                    await this.LinkBooksToStorage(storage.Id, fileInfo.Sha256);
+                }
+
+                onFileScanned?.Invoke(files.Count, j);
+                j++;
             }
 
-            try
-            {
-                // import book
-                await this.booksLogic.ImportBookAsync(file);
-            }
-            catch (Exception ex)
-            {
-                _ = this.notifications.AddNotification(
-                    "CloudStorageBookImportFailedDuringScan",
-                    titleArgs: [$"{storage.Type}-{storage.CloudOwnerName}"],
-                    messageArgs: [filePath, ex.Message],
-                    type: NotificationTypeDto.Error,
-                    severity: NotificationSeverityDto.High,
-                    source: "Cloud Storage");
-
-                await this.AddCloudFileImportFail(storage, file.ToFileInfo(filePath), ex.Message);
-            }
-
-            onFileScanned?.Invoke(files.Count, j);
-            j++;
-        }
+            await this.DeleteFailedImportsOfDeletedFiles(storage.Id);
+        });
     }
 
     /// <inheritdoc/>
@@ -590,5 +751,204 @@ public class CloudStoragesLogic(
         // schedule task for removing cloud data
         var scheduler = await this.schedulerFactory.GetScheduler();
         await RemoveStorageData.Schedule(scheduler, storage, removeOnlyCloudData: true, options: TaskScheduleOptionsDTO.WaitPreset);
+    }
+
+    /// <summary>
+    /// Run an import for a storage, after all other imports of this storage are finished.
+    /// Otherwise a file that is currently imported would be recorded as an already existing book.
+    /// </summary>
+    private static async Task RunExclusive(Guid storageId, Func<Task> action)
+    {
+        var importLock = ImportLocks.GetOrAdd(storageId, _ => new SemaphoreSlim(1, 1));
+
+        await importLock.WaitAsync();
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            importLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Import a file.
+    /// </summary>
+    /// <returns>The error and its reason, the error is null if the file was imported.</returns>
+    private async Task<(string? Error, ImportErrorReasonDTO Reason)> ImportFile(IFormFile file, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting)
+    {
+        var result = await this.booksLogic.ImportBookAsync(file, duplicateHandling: duplicateHandling);
+        return (result.Errors.Count > 0 ? string.Join("\n", result.Errors) : null, result.ErrorReason);
+    }
+
+    /// <summary>
+    /// Check if the same file is already imported in another format, e.g. as epub instead of pdf.
+    /// </summary>
+    private async Task<bool> IsOtherFormatImported(string filePath)
+    {
+        var name = Path.GetFileNameWithoutExtension(filePath);
+        var extension = Path.GetExtension(filePath);
+        var otherFormats = Directory.EnumerateFiles(Path.GetDirectoryName(filePath)!)
+            .Where(x => string.Equals(Path.GetFileNameWithoutExtension(x), name, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Path.GetExtension(x), extension, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var otherFormat in otherFormats)
+        {
+            if (await this.booksLogic.BookFileExists(otherFormat.ToFile()))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Remember for all books with this file that it is from the storage, unless they are already linked to one.
+    /// </summary>
+    private async Task LinkBooksToStorage(Guid storageId, string checksum)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        await context.Locations
+            .Where(x => x.CloudStorageId == null && x.FileInfo != null && x.FileInfo.Sha256 == checksum)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.CloudStorageId, storageId));
+    }
+
+    /// <summary>
+    /// Import a file again that could not be imported before.
+    /// </summary>
+    private async Task RetryFailedImport(Guid storageId, Guid failedImportId, DuplicateHandlingDTO duplicateHandling)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        var fileInfo = await context.FailedCloudFileImports
+            .AsNoTracking()
+            .Where(x => x.Id == failedImportId && x.StorageId == storageId && !x.IsIgnored)
+            .Select(x => x.FileInfo)
+            .FirstOrDefaultAsync();
+
+        // the file is already resolved, or currently downloaded again
+        if (fileInfo is null || !File.Exists(fileInfo.FilePath))
+        {
+            return;
+        }
+
+        string? error = null;
+        var reason = ImportErrorReasonDTO.Other;
+        try
+        {
+            var file = fileInfo.FilePath.ToFile();
+
+            // the file could have been changed since the last scan
+            var currentFileInfo = file.ToFileInfo(fileInfo.FilePath);
+            await context.FileInfos
+                .Where(x => x.Id == fileInfo.Id)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.Sha256, currentFileInfo.Sha256)
+                    .SetProperty(x => x.FileSizeBytes, currentFileInfo.FileSizeBytes));
+
+            var fileImported = await this.booksLogic.BookFileExists(file);
+            if (!fileImported)
+            {
+                (error, reason) = await this.ImportFile(file, duplicateHandling);
+            }
+
+            if (error is null)
+            {
+                await this.LinkBooksToStorage(storageId, currentFileInfo.Sha256);
+            }
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Could not import file '{File}' again", fileInfo.FilePath);
+            error = ex.Message;
+        }
+
+        if (error is null)
+        {
+            await this.DeleteFailedImports(x => x.Id == failedImportId);
+            return;
+        }
+
+        var reasonModel = this.mapper.ImportErrorReasonDtoToImportErrorReason(reason);
+        await context.FailedCloudFileImports
+            .Where(x => x.Id == failedImportId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.ErrorMessaget, error)
+                .SetProperty(x => x.Reason, reasonModel)
+                .SetProperty(x => x.FailedAt, DateTime.UtcNow));
+    }
+
+    /// <summary>
+    /// Delete the records of failed imports, including their file infos.
+    /// </summary>
+    /// <remarks>
+    /// The file infos must not be left behind, because the database cleanup deletes the files of unused file infos.
+    /// </remarks>
+    private async Task DeleteFailedImports(Expression<Func<FailedCloudFileImportModel, bool>> predicate)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        // the records are deleted by the cascade
+        var fileInfoIds = context.FailedCloudFileImports.Where(predicate).Select(x => x.FileInfoId);
+        await context.FileInfos
+            .Where(x => fileInfoIds.Contains(x.Id))
+            .ExecuteDeleteAsync();
+    }
+
+    /// <summary>
+    /// Delete the records of files that don't exist in the cloud storage anymore.
+    /// </summary>
+    private async Task DeleteFailedImportsOfDeletedFiles(Guid storageId)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        var failedImports = await context.FailedCloudFileImports
+            .AsNoTracking()
+            .Where(x => x.StorageId == storageId)
+            .Select(x => new { x.Id, x.FileInfo.FilePath })
+            .ToListAsync();
+
+        var deletedIds = failedImports
+            .Where(x => !File.Exists(x.FilePath))
+            .Select(x => x.Id)
+            .ToList();
+
+        // files are also missing while the storage is downloaded again, so check this last
+        if (deletedIds.Count == 0 || !await context.CloudStorages.AnyAsync(x => x.Id == storageId && x.IsDownloaded))
+        {
+            return;
+        }
+
+        await this.DeleteFailedImports(x => deletedIds.Contains(x.Id));
+    }
+
+    /// <summary>
+    /// Update the path of a failed import, if its file was moved or renamed.
+    /// </summary>
+    private async Task UpdateMovedFailedImport(CloudStorageDTO storage, FileInfoDTO fileInfo)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        var failedFiles = await context.FailedCloudFileImports
+            .Where(x => x.StorageId == storage.Id && x.FileInfo.Sha256 == fileInfo.Sha256)
+            .Select(x => x.FileInfo)
+            .ToListAsync();
+
+        if (failedFiles.Any(x => x.FilePath == fileInfo.FilePath))
+        {
+            return;
+        }
+
+        var movedFile = failedFiles.FirstOrDefault(x => !File.Exists(x.FilePath));
+        if (movedFile is null)
+        {
+            return;
+        }
+
+        movedFile.FilePath = fileInfo.FilePath;
+        await context.SaveChangesAsync();
     }
 }

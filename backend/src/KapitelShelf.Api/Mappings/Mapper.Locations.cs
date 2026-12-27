@@ -20,6 +20,8 @@ public sealed partial class Mapper
     /// <returns>The location model.</returns>
     [MapperIgnoreTarget(nameof(LocationModel.Id))]
     [MapperIgnoreTarget(nameof(LocationModel.FileInfo))]
+    [MapperIgnoreTarget(nameof(LocationModel.CloudStorageId))]
+    [MapperIgnoreTarget(nameof(LocationModel.CloudStorage))]
     public partial LocationModel CreateLocationDtoToLocationModel(CreateLocationDTO dto);
 
     /// <summary>
@@ -36,6 +38,8 @@ public sealed partial class Mapper
     /// <returns>The create location dto.</returns>
     [MapperIgnoreSource(nameof(LocationModel.Id))]
     [MapperIgnoreSource(nameof(LocationModel.FileInfo))]
+    [MapperIgnoreSource(nameof(LocationDTO.CloudStorageId))]
+    [MapperIgnoreSource(nameof(LocationDTO.CloudStorageType))]
     public partial CreateLocationDTO LocationDtoToCreateLocationDto(LocationDTO dto);
 
     /// <summary>

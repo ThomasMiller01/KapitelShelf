@@ -23,6 +23,7 @@ import SearchResultsPage from "./pages/SearchResultsPage";
 import EditSeriesDetailPage from "./pages/series/EditSeriesDetailPage";
 import SeriesDetailPage from "./pages/series/SeriesDetailPage";
 import { AccountsPage } from "./pages/settings/AccountsPage";
+import { CloudStorageDetailPage } from "./pages/settings/CloudStorageDetailPage";
 import { CloudStoragesPage } from "./pages/settings/CloudStoragesPage";
 import { ManageLibraryPage } from "./pages/settings/ManageLibrary";
 import { SettingsPage } from "./pages/settings/SettingsPage";
@@ -122,6 +123,10 @@ const AppRoutes = (): ReactElement | null => {
                   {
                     path: "cloudstorages",
                     element: <CloudStoragesPage />,
+                  },
+                  {
+                    path: "cloudstorages/:storageId",
+                    element: <CloudStorageDetailPage />,
                   },
                   {
                     path: "manage-library",
