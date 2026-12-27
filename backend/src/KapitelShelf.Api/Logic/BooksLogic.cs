@@ -666,7 +666,8 @@ public class BooksLogic(
                 && !context.Locations
                     .Include(x => x.FileInfo)
                     .Where(x => x.FileInfo != null)
-                    .Any(l => l.FileInfo!.Id == fi.Id))
+                    .Any(l => l.FileInfo!.Id == fi.Id)
+                && !context.FailedCloudFileImports.Any(f => f.FileInfoId == fi.Id))
             .ToListAsync();
 
         context.FileInfos.RemoveRange(orphanFileInfos);

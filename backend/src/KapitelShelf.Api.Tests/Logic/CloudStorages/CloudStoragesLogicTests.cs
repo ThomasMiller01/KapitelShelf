@@ -1156,7 +1156,8 @@ public class CloudStoragesLogicTests
             messageArgs: Arg.Any<object[]>(),
             type: NotificationTypeDto.Error,
             severity: NotificationSeverityDto.High,
-            source: "Cloud Storage");
+            source: "Cloud Storage",
+            link: $"/settings/cloudstorages/{storageDto.Id}");
 
         Directory.Delete(tmpDir, true);
     }

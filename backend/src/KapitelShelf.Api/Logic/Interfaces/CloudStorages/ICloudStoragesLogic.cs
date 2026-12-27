@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Diagnostics;
+using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.FileInfo;
 using KapitelShelf.Data.Models.CloudStorage;
@@ -109,6 +110,42 @@ public interface ICloudStoragesLogic
     /// <param name="file">The file.</param>
     /// <returns>True if the import failed before, otherwise false.</returns>
     Task<bool> CloudFileImportFailed(CloudStorageDTO storage, IFormFile file);
+
+    /// <summary>
+    /// Get the files of a storage that could not be imported, newest first.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="page">The page number.</param>
+    /// <param name="pageSize">The page size.</param>
+    /// <param name="ignored">Get only the ignored files, instead of the files that are not ignored.</param>
+    /// <returns>The failed imports, or null if the storage does not exist.</returns>
+    Task<PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false);
+
+    /// <summary>
+    /// Ignore failed imports, so they are hidden and not imported by scans.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="failedImportIds">The ids of the failed imports.</param>
+    /// <returns>A task.</returns>
+    Task IgnoreFailedImports(Guid storageId, List<Guid> failedImportIds);
+
+    /// <summary>
+    /// Import files again that could not be imported before.
+    /// </summary>
+    /// <param name="storage">The cloud storage.</param>
+    /// <param name="failedImportIds">The ids of the failed imports.</param>
+    /// <param name="onFileRetried">Called after each file was retried with: (totalFiles, fileIndex).</param>
+    /// <returns>A task.</returns>
+    /// <remarks>This method is possibly long running.</remarks>
+    Task RetryFailedImports(CloudStorageDTO storage, List<Guid> failedImportIds, Action<int, int>? onFileRetried = null);
+
+    /// <summary>
+    /// Retry failed imports task. Ignored files are not ignored anymore.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="failedImportIds">The ids of the failed imports.</param>
+    /// <returns>A task.</returns>
+    Task RetryFailedImportsTask(Guid storageId, List<Guid> failedImportIds);
 
     /// <summary>
     /// Sync a single storage.

@@ -1,371 +1,246 @@
 import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
+import DriveFileMoveIcon from "@mui/icons-material/DriveFileMove";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import FolderIcon from "@mui/icons-material/Folder";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import SearchIcon from "@mui/icons-material/Search";
 import SyncIcon from "@mui/icons-material/Sync";
-import WarningRoundedIcon from "@mui/icons-material/WarningRounded";
-import type { BadgeProps } from "@mui/material";
 import {
-  Badge,
+  alpha,
+  Avatar,
+  Box,
   Button,
-  Grid,
+  Chip,
+  Divider,
   IconButton,
   ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
+  Paper,
   Stack,
-  styled,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import { shouldForwardProp } from "@mui/system";
-import { useMutation } from "@tanstack/react-query";
-import type { AxiosResponse, RawAxiosRequestConfig } from "axios";
 import { type ReactElement, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { useMobile } from "../../../shared/hooks/useMobile";
-import { useNotification } from "../../../shared/hooks/useNotification";
 import type { CloudStorageDTO } from "../../../lib/api/KapitelShelf.Api/api";
-import { useConfigureCloudDirectory } from "../hooks/api/useConfigureCloudDirectory";
-import { useDeleteStorage } from "../hooks/api/useDeleteStorage";
-import { useScanStorage } from "../hooks/api/useScanStorage";
-import { useSyncStorage } from "../hooks/api/useSyncStorage";
-import { CloudTypeToString } from "../utils/CloudStorageUtils";
-import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
-import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
-import { Property } from "../../../shared/components/base/Property";
+import { useCloudStorageActions } from "../hooks/useCloudStorageActions";
+import {
+  CloudTypeToColor,
+  CloudTypeToString,
+} from "../utils/CloudStorageUtils";
 import { CloudStorageDownloadStatus } from "./CloudStorageDownloadStatus";
-import { CloudStorageIcon } from "./CloudStorageIcon";
-import { ConfigureCloudDirectoryDialog } from "./ConfigureCloudDirectory/ConfigureCloudDirectoryDialog";
-
-interface DownloadingBadgeProps extends BadgeProps {
-  isMobile?: boolean;
-}
-
-const DownloadingBadge = styled(Badge, {
-  shouldForwardProp: (prop) => prop !== "isMobile" && shouldForwardProp(prop),
-})<DownloadingBadgeProps>(({ isMobile }) => ({
-  "& .MuiBadge-badge": {
-    right: isMobile ? 5 : 15,
-    top: 10,
-    padding: "0 4px",
-  },
-}));
 
 interface CloudStorageCardProps {
   cloudstorage: CloudStorageDTO;
-  getOAuthUrl: (
-    redirectUrl?: string,
-    options?: RawAxiosRequestConfig,
-  ) => Promise<AxiosResponse<string, any>>;
+  startOAuthFlow: () => void;
   update: () => void;
 }
 
 export const CloudStorageCard = ({
   cloudstorage,
-  getOAuthUrl,
+  startOAuthFlow,
   update,
 }: CloudStorageCardProps): ReactElement => {
-  const { isMobile } = useMobile();
-  const { triggerNavigate } = useNotification();
-
-  const [openDirectoryDialog, setOpenDirectoryDialog] = useState(false);
-  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-
-  const { mutate: startOAuthFlow } = useMutation({
-    mutationFn: async () => {
-      const { data } = await getOAuthUrl(window.location.href);
-      window.location.href = data;
-    },
+  const { dialogs, ...actions } = useCloudStorageActions({
+    cloudstorage,
+    update,
   });
 
-  const { mutate: configureDirectory } =
-    useConfigureCloudDirectory(cloudstorage);
-
-  const { mutate: deleteStorage } = useDeleteStorage(update);
-
-  const { mutate: syncStorage } = useSyncStorage(() => {
-    update();
-    triggerNavigate({
-      operation: `Started Storage Sync`,
-      itemName: CloudTypeToString(cloudstorage.type),
-      url: "/settings/tasks",
-    });
-  });
-
-  const { mutate: scanStorage } = useScanStorage(() => {
-    update();
-    triggerNavigate({
-      operation: `Started Storage Scan`,
-      itemName: CloudTypeToString(cloudstorage.type),
-      url: "/settings/tasks",
-    });
-  });
-
-  const onConfigureDirectory = (directory: string): void => {
-    configureDirectory(directory);
-    update();
-    triggerNavigate({
-      operation: `Downloading from ${CloudTypeToString(cloudstorage.type)}`,
-      itemName: directory,
-      url: "/settings/tasks",
-    });
-    setOpenDirectoryDialog(false);
-  };
+  const color = CloudTypeToColor(cloudstorage.type);
+  const failedImports = cloudstorage.failedImportsCount ?? 0;
 
   return (
-    <Grid
-      container
-      rowSpacing={1.5}
-      columnSpacing={isMobile ? 3 : 4}
-      alignItems="center"
+    <Paper
+      variant="outlined"
       sx={{
-        minHeight: 56,
-        px: 2,
-        py: 1,
-        borderRadius: 2,
-        bgcolor: "background.paper",
-        boxShadow: 1,
-        minWidth: isMobile ? "100%" : "600px",
-        width: "fit-content",
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        minWidth: 0,
+        overflow: "hidden",
+        transition: "border-color 0.2s, box-shadow 0.2s",
+        "&:hover, &:focus-within": {
+          borderColor: color,
+          boxShadow: 3,
+        },
       }}
     >
-      {/* Type */}
-      <Grid>
-        <DownloadingBadgeComponent cloudstorage={cloudstorage}>
-          <CloudStorageIcon
-            type={cloudstorage.type}
-            disabled={cloudstorage.needsReAuthentication}
-            fontSize="large"
-            sx={{ mx: isMobile ? "5px" : "15px" }}
-          />
-        </DownloadingBadgeComponent>
-      </Grid>
+      <Stack
+        direction="row"
+        gap={1.5}
+        alignItems="center"
+        // leave space for the actions
+        sx={{ p: 2, pr: 7 }}
+      >
+        <Avatar sx={{ bgcolor: alpha(color, 0.16), color: "text.primary" }}>
+          {cloudstorage.cloudOwnerName?.trim().charAt(0).toUpperCase()}
+        </Avatar>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="subtitle1"
+            fontWeight="medium"
+            lineHeight={1.3}
+            noWrap
+            title={cloudstorage.cloudOwnerName ?? ""}
+          >
+            {cloudstorage.cloudOwnerName}
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            noWrap
+            title={cloudstorage.cloudOwnerEmail ?? ""}
+          >
+            {cloudstorage.cloudOwnerEmail}
+          </Typography>
+        </Box>
+      </Stack>
 
-      {/* Re-Authenticate */}
-      {cloudstorage.needsReAuthentication && (
-        <Grid>
-          <Badge badgeContent={<WarningRoundedIcon color="primary" />}>
-            <Button
-              variant="contained"
+      <Stack spacing={1.5} sx={{ px: 2, pb: 2 }}>
+        <Stack
+          direction="row"
+          gap={1}
+          alignItems="center"
+          color="text.secondary"
+        >
+          <FolderIcon fontSize="small" />
+          <Typography
+            variant="body2"
+            noWrap
+            title={cloudstorage.cloudDirectory ?? ""}
+          >
+            {cloudstorage.cloudDirectory ?? "No directory selected"}
+          </Typography>
+        </Stack>
+        <Stack direction="row" gap={1} flexWrap="wrap">
+          <CloudStorageDownloadStatus cloudstorage={cloudstorage} />
+          {failedImports > 0 && (
+            <Chip
+              size="small"
+              variant="outlined"
               color="error"
-              onClick={() => startOAuthFlow()}
-            >
-              Re-Authenticate
-            </Button>
-          </Badge>
-        </Grid>
+              icon={<ErrorOutlineIcon />}
+              label={`${failedImports} failed import${
+                failedImports === 1 ? "" : "s"
+              }`}
+            />
+          )}
+        </Stack>
+      </Stack>
+
+      {/* covers the card, but not the actions below */}
+      <Box
+        component={Link}
+        to={`/settings/cloudstorages/${cloudstorage.id}`}
+        aria-label={`Open ${CloudTypeToString(cloudstorage.type)} storage of ${
+          cloudstorage.cloudOwnerName
+        }`}
+        sx={{ position: "absolute", inset: 0, zIndex: 1 }}
+      />
+
+      {/* the next step, if the storage is not set up yet */}
+      {(cloudstorage.needsReAuthentication || !cloudstorage.cloudDirectory) && (
+        <Box sx={{ px: 2, pb: 2, mt: "auto" }}>
+          <Button
+            fullWidth
+            variant="contained"
+            size="small"
+            color={cloudstorage.needsReAuthentication ? "error" : "primary"}
+            onClick={
+              cloudstorage.needsReAuthentication
+                ? startOAuthFlow
+                : actions.changeDirectory
+            }
+            sx={{ zIndex: 2 }}
+          >
+            {cloudstorage.needsReAuthentication
+              ? "Re-Authenticate"
+              : "Select Directory"}
+          </Button>
+        </Box>
       )}
 
-      {/* Directory */}
-      <Grid>
-        <Property
-          label="Directory"
-          disabled={cloudstorage.needsReAuthentication}
-        >
-          <CloudStorageDirectory
-            directory={cloudstorage.cloudDirectory}
-            needsReAuthentication={cloudstorage.needsReAuthentication}
-            onConfigureDirectoryClick={() => setOpenDirectoryDialog(true)}
-          />
-        </Property>
-      </Grid>
-
-      {/* Owner */}
-      <Grid>
-        <Property label="Owner" disabled={cloudstorage.needsReAuthentication}>
-          <Stack spacing={0.8} alignItems="start">
-            <Typography variant="body1">
-              {cloudstorage.cloudOwnerName}
-            </Typography>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              mt="0 !important"
-            >
-              {cloudstorage.cloudOwnerEmail}
-            </Typography>
-          </Stack>
-        </Property>
-      </Grid>
-
-      <Grid sx={{ flexGrow: 1 }}></Grid>
-
-      {/* Operations */}
-      <Grid>
-        <Stack spacing={1} direction="row" alignItems="start">
-          <IconButtonWithTooltip
-            tooltip="Delete"
-            onClick={() => setOpenDeleteDialog(true)}
-          >
-            <DeleteIcon />
-          </IconButtonWithTooltip>
-          <OptionsMenu
-            onSyncClick={() => syncStorage(cloudstorage.id)}
-            onScanClick={() => scanStorage(cloudstorage.id)}
-          />
-        </Stack>
-      </Grid>
-
-      <ConfigureCloudDirectoryDialog
-        storageId={cloudstorage.id}
-        open={openDirectoryDialog}
-        onCancel={() => setOpenDirectoryDialog(false)}
-        onConfirm={onConfigureDirectory}
-        cloudType={cloudstorage.type}
-      />
-      <ConfirmDialog
-        open={openDeleteDialog}
-        onCancel={() => setOpenDeleteDialog(false)}
-        onConfirm={() => deleteStorage(cloudstorage.id)}
-        title="Confirm to delete this cloud storage"
-        description="Are you sure you want to delete this cloud storage? This action cannot be undone."
-      />
-    </Grid>
+      <Box sx={{ position: "absolute", top: 16, right: 12, zIndex: 2 }}>
+        <ActionsMenu
+          {...actions}
+          disableDirectory={cloudstorage.needsReAuthentication}
+        />
+      </Box>
+      {dialogs}
+    </Paper>
   );
 };
 
-interface CloudStorageDirectoryProps {
-  directory: string | undefined | null;
-  needsReAuthentication: boolean | undefined;
-  onConfigureDirectoryClick: () => void;
+interface ActionsMenuProps {
+  syncStorage: () => void;
+  scanStorage: () => void;
+  changeDirectory: () => void;
+  deleteStorage: () => void;
+  disableDirectory?: boolean;
 }
 
-const CloudStorageDirectory: React.FC<CloudStorageDirectoryProps> = ({
-  directory,
-  needsReAuthentication,
-  onConfigureDirectoryClick,
-}) => {
-  if (directory === undefined || directory === null) {
-    return (
-      <Tooltip title="Configure Directory">
-        <Badge
-          badgeContent={
-            <WarningRoundedIcon
-              color={needsReAuthentication ? "disabled" : "primary"}
-            />
-          }
-        >
-          <Button
-            variant="contained"
-            color="error"
-            size="small"
-            onClick={onConfigureDirectoryClick}
-            disabled={needsReAuthentication}
-          >
-            Configure
-          </Button>
-        </Badge>
-      </Tooltip>
-    );
-  }
-
-  return (
-    <Stack direction="row" spacing={1} alignItems="center">
-      <Typography sx={{ opacity: needsReAuthentication ? 0.5 : 1 }}>
-        {directory}
-      </Typography>
-      <IconButtonWithTooltip
-        tooltip="Change Directory"
-        onClick={onConfigureDirectoryClick}
-        disabled={needsReAuthentication}
-        size="small"
-      >
-        <EditIcon fontSize="small" />
-      </IconButtonWithTooltip>
-    </Stack>
-  );
-};
-
-interface DownloadingBadgeComponentProps {
-  cloudstorage: CloudStorageDTO;
-  children: ReactElement | ReactElement[];
-}
-
-const DownloadingBadgeComponent: React.FC<DownloadingBadgeComponentProps> = ({
-  cloudstorage,
-  children,
-}) => {
-  const { isMobile } = useMobile();
-
-  // download could not be started yet, first the cloud directory has to be set
-  if (cloudstorage.cloudDirectory === null) {
-    return children;
-  }
-
-  return (
-    <DownloadingBadge
-      badgeContent={<CloudStorageDownloadStatus cloudstorage={cloudstorage} />}
-      isMobile={isMobile}
-      anchorOrigin={{
-        vertical: "bottom",
-        horizontal: "right",
-      }}
-    >
-      {children}
-    </DownloadingBadge>
-  );
-};
-
-interface OptionsMenuProps {
-  onSyncClick: () => void;
-  onScanClick: () => void;
-}
-
-const OptionsMenu = ({
-  onSyncClick,
-  onScanClick,
-}: OptionsMenuProps): ReactElement => {
+const ActionsMenu = ({
+  syncStorage,
+  scanStorage,
+  changeDirectory,
+  deleteStorage,
+  disableDirectory,
+}: ActionsMenuProps): ReactElement => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const open = Boolean(anchorEl);
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>): void => {
-    setAnchorEl(event.currentTarget);
-  };
-  const handleClose = (): void => {
+
+  const closeAnd = (action: () => void) => (): void => {
     setAnchorEl(null);
+    action();
   };
 
   return (
     <>
-      <IconButton onClick={handleClick}>
-        <MoreVertIcon />
+      <IconButton
+        aria-label="Storage actions"
+        size="small"
+        onClick={(event) => setAnchorEl(event.currentTarget)}
+      >
+        <MoreVertIcon fontSize="small" />
       </IconButton>
-      <Menu anchorEl={anchorEl} open={open} onClose={handleClose}>
-        <OptionMenuItem
-          text="Sync with Cloud"
-          icon={<SyncIcon />}
-          onClick={() => {
-            onSyncClick();
-            handleClose();
-          }}
-        />
-        <OptionMenuItem
-          text="Scan for Books"
-          icon={<SearchIcon />}
-          onClick={() => {
-            onScanClick();
-            handleClose();
-          }}
-        />
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={() => setAnchorEl(null)}
+      >
+        <MenuItem onClick={closeAnd(syncStorage)}>
+          <ListItemIcon>
+            <SyncIcon />
+          </ListItemIcon>
+          <ListItemText>Sync with Cloud</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={closeAnd(scanStorage)}>
+          <ListItemIcon>
+            <SearchIcon />
+          </ListItemIcon>
+          <ListItemText>Scan for Books</ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={closeAnd(changeDirectory)}
+          disabled={disableDirectory}
+        >
+          <ListItemIcon>
+            <DriveFileMoveIcon />
+          </ListItemIcon>
+          <ListItemText>Change Directory</ListItemText>
+        </MenuItem>
+        <Divider />
+        <MenuItem
+          onClick={closeAnd(deleteStorage)}
+          sx={{ color: "error.main" }}
+        >
+          <ListItemIcon>
+            <DeleteIcon color="error" />
+          </ListItemIcon>
+          <ListItemText>Delete</ListItemText>
+        </MenuItem>
       </Menu>
     </>
   );
 };
-
-interface OptionMenuItemProps {
-  text: string;
-  icon?: ReactElement;
-  onClick: () => void;
-}
-
-const OptionMenuItem = ({
-  text,
-  icon,
-  onClick,
-}: OptionMenuItemProps): ReactElement => (
-  <MenuItem onClick={onClick}>
-    {icon && <ListItemIcon>{icon}</ListItemIcon>}
-    <ListItemText>{text}</ListItemText>
-  </MenuItem>
-);

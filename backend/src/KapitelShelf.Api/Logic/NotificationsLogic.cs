@@ -40,7 +40,8 @@ public class NotificationsLogic(
         Guid? userId = null,
         Guid? parentId = null,
         bool disableAutoGrouping = false,
-        bool ignoreWhenDuplicate = false)
+        bool ignoreWhenDuplicate = false,
+        string? link = null)
     {
         var title = titleArgs is null
             ? this.notificationsLocalizations.Get($"{localizationKey}_Title")
@@ -50,7 +51,7 @@ public class NotificationsLogic(
             ? this.notificationsLocalizations.Get($"{localizationKey}_Message")
             : this.notificationsLocalizations.Get($"{localizationKey}_Message", messageArgs);
 
-        return await this.AddNotification(title, message, type, severity, expires, source, userId, parentId, disableAutoGrouping, ignoreWhenDuplicate);
+        return await this.AddNotification(title, message, type, severity, expires, source, userId, parentId, disableAutoGrouping, ignoreWhenDuplicate, link);
     }
 
     /// <inheritdoc/>
@@ -64,9 +65,25 @@ public class NotificationsLogic(
         Guid? userId = null,
         Guid? parentId = null,
         bool disableAutoGrouping = false,
-        bool ignoreWhenDuplicate = false)
+        bool ignoreWhenDuplicate = false,
+        string? link = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        // a child belongs to the same user as its parent
+        if (userId is null && parentId is not null)
+        {
+            userId = await context.Notifications
+                .Where(x => x.Id == parentId)
+                .Select(x => (Guid?)x.UserId)
+                .FirstOrDefaultAsync();
+
+            if (userId is null)
+            {
+                // the parent does not exist anymore
+                return [];
+            }
+        }
 
         // add notification to all users, if userId is null.
         if (userId is null)
@@ -78,7 +95,7 @@ public class NotificationsLogic(
             var notifications = new List<NotificationDto>();
             foreach (var user in users)
             {
-                notifications.AddRange(await this.AddNotification(title, message, type, severity, expires, source, user, parentId, disableAutoGrouping, ignoreWhenDuplicate));
+                notifications.AddRange(await this.AddNotification(title, message, type, severity, expires, source, user, parentId, disableAutoGrouping, ignoreWhenDuplicate, link));
             }
 
             return notifications;
@@ -135,6 +152,7 @@ public class NotificationsLogic(
             Expires = expires ?? DateTime.UtcNow.AddDays(7),
             IsRead = false,
             Source = source,
+            Link = link,
             UserId = (Guid)userId,
             ParentId = parentToUse,
         };
@@ -206,7 +224,9 @@ public class NotificationsLogic(
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
         var affectedRows = await context.Notifications
-            .Where(x => x.UserId == userId && !x.IsRead)
+            .Where(x =>
+                (x.UserId == userId || (x.Parent != null && x.Parent.UserId == userId))
+                && !x.IsRead)
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsRead, true));
 
         return affectedRows != 0;
@@ -217,11 +237,12 @@ public class NotificationsLogic(
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
-        // mark notification as well as all children as read
+        // mark notification as well as all children as read,
+        // also children that were created for another user
         var affectedRows = await context.Notifications
             .Where(x =>
-                (x.Id == id || x.ParentId == id)
-                && x.UserId == userId
+                ((x.Id == id && x.UserId == userId)
+                    || (x.ParentId == id && x.Parent != null && x.Parent.UserId == userId))
                 && !x.IsRead)
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsRead, true));
 

@@ -53,6 +53,9 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
             ["response_mode"] = "query",
             ["scope"] = "offline_access Files.ReadWrite.All User.Read",
             ["state"] = stateInfoBase64,
+
+            // otherwise the last used account is signed in automatically and no other account can be added
+            ["prompt"] = "select_account",
         };
         var queryString = string.Join("&", queryParams.Select(x => $"{Uri.EscapeDataString(x.Key)}={Uri.EscapeDataString(x.Value)}"));
         return "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?" + queryString;
@@ -110,7 +113,18 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
         sb.AppendLine(CultureInfo.CurrentCulture, $"drive_id = {driveId}");
         sb.AppendLine("drive_type = personal");
 
-        // add new cloud storage
+        await this.SaveStorage(email, name, sb.ToString());
+    }
+
+    /// <summary>
+    /// Save the storage of an account, either as a new storage or by updating the existing one.
+    /// </summary>
+    /// <param name="email">The email of the account.</param>
+    /// <param name="name">The name of the account.</param>
+    /// <param name="rcloneConfig">The content of the rclone config.</param>
+    /// <returns>A task.</returns>
+    internal async Task SaveStorage(string email, string name, string rcloneConfig)
+    {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
         var cloudStorage = await context.CloudStorages
@@ -129,7 +143,6 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
 
         // update information
         cloudStorage.NeedsReAuthentication = false;
-        cloudStorage.IsDownloaded = false;
         cloudStorage.CloudOwnerEmail = email;
         cloudStorage.CloudOwnerName = name;
 
@@ -137,10 +150,16 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
         cloudStorage.RCloneConfig = rclonePath;
 
         // write rclone config file
-        var configFile = Encoding.UTF8.GetBytes(sb.ToString()).ToFile(StaticConstants.CloudStorageRCloneFileName);
+        var configFile = Encoding.UTF8.GetBytes(rcloneConfig).ToFile(StaticConstants.CloudStorageRCloneFileName);
         await this.fileStorage.Save(this.mapper.CloudStorageModelToCloudStorageDto(cloudStorage), StaticConstants.CloudStorageRCloneFileName, configFile);
 
         await context.SaveChangesAsync();
+
+        // start the download again, if it did not finish before
+        if (!cloudStorage.IsDownloaded && cloudStorage.CloudDirectory is not null)
+        {
+            await this.baseLogic.ConfigureDirectory(cloudStorage.Id, cloudStorage.CloudDirectory);
+        }
     }
 
     private static async Task<(string driveId, string email, string name)> GetDriveDetails(string accessToken)

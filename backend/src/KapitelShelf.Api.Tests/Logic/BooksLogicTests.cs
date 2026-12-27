@@ -24,6 +24,7 @@ using KapitelShelf.Api.Mappings;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Data;
 using KapitelShelf.Data.Models;
+using KapitelShelf.Data.Models.CloudStorage;
 using KapitelShelf.Data.Models.User;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -2918,6 +2919,53 @@ public class BooksLogicTests
 
         // Assert
         Assert.That(context.Authors.Where(x => x.LastName == suffix).Select(x => x.FirstName), Is.EquivalentTo(["Main", "Co"]));
+    }
+
+    /// <summary>
+    /// Tests CleanupDatabase keeps failed cloud imports and their files.
+    /// </summary>
+    /// <param name="isIgnored">Whether the failed import is ignored.</param>
+    /// <returns>A task.</returns>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task CleanupDatabase_KeepsFailedCloudImports(bool isIgnored)
+    {
+        // Setup
+        var filePath = "failed.epub".Unique();
+        var failedImport = new FailedCloudFileImportModel
+        {
+            Storage = new CloudStorageModel
+            {
+                CloudOwnerEmail = "owner".Unique(),
+                CloudOwnerName = "owner",
+                RCloneConfig = "rclone.conf",
+            },
+            FileInfo = new FileInfoModel
+            {
+                FilePath = filePath,
+                MimeType = "mimetype",
+                Sha256 = "hash".Unique(),
+            },
+            ErrorMessaget = "error",
+            FailedAt = DateTime.UtcNow,
+            IsIgnored = isIgnored,
+        };
+
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            context.FailedCloudFileImports.Add(failedImport);
+            await context.SaveChangesAsync();
+        }
+
+        // Execute
+        await this.testee.CleanupDatabase();
+
+        // Assert
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            Assert.That(await context.FailedCloudFileImports.AnyAsync(x => x.Id == failedImport.Id), Is.True);
+            this.bookStorage.DidNotReceive().DeleteFile(filePath);
+        }
     }
 
     /// <summary>

@@ -733,8 +733,14 @@ namespace KapitelShelf.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("FileInfoId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsIgnored")
+                        .HasColumnType("boolean");
 
                     b.Property<Guid>("StorageId")
                         .HasColumnType("uuid");
@@ -836,6 +842,9 @@ namespace KapitelShelf.Data.Migrations.Migrations
 
                     b.Property<bool>("IsRead")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Link")
+                        .HasColumnType("text");
 
                     b.Property<string>("Message")
                         .IsRequired()

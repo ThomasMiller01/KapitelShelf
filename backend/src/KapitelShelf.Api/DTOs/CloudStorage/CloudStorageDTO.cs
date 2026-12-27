@@ -43,4 +43,9 @@ public class CloudStorageDTO
     /// Gets or sets a value indicating whether the data for this storage is downloaded.
     /// </summary>
     public bool IsDownloaded { get; set; } = false;
+
+    /// <summary>
+    /// Gets or sets the number of files that could not be imported.
+    /// </summary>
+    public int FailedImportsCount { get; set; }
 }

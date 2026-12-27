@@ -2,6 +2,7 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.Logic.Interfaces.CloudStorages;
 using KapitelShelf.Api.Resources;
@@ -167,6 +168,84 @@ public class CloudStorageController(ILogger<CloudStorageController> logger, IClo
         catch (Exception ex)
         {
             this.logger.LogError(ex, "Error scanning '{StorageId}' storage", storageId);
+            return StatusCode(500, new { error = "An unexpected error occurred." });
+        }
+    }
+
+    /// <summary>
+    /// Get the files of a cloud storage that could not be imported.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="page">The page number.</param>
+    /// <param name="pageSize">The page size.</param>
+    /// <param name="ignored">Get only the ignored files, instead of the files that are not ignored.</param>
+    /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
+    [HttpGet("storages/{storageId}/failed-imports")]
+    public async Task<ActionResult<PagedResult<FailedCloudFileImportDTO>>> GetFailedImports(
+        Guid storageId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 15,
+        [FromQuery] bool ignored = false)
+    {
+        try
+        {
+            var failedImports = await this.logic.GetFailedImports(storageId, page, pageSize, ignored);
+            if (failedImports is null)
+            {
+                return NotFound();
+            }
+
+            return Ok(failedImports);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Error fetching failed imports of '{StorageId}' storage", storageId);
+            return StatusCode(500, new { error = "An unexpected error occurred." });
+        }
+    }
+
+    /// <summary>
+    /// Ignore failed imports, so they are hidden and not imported by scans.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="failedImportIds">The ids of the failed imports to ignore.</param>
+    /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
+    [HttpPut("storages/{storageId}/failed-imports/ignore")]
+    public async Task<IActionResult> IgnoreFailedImports(Guid storageId, List<Guid> failedImportIds)
+    {
+        try
+        {
+            await this.logic.IgnoreFailedImports(storageId, failedImportIds);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Error ignoring failed imports of '{StorageId}' storage", storageId);
+            return StatusCode(500, new { error = "An unexpected error occurred." });
+        }
+    }
+
+    /// <summary>
+    /// Import files again that could not be imported.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="failedImportIds">The ids of the failed imports to retry.</param>
+    /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
+    [HttpPut("storages/{storageId}/failed-imports/retry")]
+    public async Task<IActionResult> RetryFailedImports(Guid storageId, List<Guid> failedImportIds)
+    {
+        try
+        {
+            await this.logic.RetryFailedImportsTask(storageId, failedImportIds);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex) when (ex.Message == StaticConstants.CloudStorageStorageNotFoundExceptionKey)
+        {
+            return NotFound(new { error = "The storage was not found." });
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Error retrying failed imports of '{StorageId}' storage", storageId);
             return StatusCode(500, new { error = "An unexpected error occurred." });
         }
     }

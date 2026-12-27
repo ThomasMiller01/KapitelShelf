@@ -29,7 +29,7 @@ Once configured, add your first storage instance.
 
 After authentication, choose the directory KapitelShelf should synchronise.
 
-1. Click the red **Configure** button.
+1. Click **Select Directory**.
 2. Select the directory to use.
 
 ![Configure Directory](../.attachments/references/cloud-storage/configure_directory.png)
@@ -59,6 +59,34 @@ A bi-directional sync propagates changes from KapitelShelf to the cloud and vice
 ### Uni-directional Sync
 
 A uni-directional sync copies updates from the cloud into KapitelShelf.
+
+## Cloud Storage Details
+
+Click a cloud storage to open its detail page. It shows the provider, owner, directory and download status, and whether you have to authenticate again. You can sync, scan, re-authenticate or delete the storage there, and change its directory.
+
+![Cloud Storage Details](../.attachments/references/cloud-storage/storage_details.png)
+
+## Resolve Failed Imports
+
+After each sync, KapitelShelf scans the storage for new books. Files that could not be imported are listed on the detail page, newest first. This includes files that were skipped because a book with the same title already exists. The number of failed imports is also shown on the Cloud Storages page.
+
+If a file fails during a scan, you also get a notification. Open it and click **View Details** to go to the detail page.
+
+To resolve failed imports, select one or several files and choose an action:
+
+| Action     | Description                                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Retry**  | Imports the files again as a [task](./tasks.md). Imported files disappear from the list, others stay with the new error.                |
+| **Ignore** | Hides files you don't want to import, such as duplicates. They stay in your cloud storage, and scans skip them unless they are changed. |
+
+To bring ignored files back, turn on **Show ignored**, select them and click **Retry**.
+
+You can also fix the file in your cloud storage. After the next sync and scan:
+
+- a changed file is imported again.
+- a deleted file disappears from the list.
+
+> ℹ️ KapitelShelf doesn't retry failed imports on its own, unless the file is changed.
 
 ## Disable rclone bisync in Settings
 

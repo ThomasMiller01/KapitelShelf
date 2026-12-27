@@ -38,4 +38,15 @@ public class FailedCloudFileImportModel
     /// Gets or sets the import error message.
     /// </summary>
     public string ErrorMessaget { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the date of the last failed import.
+    /// </summary>
+    public DateTime FailedAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the user ignores this file.
+    /// Ignored files are hidden and not imported by scans, until they are retried or changed.
+    /// </summary>
+    public bool IsIgnored { get; set; }
 }

@@ -3,6 +3,7 @@ import {
   Badge,
   BadgeProps,
   Box,
+  Button,
   Card,
   CardActions,
   CardContent,
@@ -12,6 +13,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { Link } from "react-router-dom";
 
 import { useMobile } from "../../../shared/hooks/useMobile";
 import { type NotificationDto } from "../../../lib/api/KapitelShelf.Api/index.ts";
@@ -67,6 +69,10 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
 
   const { mutate: markAsRead } = useMarkNotificationAsRead();
 
+  // a new child makes an already read notification unread again
+  const isRead =
+    notification.isRead && !notification.children?.some((x) => !x.isRead);
+
   return (
     <Card
       variant="outlined"
@@ -74,7 +80,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
         display: "flex",
         borderLeft: `5px solid`,
         borderLeftColor: NotificationToSeverityColor(notification),
-        opacity: !hideReadStatus && notification.isRead ? 0.6 : 1,
+        opacity: !hideReadStatus && isRead ? 0.6 : 1,
       }}
     >
       <ActionWrapper
@@ -159,6 +165,16 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
                   >
                     {notification.message}
                   </Typography>
+                  {showDetails && notification.link && (
+                    <Button
+                      component={Link}
+                      to={notification.link}
+                      size="small"
+                      sx={{ alignSelf: "start", mt: 0.5 }}
+                    >
+                      View Details
+                    </Button>
+                  )}
                 </Stack>
               </Stack>
             </TitleBadge>
@@ -202,7 +218,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
             },
           }}
         >
-          {!notification.isRead ? (
+          {!isRead ? (
             <ButtonWithTooltip
               tooltip="Mark as Read"
               startIcon={<CheckIcon />}

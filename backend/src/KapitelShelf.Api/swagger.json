@@ -3223,6 +3223,191 @@
         }
       }
     },
+    "/cloudstorage/storages/{storageId}/failed-imports": {
+      "get": {
+        "tags": [
+          "CloudStorage"
+        ],
+        "summary": "Get the files of a cloud storage that could not be imported.",
+        "parameters": [
+          {
+            "name": "storageId",
+            "in": "path",
+            "description": "The storage id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page number.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "The page size.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 15
+            }
+          },
+          {
+            "name": "ignored",
+            "in": "query",
+            "description": "Get only the ignored files, instead of the files that are not ignored.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedCloudFileImportDTOPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedCloudFileImportDTOPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedCloudFileImportDTOPagedResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cloudstorage/storages/{storageId}/failed-imports/ignore": {
+      "put": {
+        "tags": [
+          "CloudStorage"
+        ],
+        "summary": "Ignore failed imports, so they are hidden and not imported by scans.",
+        "parameters": [
+          {
+            "name": "storageId",
+            "in": "path",
+            "description": "The storage id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The ids of the failed imports to ignore.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/cloudstorage/storages/{storageId}/failed-imports/retry": {
+      "put": {
+        "tags": [
+          "CloudStorage"
+        ],
+        "summary": "Import files again that could not be imported.",
+        "parameters": [
+          {
+            "name": "storageId",
+            "in": "path",
+            "description": "The storage id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The ids of the failed imports to retry.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/cloudstorage/storages/{storageId}/list/directories": {
       "get": {
         "tags": [
@@ -6124,6 +6309,11 @@
           "isDownloaded": {
             "type": "boolean",
             "description": "Gets or sets a value indicating whether the data for this storage is downloaded."
+          },
+          "failedImportsCount": {
+            "type": "integer",
+            "description": "Gets or sets the number of files that could not be imported.",
+            "format": "int32"
           }
         },
         "additionalProperties": false,
@@ -6437,6 +6627,63 @@
         },
         "additionalProperties": false,
         "description": "An external login provider."
+      },
+      "FailedCloudFileImportDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Gets or sets the id.",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Gets or sets the file name.",
+            "nullable": true
+          },
+          "folder": {
+            "type": "string",
+            "description": "Gets or sets the folder inside the cloud directory.",
+            "nullable": true
+          },
+          "fileSizeBytes": {
+            "type": "integer",
+            "description": "Gets or sets the file size in bytes.",
+            "format": "int64"
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "Gets or sets the import error message.",
+            "nullable": true
+          },
+          "failedAt": {
+            "type": "string",
+            "description": "Gets or sets the date of the last failed import.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The failed cloud file import dto."
+      },
+      "FailedCloudFileImportDTOPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedCloudFileImportDTO"
+            },
+            "description": "Gets or sets the items.",
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Gets or sets the total number of items.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The paginated result."
       },
       "FileInfoDTO": {
         "type": "object",
@@ -6771,6 +7018,11 @@
           "source": {
             "type": "string",
             "description": "Gets or sets the source of the notificaiton.",
+            "nullable": true
+          },
+          "link": {
+            "type": "string",
+            "description": "Gets or sets the link to the related page.",
             "nullable": true
           },
           "children": {

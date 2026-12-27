@@ -785,6 +785,83 @@ public class NotificationsLogicTests
     }
 
     /// <summary>
+    /// Tests AddNotification with a parent but no user only adds the child for the user of the parent.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task AddNotification_WithParentIdAndWithoutUser_AddsOneChildForUserOfParent()
+    {
+        // Setup
+        var userId = await this.InsertUserAsync();
+        _ = await this.InsertUserAsync();
+        var parent = await this.testee.AddNotification("Started", "S", userId: userId);
+
+        // Execute
+        var result = await this.testee.AddNotification("Finished", "F", parentId: parent[0].Id);
+
+        // Assert
+        Assert.That(result, Has.Count.EqualTo(1));
+
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            var child = await context.Notifications.AsNoTracking().SingleAsync(x => x.ParentId == parent[0].Id);
+            Assert.That(child.UserId, Is.EqualTo(userId));
+        }
+
+        _ = await this.testee.MarkAsReadAsync(parent[0].Id, userId);
+        var stats = await this.testee.GetStatsAsync(userId);
+        Assert.That(stats.UnreadCount, Is.EqualTo(0));
+    }
+
+    /// <summary>
+    /// Tests AddNotification adds nothing when the parent does not exist anymore.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task AddNotification_WithMissingParentAndWithoutUser_AddsNothing()
+    {
+        // Setup
+        _ = await this.InsertUserAsync();
+
+        // Execute
+        var result = await this.testee.AddNotification("Finished", "F", parentId: Guid.NewGuid());
+
+        // Assert
+        Assert.That(result, Is.Empty);
+    }
+
+    /// <summary>
+    /// Tests existing children that were created for another user can be marked as read.
+    /// </summary>
+    /// <param name="markAll">Whether to mark all notifications as read.</param>
+    /// <returns>A task.</returns>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task MarkAsRead_IncludesChildrenOfOtherUsers(bool markAll)
+    {
+        // Setup
+        var userId = await this.InsertUserAsync();
+        var otherUserId = await this.InsertUserAsync();
+        var parent = await this.testee.AddNotification("Started", "S", userId: userId);
+        _ = await this.testee.AddNotification("Finished", "F", userId: otherUserId, parentId: parent[0].Id);
+        var other = await this.testee.AddNotification("Other", "O", userId: otherUserId);
+
+        // Execute
+        _ = markAll
+            ? await this.testee.MarkAllAsReadAsync(userId)
+            : await this.testee.MarkAsReadAsync(parent[0].Id, userId);
+
+        // Assert
+        var stats = await this.testee.GetStatsAsync(userId);
+        var otherNotification = await this.testee.GetByIdAsync(other[0].Id, otherUserId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(stats.UnreadCount, Is.EqualTo(0));
+            Assert.That(otherNotification!.IsRead, Is.False);
+        });
+    }
+
+    /// <summary>
     /// Tests DeleteExpiredNotificationsAsync removes expired notifications.
     /// </summary>
     /// <returns>A task.</returns>

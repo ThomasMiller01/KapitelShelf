@@ -28,6 +28,7 @@ public sealed partial class Mapper
     /// <param name="model">The cloudstorage model.</param>
     /// <returns>The cloudstorage dto.</returns>
     [MapperIgnoreSource(nameof(CloudStorageModel.RCloneConfig))]
+    [MapperIgnoreTarget(nameof(CloudStorageDTO.FailedImportsCount))]
     public partial CloudStorageDTO CloudStorageModelToCloudStorageDto(CloudStorageModel model);
 
     /// <summary>
@@ -36,7 +37,38 @@ public sealed partial class Mapper
     /// <param name="dto"></param>
     /// <returns></returns>
     [MapperIgnoreTarget(nameof(CloudStorageModel.RCloneConfig))]
+    [MapperIgnoreSource(nameof(CloudStorageDTO.FailedImportsCount))]
     public partial CloudStorageModel CloudStorageDtoToCloudStorageModel(CloudStorageDTO dto);
+
+    /// <summary>
+    /// Map a failed cloud file import model to a failed cloud file import dto.
+    /// </summary>
+    /// <param name="model">The failed cloud file import model.</param>
+    /// <param name="cloudDataPath">The local path of the cloud directory, which is hidden from the result.</param>
+    /// <returns>The failed cloud file import dto.</returns>
+    public FailedCloudFileImportDTO FailedCloudFileImportModelToFailedCloudFileImportDto(FailedCloudFileImportModel model, string cloudDataPath)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        var relativePath = Path.GetRelativePath(cloudDataPath, model.FileInfo.FilePath);
+        if (relativePath.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relativePath))
+        {
+            // never expose paths outside of the cloud directory, e.g. after the data directory was moved
+            relativePath = Path.GetFileName(relativePath);
+        }
+
+        var folder = Path.GetDirectoryName(relativePath) ?? string.Empty;
+
+        return new FailedCloudFileImportDTO
+        {
+            Id = model.Id,
+            FileName = Path.GetFileName(relativePath),
+            Folder = $"/{folder.Replace(Path.DirectorySeparatorChar, '/')}",
+            FileSizeBytes = model.FileInfo.FileSizeBytes,
+            ErrorMessage = model.ErrorMessaget.Replace(cloudDataPath, string.Empty, StringComparison.Ordinal),
+            FailedAt = model.FailedAt,
+        };
+    }
 
     /// <summary>
     /// Map a cloud type dto to a cloud type.
