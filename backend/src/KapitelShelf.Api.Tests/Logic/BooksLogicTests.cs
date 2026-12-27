@@ -2105,6 +2105,95 @@ public class BooksLogicTests
     }
 
     /// <summary>
+    /// Tests an estimated page number stays marked as estimated after the import.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ImportBookAsync_KeepsEstimatedPageNumber()
+    {
+        // Setup
+        var file = Substitute.For<IFormFile>();
+        var parsingResult = CreateParsingResult("EstimatedBook".Unique());
+        parsingResult.Book.PageNumber = 350;
+        parsingResult.Book.IsPageNumberEstimated = true;
+
+        this.bookParserManager.IsBulkFile(file).Returns(false);
+        this.bookParserManager.Parse(file).Returns(Task.FromResult(parsingResult));
+        this.bookStorage.Save(Arg.Any<Guid>(), Arg.Any<IFormFile>()).Returns(Task.FromResult(new FileInfoDTO
+        {
+            FilePath = "/path/to/estimated.epub".Unique(),
+            FileSizeBytes = 123456,
+            MimeType = "application/epub+zip",
+            Sha256 = "sha256",
+        }));
+
+        // Execute
+        var result = await this.testee.ImportBookAsync(file);
+
+        // Assert
+        using var context = new KapitelShelfDBContext(this.dbOptions);
+        var book = await context.Books.SingleAsync(x => x.Id == result.ImportedBooks[0].Id);
+        Assert.Multiple(() =>
+        {
+            Assert.That(book.PageNumber, Is.EqualTo(350));
+            Assert.That(book.IsPageNumberEstimated, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Tests UpdateBookAsync only keeps the estimated mark while the page number is unchanged.
+    /// </summary>
+    /// <param name="wasEstimated">Whether the existing page number is estimated.</param>
+    /// <param name="pageNumber">The updated page number.</param>
+    /// <param name="isEstimated">Whether the updated page number is sent as estimated.</param>
+    /// <param name="expected">Whether the page number is estimated afterwards.</param>
+    /// <returns>A task.</returns>
+    [TestCase(true, 350, true, true)]
+    [TestCase(true, 350, false, false)]
+    [TestCase(true, 360, true, false)]
+    [TestCase(true, null, true, false)]
+    [TestCase(false, 350, true, false)]
+    public async Task UpdateBookAsync_UpdatesEstimatedPageNumber(bool wasEstimated, int? pageNumber, bool isEstimated, bool expected)
+    {
+        // Setup
+        var series = new SeriesModel { Id = Guid.NewGuid(), Name = "Series".Unique() };
+        var book = new BookModel
+        {
+            Id = Guid.NewGuid(),
+            Title = "Estimated".Unique(),
+            Description = "Description",
+            PageNumber = 350,
+            IsPageNumberEstimated = wasEstimated,
+            SeriesId = series.Id,
+        };
+
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            context.Series.Add(series);
+            context.Books.Add(book);
+            await context.SaveChangesAsync();
+        }
+
+        // Execute
+        var result = await this.testee.UpdateBookAsync(book.Id, new BookDTO
+        {
+            Id = book.Id,
+            Title = book.Title,
+            Description = book.Description,
+            PageNumber = pageNumber,
+            IsPageNumberEstimated = isEstimated,
+            Series = new SeriesDTO { Name = series.Name },
+        });
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result!.PageNumber, Is.EqualTo(pageNumber));
+            Assert.That(result.IsPageNumberEstimated, Is.EqualTo(expected));
+        });
+    }
+
+    /// <summary>
     /// Tests bulk import imports multiple books.
     /// </summary>
     /// <returns>A task.</returns>
@@ -3382,6 +3471,48 @@ public class BooksLogicTests
         {
             Assert.That(location.FileInfo!.Sha256, Is.EqualTo("new"));
             Assert.That(location.CloudStorageId, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// Tests that a replaced file updates the page number, unless it was set by the user.
+    /// </summary>
+    /// <param name="pageNumber">The existing page number.</param>
+    /// <param name="isEstimated">Whether the existing page number is estimated.</param>
+    /// <param name="newPageNumber">The page number of the new file.</param>
+    /// <param name="expected">The expected page number.</param>
+    /// <returns>A task.</returns>
+    [TestCase(null, false, 200, 200)]
+    [TestCase(100, true, 200, 200)]
+    [TestCase(100, true, null, 100)]
+    [TestCase(100, false, 200, 100)]
+    public async Task ImportBookAsync_UpdatesPageNumber_WhenFileIsReplaced(int? pageNumber, bool isEstimated, int? newPageNumber, int expected)
+    {
+        // Setup
+        var title = "PageReplace".Unique();
+        var bookId = await this.AddBook(title, null, null);
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            var existing = await context.Books.SingleAsync(x => x.Id == bookId);
+            existing.PageNumber = pageNumber;
+            existing.IsPageNumberEstimated = isEstimated;
+            await context.SaveChangesAsync();
+        }
+
+        var file = this.SetupImport(title, "new.epub");
+        var parsingResult = await this.bookParserManager.Parse(file);
+        parsingResult.Book.PageNumber = newPageNumber;
+        parsingResult.Book.IsPageNumberEstimated = newPageNumber is not null;
+
+        // Execute
+        await this.testee.ImportBookAsync(file, duplicateHandling: DuplicateHandlingDTO.ReplaceFile);
+
+        // Assert
+        var book = (await this.GetBooksByTitle(title)).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(book.PageNumber, Is.EqualTo(expected));
+            Assert.That(book.IsPageNumberEstimated, Is.EqualTo(isEstimated || pageNumber is null));
         });
     }
 

@@ -401,12 +401,18 @@ public class BooksLogic(
             }
         }
 
+        // a changed page number was set by the user, so it isn't an estimate anymore
+        var isPageNumberEstimated = bookDto.IsPageNumberEstimated
+            && book.IsPageNumberEstimated
+            && bookDto.PageNumber == book.PageNumber;
+
         // patch book root scalars
         context.Entry(book).CurrentValues.SetValues(new
         {
             bookDto.Title,
             bookDto.Description,
             bookDto.PageNumber,
+            IsPageNumberEstimated = isPageNumberEstimated,
             bookDto.ReleaseDate,
             bookDto.SeriesNumber,
             UpdatedAt = DateTime.UtcNow,
@@ -918,6 +924,13 @@ public class BooksLogic(
                 MimeType = cover.MimeType,
                 Sha256 = cover.Sha256,
             };
+        }
+
+        // keep page numbers that were set by the user
+        if (parsingResult.Book.PageNumber is not null && (book.PageNumber is null || book.IsPageNumberEstimated))
+        {
+            book.PageNumber = parsingResult.Book.PageNumber;
+            book.IsPageNumberEstimated = parsingResult.Book.IsPageNumberEstimated;
         }
 
         var savedFile = await this.bookStorage.Save(bookId, file);

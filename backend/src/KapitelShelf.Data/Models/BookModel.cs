@@ -37,6 +37,11 @@ public class BookModel
     public int? PageNumber { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the page number is only an estimate.
+    /// </summary>
+    public bool IsPageNumberEstimated { get; set; }
+
+    /// <summary>
     /// Gets or sets the series id.
     /// </summary>
     public Guid SeriesId { get; set; }

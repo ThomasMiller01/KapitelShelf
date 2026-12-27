@@ -11,14 +11,6 @@ import type { ReactNode } from "react";
 import { type ReactElement, useEffect, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 
-import { AiButton } from "../../../shared/components/AiButton";
-import { AutoComplete } from "../../../shared/components/base/AutoComplete";
-import FileUploadButton from "../../../shared/components/base/FileUploadButton";
-import ItemList from "../../../shared/components/base/ItemList";
-import { useApi } from "../../../shared/contexts/ApiProvider";
-import { useAiEnabled } from "../../settings/ai/hooks/useAiEnabled";
-import { useCoverImage } from "../hooks/useCoverImage";
-import { useMobile } from "../../../shared/hooks/useMobile";
 import type { MetadataDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import {
   type BookDTO,
@@ -26,16 +18,28 @@ import {
   type SeriesDTO,
   type TagDTO,
 } from "../../../lib/api/KapitelShelf.Api/api";
-import { useAiGenerateCategoriesTags } from "../hooks/api/useAiGenerateCategoriesTags";
-import { useProxyCover } from "../hooks/api/useProxyCover";
-import type { BookFormValues } from "../utils/BookSchema";
-import { BookSchema } from "../utils/BookSchema";
+import { AiButton } from "../../../shared/components/AiButton";
+import { AutoComplete } from "../../../shared/components/base/AutoComplete";
+import FileUploadButton from "../../../shared/components/base/FileUploadButton";
+import ItemList from "../../../shared/components/base/ItemList";
+import { useApi } from "../../../shared/contexts/ApiProvider";
+import { useMobile } from "../../../shared/hooks/useMobile";
 import { ImageTypes } from "../../../shared/utils/FileTypesUtils";
-import { BookFileUrl, RenameFile, UrlToFile } from "../../../shared/utils/FileUtils";
-import { toLocationTypeDTO } from "../../location/utils/LocationUtils";
+import {
+  BookFileUrl,
+  RenameFile,
+  UrlToFile,
+} from "../../../shared/utils/FileUtils";
 import { AuthorNames, ParseAuthorName } from "../../authors/utils/AuthorUtils";
 import EditableLocationDetails from "../../location/components/EditableLocationDetails";
+import { toLocationTypeDTO } from "../../location/utils/LocationUtils";
 import MetadataDialog from "../../metadata/components/MetadataDialog";
+import { useAiEnabled } from "../../settings/ai/hooks/useAiEnabled";
+import { useAiGenerateCategoriesTags } from "../hooks/api/useAiGenerateCategoriesTags";
+import { useProxyCover } from "../hooks/api/useProxyCover";
+import { useCoverImage } from "../hooks/useCoverImage";
+import type { BookFormValues } from "../utils/BookSchema";
+import { BookSchema } from "../utils/BookSchema";
 
 interface ActionProps {
   name: string;
@@ -109,6 +113,11 @@ const EditableBookDetails = ({
     });
   const [bookFile, setBookFile] = useState<File>();
 
+  // stays estimated until the user sets a page number
+  const [isPageNumberEstimated, setIsPageNumberEstimated] = useState(
+    initial?.isPageNumberEstimated ?? false,
+  );
+
   const onSubmit = (data: BookFormValues): void => {
     if (action === undefined || coverFile === undefined) {
       return;
@@ -119,6 +128,7 @@ const EditableBookDetails = ({
       description: data.description,
       releaseDate: data.releaseDate?.toISOString() ?? undefined,
       pageNumber: data.pageNumber ?? undefined,
+      isPageNumberEstimated,
       series: data.series ? ({ name: data.series } as SeriesDTO) : undefined,
       seriesNumber: data.seriesNumber ?? undefined,
       authors: data.authors?.flatMap((x) =>
@@ -164,6 +174,10 @@ const EditableBookDetails = ({
     const { tags: importedTags } = metadata;
     if (importedTags && importedTags.length > 0) {
       tags = importedTags;
+    }
+
+    if (metadata.pages !== undefined && metadata.pages !== null) {
+      setIsPageNumberEstimated(false);
     }
 
     // update the form values with the imported metadata
@@ -268,6 +282,10 @@ const EditableBookDetails = ({
                     render={({ field }) => (
                       <TextField
                         {...field}
+                        onChange={(event) => {
+                          setIsPageNumberEstimated(false);
+                          field.onChange(event);
+                        }}
                         label="Page Number"
                         variant="filled"
                         type="number"
@@ -294,7 +312,9 @@ const EditableBookDetails = ({
 
                 {/* Authors, the first one is the main author */}
                 <Stack direction="row" spacing={1} alignItems="start">
-                  <PersonIcon sx={{ mr: "5px !important" }} />
+                  <PersonIcon
+                    sx={{ mr: "5px !important", mt: "3px !important" }}
+                  />
                   <Controller
                     name="authors"
                     control={control}
@@ -302,6 +322,8 @@ const EditableBookDetails = ({
                       <ItemList
                         itemName="Author"
                         items={field.value?.map((x) => x ?? "")}
+                        variant="filled"
+                        square
                         onChange={field.onChange}
                         reorderable
                         useAutocomplete
