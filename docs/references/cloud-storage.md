@@ -68,7 +68,7 @@ Click a cloud storage to open its detail page. It shows the provider, owner, dir
 
 ## See Which Books Are from a Cloud Storage
 
-If the file of a book is from a cloud storage, its book page shows the provider next to the other details such as pages, author and series, for example **OneDrive**. Click it to open the storage.
+If the file of a book is from a cloud storage, its book page shows the provider below the tags, for example **OneDrive**. Click it to open the storage.
 
 - Books that are already in your library get this link with the next scan, if the storage contains exactly the same file.
 - If several storages contain the same file, the book stays linked to the first one.

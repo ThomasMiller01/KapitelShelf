@@ -19,15 +19,15 @@ import type { ReactNode } from "react";
 import { useMemo, type ReactElement } from "react";
 import { NavLink } from "react-router-dom";
 
+import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
-import { useCoverImage } from "../hooks/useCoverImage";
 import { useMobile } from "../../../shared/hooks/useMobile";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
-import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { AuthorNames } from "../../authors/utils/AuthorUtils";
 import { CloudStorageIcon } from "../../cloudstorage/components/CloudStorageIcon";
 import { CloudTypeToString } from "../../cloudstorage/utils/CloudStorageUtils";
 import LocationDetails from "../../location/components/LocationDetails";
+import { useCoverImage } from "../hooks/useCoverImage";
 import { EditableUserBookMetadata } from "./EditableUserBookMetadata";
 
 interface MetadataItemProps {
@@ -131,20 +131,6 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
             <MetadataGridItem icon={<CollectionsBookmarkIcon />}>
               {book.series?.name} #{book.seriesNumber}
             </MetadataGridItem>
-            {cloudStorageId && (
-              <MetadataGridItem
-                icon={<CloudStorageIcon type={cloudStorageType} />}
-              >
-                <Link
-                  component={NavLink}
-                  to={`/settings/cloudstorages/${cloudStorageId}`}
-                  color="inherit"
-                  underline="hover"
-                >
-                  {CloudTypeToString(cloudStorageType)}
-                </Link>
-              </MetadataGridItem>
-            )}
           </Grid>
 
           <Stack direction="row" spacing={1} mb="5px">
@@ -172,7 +158,7 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
             )}
           </Stack>
 
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} mb={2}>
             <LocalOfferIcon sx={{ mr: "5px !important" }} />
             <Stack
               direction="row"
@@ -196,7 +182,24 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
             )}
           </Stack>
 
-          <Stack spacing={4} mt={2.5}>
+          {cloudStorageId && (
+            <Grid container mt={1.5}>
+              <Link
+                component={NavLink}
+                to={`/settings/cloudstorages/${cloudStorageId}`}
+                color="secondary.main"
+                underline="hover"
+              >
+                <MetadataGridItem
+                  icon={<CloudStorageIcon type={cloudStorageType} />}
+                >
+                  {CloudTypeToString(cloudStorageType)}
+                </MetadataGridItem>
+              </Link>
+            </Grid>
+          )}
+
+          <Stack spacing={4} mt={1.5}>
             {/* Rating */}
             {book.rating && (
               <Stack direction="row" spacing={1} alignItems="center">
