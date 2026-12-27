@@ -742,6 +742,9 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.Property<bool>("IsIgnored")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("StorageId")
                         .HasColumnType("uuid");
 

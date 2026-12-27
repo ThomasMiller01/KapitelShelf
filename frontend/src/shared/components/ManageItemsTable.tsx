@@ -373,7 +373,8 @@ const ManageItemsToolbar: React.FC<ManageItemsToolbarProps> = ({
 
         <Stack
           direction="row"
-          spacing={1}
+          gap={1}
+          flexWrap="wrap"
           alignItems="center"
           justifyContent="end"
           sx={{ width: "100%" }}

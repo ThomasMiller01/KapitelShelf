@@ -246,7 +246,7 @@ public class BooksLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<BookDTO?> CreateBookAsync(CreateBookDTO createBookDTO)
+    public async Task<BookDTO?> CreateBookAsync(CreateBookDTO createBookDTO, bool allowDuplicate = false)
     {
         if (createBookDTO is null)
         {
@@ -254,8 +254,7 @@ public class BooksLogic(
         }
 
         // check for duplicate books
-        var duplicates = await this.GetDuplicatesAsync(this.mapper.CreateBookDtoToBookDto(createBookDTO));
-        if (duplicates.Any())
+        if (!allowDuplicate && (await this.GetDuplicatesAsync(this.mapper.CreateBookDtoToBookDto(createBookDTO))).Any())
         {
             throw new InvalidOperationException(StaticConstants.DuplicateExceptionKey);
         }
@@ -365,13 +364,6 @@ public class BooksLogic(
             return null;
         }
 
-        // check for other duplicate books
-        var duplicates = await this.GetDuplicatesAsync(bookDto);
-        if (duplicates.Any(x => x.Id != bookId))
-        {
-            throw new InvalidOperationException(StaticConstants.DuplicateExceptionKey);
-        }
-
         await using var context = await this.dbContextFactory.CreateDbContextAsync();
 
         var book = await context.Books
@@ -393,6 +385,20 @@ public class BooksLogic(
         if (book is null)
         {
             return null;
+        }
+
+        // check for other duplicate books, but still allow to edit books that are intentionally duplicated
+        var identityChanged = book.Title != bookDto.Title
+            || book.Location?.Url != bookDto.Location?.Url
+            || !AuthorNames(book.Authors.Select(x => (x.Author.FirstName, x.Author.LastName)))
+                .SetEquals(AuthorNames(bookDto.Authors.Select(x => (x.FirstName, x.LastName))));
+        if (identityChanged)
+        {
+            var duplicates = await this.GetDuplicatesAsync(bookDto);
+            if (duplicates.Any(x => x.Id != bookId))
+            {
+                throw new InvalidOperationException(StaticConstants.DuplicateExceptionKey);
+            }
         }
 
         // patch book root scalars
@@ -543,14 +549,16 @@ public class BooksLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<ImportResultDTO> ImportBookAsync(IFormFile file, Guid? userId = null)
+    public async Task<ImportResultDTO> ImportBookAsync(IFormFile file, Guid? userId = null, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting)
     {
+        ArgumentNullException.ThrowIfNull(file);
+
         if (this.bookParserManager.IsBulkFile(file))
         {
             return await this.ImportBulkBookAsync(file, userId);
         }
 
-        return await this.ImportSingleBookAsync(file);
+        return await this.ImportSingleBookAsync(file, duplicateHandling);
     }
 
     /// <inheritdoc/>
@@ -588,7 +596,7 @@ public class BooksLogic(
         }
         catch (InvalidOperationException ex) when (ex.Message == StaticConstants.DuplicateExceptionKey)
         {
-            importResult.Errors.Add($"{metadata.Title}: A book with this title (or location) already exists");
+            importResult.Errors.Add($"Already in your library: \"{metadata.Title}\"");
         }
 
         return importResult;
@@ -757,6 +765,12 @@ public class BooksLogic(
         return this.mapper.ReadingBookModelToReadingBookDto(readingBook);
     }
 
+    private static HashSet<string> AuthorNames(IEnumerable<(string FirstName, string LastName)> authors) =>
+        authors
+            .Select(x => $"{x.FirstName} {x.LastName}".Trim())
+            .Where(x => x.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Get the authors by their names in the given order, creating the missing ones.
     /// Authors without a name are ignored and every author is only returned once.
@@ -828,25 +842,113 @@ public class BooksLogic(
         var localUrl = book.Location?.Url;
 
 #pragma warning disable CS8602 // Dereference of a possibly null reference.
-        return await context.Books
+        var books = await context.Books
             .AsNoTracking()
             .Include(x => x.Location)
                 .ThenInclude(x => x.FileInfo)
+            .Include(x => x.Authors)
+                .ThenInclude(x => x.Author)
+            .AsSingleQuery()
             .Where(x =>
                 (x.Title == book.Title ||
                 (localUrl != null && x.Location.Url == localUrl)) &&
                 x.Id != book.Id)
             .ToListAsync();
 #pragma warning restore CS8602 // Dereference of a possibly null reference.
+
+        // books with the same title but different authors are different books
+        var authors = AuthorNames(book.Authors.Select(x => (x.FirstName, x.LastName)));
+        return books
+            .Where(x =>
+            {
+                if (localUrl != null && x.Location?.Url == localUrl)
+                {
+                    return true;
+                }
+
+                var otherAuthors = AuthorNames(x.Authors.Select(a => (a.Author.FirstName, a.Author.LastName)));
+                return authors.Count == 0 || otherAuthors.Count == 0 || authors.Overlaps(otherAuthors);
+            })
+            .ToList();
     }
 
-    private async Task<BookDTO> CreateBookFromParsingResult(BookParsingResult parsingResult, IFormFile? file)
+    private async Task<BookDTO> CreateBookFromFile(BookParsingResult parsingResult, IFormFile file)
+    {
+        // duplicates are already handled by the import
+        var bookDto = await this.CreateBookAsync(this.mapper.BookDtoToCreateBookDto(parsingResult.Book), allowDuplicate: true);
+        ArgumentNullException.ThrowIfNull(bookDto);
+
+        try
+        {
+            return await this.CompleteImportedBook(bookDto, parsingResult, file);
+        }
+        catch
+        {
+            // don't leave a book without its file behind
+            await this.DeleteBookAsync(bookDto.Id);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Set the file of an existing book, its previous file is deleted.
+    /// </summary>
+    private async Task SetBookFile(Guid bookId, BookParsingResult parsingResult, IFormFile file)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        var book = await context.Books
+            .Include(x => x.Cover)
+            .Include(x => x.Location)
+                .ThenInclude(x => x!.FileInfo)
+            .AsSingleQuery()
+            .SingleAsync(x => x.Id == bookId);
+
+        if (book.Cover is null && parsingResult.CoverFile is not null)
+        {
+            var cover = await this.bookStorage.Save(bookId, parsingResult.CoverFile);
+            book.Cover = new FileInfoModel
+            {
+                FilePath = cover.FilePath,
+                FileSizeBytes = cover.FileSizeBytes,
+                MimeType = cover.MimeType,
+                Sha256 = cover.Sha256,
+            };
+        }
+
+        var savedFile = await this.bookStorage.Save(bookId, file);
+
+        book.Location ??= new LocationModel { Type = LocationType.KapitelShelf };
+
+        // update the existing file info, because the new file can have the same path
+        var previousFilePath = book.Location.FileInfo?.FilePath;
+        book.Location.FileInfo ??= new FileInfoModel();
+        book.Location.FileInfo.FilePath = savedFile.FilePath;
+        book.Location.FileInfo.FileSizeBytes = savedFile.FileSizeBytes;
+        book.Location.FileInfo.MimeType = savedFile.MimeType;
+        book.Location.FileInfo.Sha256 = savedFile.Sha256;
+        book.UpdatedAt = DateTime.UtcNow;
+
+        await context.SaveChangesAsync();
+
+        if (previousFilePath is not null && previousFilePath != savedFile.FilePath)
+        {
+            this.bookStorage.DeleteFile(previousFilePath);
+        }
+    }
+
+    private async Task<BookDTO> CreateBookFromParsingResult(BookParsingResult parsingResult)
     {
         // create book
         var createBookDto = this.mapper.BookDtoToCreateBookDto(parsingResult.Book);
         var bookDto = await this.CreateBookAsync(createBookDto);
         ArgumentNullException.ThrowIfNull(bookDto);
 
+        return await this.CompleteImportedBook(bookDto, parsingResult, null);
+    }
+
+    private async Task<BookDTO> CompleteImportedBook(BookDTO bookDto, BookParsingResult parsingResult, IFormFile? file)
+    {
         // save cover file
         if (parsingResult.CoverFile is not null)
         {
@@ -922,9 +1024,13 @@ public class BooksLogic(
         return bookDto;
     }
 
-    private async Task<ImportResultDTO> ImportSingleBookAsync(IFormFile file)
+    private async Task<ImportResultDTO> ImportSingleBookAsync(IFormFile file, DuplicateHandlingDTO duplicateHandling)
     {
         var parsingResult = await this.bookParserManager.Parse(file);
+        if (string.IsNullOrWhiteSpace(parsingResult.Book.Title))
+        {
+            parsingResult.Book.Title = Path.GetFileNameWithoutExtension(file.FileName);
+        }
 
         var importResult = new ImportResultDTO
         {
@@ -933,19 +1039,51 @@ public class BooksLogic(
             ImportedBooks = [],
         };
 
-        try
+        var title = parsingResult.Book.Title;
+        var duplicates = duplicateHandling == DuplicateHandlingDTO.CreateNew
+            ? []
+            : await this.GetDuplicatesAsync(parsingResult.Book);
+
+        if (duplicates.Count == 0)
         {
-            var bookDto = await this.CreateBookFromParsingResult(parsingResult, file);
+            var bookDto = await this.CreateBookFromFile(parsingResult, file);
             importResult.ImportedBooks.Add(new ImportBookDTO
             {
                 Id = bookDto.Id,
                 Title = bookDto.Title,
             });
+            return importResult;
         }
-        catch (InvalidOperationException ex) when (ex.Message == StaticConstants.DuplicateExceptionKey)
+
+        if (duplicates.Count > 1)
         {
-            importResult.Errors.Add($"{parsingResult.Book.Title}: A book with this title (or location) already exists");
+            importResult.Errors.Add($"Already in your library multiple times: \"{title}\"");
+            importResult.ErrorReason = ImportErrorReasonDTO.MultipleBooks;
+            return importResult;
         }
+
+        var existingBook = duplicates[0];
+        if (existingBook.Location is not null && existingBook.Location.Type != LocationType.KapitelShelf)
+        {
+            // e.g. a physical or Kindle book
+            importResult.Errors.Add($"Already in your library with another location: \"{title}\"");
+            importResult.ErrorReason = ImportErrorReasonDTO.OtherLocation;
+            return importResult;
+        }
+
+        if (existingBook.Location?.FileInfo is not null && duplicateHandling != DuplicateHandlingDTO.ReplaceFile)
+        {
+            importResult.Errors.Add($"Already in your library with a different file: \"{title}\"");
+            importResult.ErrorReason = ImportErrorReasonDTO.DifferentFile;
+            return importResult;
+        }
+
+        await this.SetBookFile(existingBook.Id, parsingResult, file);
+        importResult.ImportedBooks.Add(new ImportBookDTO
+        {
+            Id = existingBook.Id,
+            Title = existingBook.Title,
+        });
 
         return importResult;
     }
@@ -964,7 +1102,7 @@ public class BooksLogic(
         {
             try
             {
-                var bookDto = await this.CreateBookFromParsingResult(bulkResult, null);
+                var bookDto = await this.CreateBookFromParsingResult(bulkResult);
                 importResult.ImportedBooks.Add(new ImportBookDTO
                 {
                     Id = bookDto.Id,
@@ -973,7 +1111,7 @@ public class BooksLogic(
             }
             catch (InvalidOperationException ex) when (ex.Message == StaticConstants.DuplicateExceptionKey)
             {
-                importResult.Errors.Add($"{bulkResult.Book.Title}: A book with this title (or location) already exists");
+                importResult.Errors.Add($"Already in your library: \"{bulkResult.Book.Title}\"");
             }
         }
 

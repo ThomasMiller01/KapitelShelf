@@ -1,5 +1,7 @@
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import LibraryAddIcon from "@mui/icons-material/LibraryAdd";
 import ReplayIcon from "@mui/icons-material/Replay";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import {
   Box,
@@ -14,6 +16,11 @@ import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 import { type ReactElement, useEffect, useState } from "react";
 
 import type { FailedCloudFileImportDTO } from "../../../lib/api/KapitelShelf.Api/api";
+import {
+  DuplicateHandlingDTO,
+  ImportErrorReasonDTO,
+} from "../../../lib/api/KapitelShelf.Api/api";
+import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { ManageItemsTable } from "../../../shared/components/ManageItemsTable";
@@ -69,6 +76,14 @@ const columns: GridColDef<FailedCloudFileImportDTO>[] = [
   },
 ];
 
+// the book exists once and already has a file, that can be replaced
+const canReplaceFile = ({ reason }: FailedCloudFileImportDTO): boolean =>
+  reason === ImportErrorReasonDTO.NUMBER_1;
+
+// the book already exists in any way
+const canImportAsNew = ({ reason }: FailedCloudFileImportDTO): boolean =>
+  reason !== undefined && reason !== ImportErrorReasonDTO.NUMBER_0;
+
 interface FailedImportsListProps {
   storageId: string;
 }
@@ -80,6 +95,7 @@ export const FailedImportsList = ({
     defaultPageSize: 15,
   });
   const [showIgnored, setShowIgnored] = useState(false);
+  const [replaceIds, setReplaceIds] = useState<string[]>([]);
 
   const { data, isLoading, isError, refetch, isPlaceholderData } =
     useFailedImports({ storageId, page, pageSize, ignored: showIgnored });
@@ -97,6 +113,15 @@ export const FailedImportsList = ({
       setItemsTableParams({ nextPage: lastPage });
     }
   }, [isPageMissing, lastPage]);
+
+  // an action is only available, if it can be used for all selected files
+  const isDisabledFor =
+    (isAllowed: (item: FailedCloudFileImportDTO) => boolean) =>
+    (selected: string[]): boolean =>
+      selected.length === 0 ||
+      !selected.every((id) =>
+        data?.items?.some((item) => item.id === id && isAllowed(item))
+      );
 
   if (isLoading) {
     return <LoadingCard delayed itemName="Failed Imports" small />;
@@ -170,8 +195,24 @@ export const FailedImportsList = ({
             {
               label: "Retry",
               icon: <ReplayIcon />,
-              action: retryImports,
+              action: (selected) => retryImports({ failedImportIds: selected }),
               disabled: (selected) => selected.length === 0,
+            },
+            {
+              label: "Replace File",
+              icon: <SwapHorizIcon />,
+              action: setReplaceIds,
+              disabled: isDisabledFor(canReplaceFile),
+            },
+            {
+              label: "Import as New Book",
+              icon: <LibraryAddIcon />,
+              action: (selected) =>
+                retryImports({
+                  failedImportIds: selected,
+                  duplicateHandling: DuplicateHandlingDTO.NUMBER_2,
+                }),
+              disabled: isDisabledFor(canImportAsNew),
             },
             ...(showIgnored
               ? []
@@ -186,6 +227,20 @@ export const FailedImportsList = ({
           ]}
         />
       )}
+      <ConfirmDialog
+        open={replaceIds.length > 0}
+        onCancel={() => setReplaceIds([])}
+        onConfirm={() => {
+          retryImports({
+            failedImportIds: replaceIds,
+            duplicateHandling: DuplicateHandlingDTO.NUMBER_1,
+          });
+          setReplaceIds([]);
+        }}
+        title="Replace File"
+        description="The current files of the existing books are deleted and replaced by the selected files. This action cannot be undone."
+        confirmText="Replace"
+      />
     </Box>
   );
 };

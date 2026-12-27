@@ -2226,6 +2226,10 @@ public class BooksLogicTests
         {
             Title = bookTitle,
             Description = "This is a duplicate book.",
+            Location = new CreateLocationDTO
+            {
+                Type = LocationTypeDTO.Physical,
+            },
             Categories = [],
             Tags = [],
             Series = new CreateSeriesDTO
@@ -3252,6 +3256,203 @@ public class BooksLogicTests
     }
 
     /// <summary>
+    /// Tests that the file is added to an existing book without a file, which keeps its metadata.
+    /// </summary>
+    /// <param name="hasLocation">Whether the book has a location without a file.</param>
+    /// <returns>A task.</returns>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ImportBookAsync_AddsFile_ToBookWithoutFile(bool hasLocation)
+    {
+        // Setup
+        var title = "Fileless".Unique();
+        var bookId = await this.AddBook(title, ("Jane", "Doe"), hasLocation ? new LocationModel { Type = LocationType.KapitelShelf } : null);
+
+        // Execute
+        var result = await this.testee.ImportBookAsync(this.SetupImport(title, "new.epub", ("jane", "doe")));
+
+        // Assert
+        var books = await this.GetBooksByTitle(title);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Errors, Is.Empty);
+            Assert.That(result.ImportedBooks.Single().Id, Is.EqualTo(bookId));
+            Assert.That(books, Has.Count.EqualTo(1));
+            Assert.That(books[0].Description, Is.EqualTo("Original"));
+            Assert.That(books[0].Location!.Type, Is.EqualTo(LocationType.KapitelShelf));
+            Assert.That(books[0].Location!.FileInfo!.FilePath, Is.EqualTo(Path.Combine(bookId.ToString(), "new.epub")));
+        });
+    }
+
+    /// <summary>
+    /// Tests that an existing file is only replaced when requested, also when the new file has the same name.
+    /// </summary>
+    /// <param name="fileName">The name of the new file.</param>
+    /// <returns>A task.</returns>
+    [TestCase("old.epub")]
+    [TestCase("new.epub")]
+    public async Task ImportBookAsync_ReplacesFile_OnlyWhenRequested(string fileName)
+    {
+        // Setup
+        var title = "Replace".Unique();
+        var bookId = Guid.NewGuid();
+        var oldPath = Path.Combine(bookId.ToString(), "old.epub");
+        await this.AddBook(title, ("Jane", "Doe"), CreateFileLocation(oldPath), bookId);
+        var file = this.SetupImport(title, fileName, ("Jane", "Doe"));
+
+        // Execute
+        var kept = await this.testee.ImportBookAsync(file);
+        var keptSha = (await this.GetBooksByTitle(title)).Single().Location!.FileInfo!.Sha256;
+        var replaced = await this.testee.ImportBookAsync(file, duplicateHandling: DuplicateHandlingDTO.ReplaceFile);
+        await this.testee.CleanupDatabase();
+
+        // Assert
+        var fileInfo = (await this.GetBooksByTitle(title)).Single().Location!.FileInfo!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(kept.Errors, Is.EqualTo([$"Already in your library with a different file: \"{title}\""]));
+            Assert.That(kept.ErrorReason, Is.EqualTo(ImportErrorReasonDTO.DifferentFile));
+            Assert.That(keptSha, Is.EqualTo("old"));
+            Assert.That(replaced.Errors, Is.Empty);
+            Assert.That(fileInfo.Sha256, Is.EqualTo("new"));
+            Assert.That(fileInfo.FilePath, Is.EqualTo(Path.Combine(bookId.ToString(), fileName)));
+        });
+        this.bookStorage.Received(fileName == "old.epub" ? 0 : 1).DeleteFile(oldPath);
+        this.bookStorage.DidNotReceive().DeleteFile(fileInfo.FilePath == oldPath ? oldPath : fileInfo.FilePath);
+    }
+
+    /// <summary>
+    /// Tests that books with another location type are never changed.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ImportBookAsync_KeepsBooksWithOtherLocation()
+    {
+        // Setup
+        var title = "Kindle".Unique();
+        await this.AddBook(title, null, new LocationModel { Type = LocationType.Kindle });
+
+        // Execute
+        var result = await this.testee.ImportBookAsync(this.SetupImport(title, "new.epub"), duplicateHandling: DuplicateHandlingDTO.ReplaceFile);
+
+        // Assert
+        var book = (await this.GetBooksByTitle(title)).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Errors, Has.Count.EqualTo(1));
+            Assert.That(result.ErrorReason, Is.EqualTo(ImportErrorReasonDTO.OtherLocation));
+            Assert.That(book.Location!.Type, Is.EqualTo(LocationType.Kindle));
+            Assert.That(book.Location!.FileInfo, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// Tests that a duplicate can be imported as a new book, and that both books can still be edited.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ImportBookAsync_CreatesNewBook_WhenRequested()
+    {
+        // Setup
+        var title = "New".Unique();
+        var existingId = await this.AddBook(title, null, CreateFileLocation($"{title}.epub"));
+
+        // Execute
+        var result = await this.testee.ImportBookAsync(this.SetupImport(title, "new.epub"), duplicateHandling: DuplicateHandlingDTO.CreateNew);
+
+        // Assert
+        var books = await this.GetBooksByTitle(title);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Errors, Is.Empty);
+            Assert.That(books, Has.Count.EqualTo(2));
+        });
+
+        var existing = await this.testee.GetBookByIdAsync(existingId);
+        existing!.Description = "Edited";
+        var edited = await this.testee.UpdateBookAsync(existingId, existing);
+        Assert.That(edited!.Description, Is.EqualTo("Edited"));
+
+        // it is not clear anymore to which book another file belongs
+        var third = await this.testee.ImportBookAsync(this.SetupImport(title, "third.epub"), duplicateHandling: DuplicateHandlingDTO.ReplaceFile);
+        Assert.Multiple(() =>
+        {
+            Assert.That(third.Errors, Is.EqualTo([$"Already in your library multiple times: \"{title}\""]));
+            Assert.That(third.ErrorReason, Is.EqualTo(ImportErrorReasonDTO.MultipleBooks));
+        });
+    }
+
+    /// <summary>
+    /// Tests that books with the same title but different authors are different books.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ImportBookAsync_CreatesNewBook_ForOtherAuthor()
+    {
+        // Setup
+        var title = "SameTitle".Unique();
+        await this.AddBook(title, ("Jane", "Doe"), null);
+
+        // Execute
+        var result = await this.testee.ImportBookAsync(this.SetupImport(title, "new.epub", ("John", "Smith")));
+
+        // Assert
+        var books = await this.GetBooksByTitle(title);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Errors, Is.Empty);
+            Assert.That(books, Has.Count.EqualTo(2));
+        });
+    }
+
+    /// <summary>
+    /// Tests that the file name is used, when the file has no title.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ImportBookAsync_UsesFileName_WithoutTitle()
+    {
+        // Setup
+        var name = "FileName".Unique();
+
+        // Execute
+        var result = await this.testee.ImportBookAsync(this.SetupImport(" ", $"{name}.epub"));
+
+        // Assert
+        Assert.That(result.ImportedBooks.Single().Title, Is.EqualTo(name));
+    }
+
+    /// <summary>
+    /// Tests that no book is left behind, when its file could not be saved.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ImportBookAsync_DeletesBook_WhenFileCannotBeSaved()
+    {
+        // Setup
+        var title = "Broken".Unique();
+        var file = this.SetupImport(title, "new.epub");
+        this.bookStorage.Save(Arg.Any<Guid>(), file).Returns(Task.FromException<FileInfoDTO>(new IOException("disk full")));
+
+        // Execute
+        var ex = Assert.ThrowsAsync<IOException>(() => this.testee.ImportBookAsync(file));
+
+        // Assert
+        var books = await this.GetBooksByTitle(title);
+        Assert.Multiple(() =>
+        {
+            Assert.That(ex!.Message, Is.EqualTo("disk full"));
+            Assert.That(books, Is.Empty);
+        });
+    }
+
+    private static LocationModel CreateFileLocation(string path) => new()
+    {
+        Type = LocationType.KapitelShelf,
+        FileInfo = new FileInfoModel { FilePath = path, FileSizeBytes = 1, MimeType = "application/epub+zip", Sha256 = "old" },
+    };
+
+    /// <summary>
     /// Helper for building a parsing result for test.
     /// </summary>
     private static BookParsingResult CreateParsingResult(string title, string? description = null, List<string>? categories = null, List<string>? tags = null)
@@ -3280,5 +3481,65 @@ public class BooksLogicTests
                 ],
             },
         };
+    }
+
+    private IFormFile SetupImport(string title, string fileName, (string First, string Last)? author = null)
+    {
+        var file = Substitute.For<IFormFile>();
+        file.FileName.Returns(fileName);
+
+        var parsingResult = CreateParsingResult(title);
+        if (author is not null)
+        {
+            parsingResult.Book.Authors = [new AuthorDTO { FirstName = author.Value.First, LastName = author.Value.Last }];
+        }
+
+        this.bookParserManager.IsBulkFile(file).Returns(false);
+        this.bookParserManager.Parse(file).Returns(Task.FromResult(parsingResult));
+        this.bookStorage.Save(Arg.Any<Guid>(), file).Returns(x => Task.FromResult(new FileInfoDTO
+        {
+            FilePath = Path.Combine(x.Arg<Guid>().ToString(), fileName),
+            FileSizeBytes = 2,
+            MimeType = "application/epub+zip",
+            Sha256 = "new",
+        }));
+
+        return file;
+    }
+
+    private async Task<Guid> AddBook(string title, (string First, string Last)? author, LocationModel? location, Guid? id = null)
+    {
+        using var context = new KapitelShelfDBContext(this.dbOptions);
+
+        var book = new BookModel
+        {
+            Id = id ?? Guid.NewGuid(),
+            Title = title,
+            Description = "Original",
+            Series = new SeriesModel { Name = "Series".Unique() },
+            Location = location,
+        };
+        if (author is not null)
+        {
+            var (first, last) = author.Value;
+            var model = await context.Authors.FirstOrDefaultAsync(x => x.FirstName == first && x.LastName == last)
+                ?? new AuthorModel { FirstName = first, LastName = last };
+            book.Authors.Add(new BookAuthorModel { Author = model });
+        }
+
+        context.Books.Add(book);
+        await context.SaveChangesAsync();
+        return book.Id;
+    }
+
+    private async Task<List<BookModel>> GetBooksByTitle(string title)
+    {
+        using var context = new KapitelShelfDBContext(this.dbOptions);
+        return await context.Books
+            .AsNoTracking()
+            .Include(x => x.Location)
+                .ThenInclude(x => x!.FileInfo)
+            .Where(x => x.Title == title)
+            .ToListAsync();
     }
 }

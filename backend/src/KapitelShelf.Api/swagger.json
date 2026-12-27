@@ -3367,6 +3367,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "duplicateHandling",
+            "in": "query",
+            "description": "What to do when the book already exists with another file.",
+            "schema": {
+              "$ref": "#/components/schemas/DuplicateHandlingDTO"
+            }
           }
         ],
         "requestBody": {
@@ -6611,6 +6619,16 @@
         "additionalProperties": false,
         "description": "Information about the automatically detected source language."
       },
+      "DuplicateHandlingDTO": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "description": "What to do with an imported file, when its book already exists with another file.",
+        "format": "int32"
+      },
       "ExternalProviderDTO": {
         "type": "object",
         "properties": {
@@ -6655,6 +6673,9 @@
             "type": "string",
             "description": "Gets or sets the import error message.",
             "nullable": true
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ImportErrorReasonDTO"
           },
           "failedAt": {
             "type": "string",
@@ -6767,6 +6788,17 @@
         "additionalProperties": false,
         "description": "The import book dto."
       },
+      "ImportErrorReasonDTO": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "integer",
+        "description": "The reason why a file could not be imported.",
+        "format": "int32"
+      },
       "ImportResultDTO": {
         "type": "object",
         "properties": {
@@ -6781,6 +6813,9 @@
             },
             "description": "Gets or sets any errors encountered during the import process.",
             "nullable": true
+          },
+          "errorReason": {
+            "$ref": "#/components/schemas/ImportErrorReasonDTO"
           },
           "importedBooks": {
             "type": "array",

@@ -3,6 +3,7 @@
 // </copyright>
 
 using KapitelShelf.Api.DTOs;
+using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.Logic.Interfaces.CloudStorages;
 using KapitelShelf.Api.Resources;
@@ -230,13 +231,14 @@ public class CloudStorageController(ILogger<CloudStorageController> logger, IClo
     /// </summary>
     /// <param name="storageId">The storage id.</param>
     /// <param name="failedImportIds">The ids of the failed imports to retry.</param>
+    /// <param name="duplicateHandling">What to do when the book already exists with another file.</param>
     /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpPut("storages/{storageId}/failed-imports/retry")]
-    public async Task<IActionResult> RetryFailedImports(Guid storageId, List<Guid> failedImportIds)
+    public async Task<IActionResult> RetryFailedImports(Guid storageId, List<Guid> failedImportIds, [FromQuery] DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting)
     {
         try
         {
-            await this.logic.RetryFailedImportsTask(storageId, failedImportIds);
+            await this.logic.RetryFailedImportsTask(storageId, failedImportIds, duplicateHandling);
             return NoContent();
         }
         catch (InvalidOperationException ex) when (ex.Message == StaticConstants.CloudStorageStorageNotFoundExceptionKey)

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using KapitelShelf.Api.DTOs;
+using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.FileInfo;
 using KapitelShelf.Data.Models.CloudStorage;
@@ -100,8 +101,9 @@ public interface ICloudStoragesLogic
     /// <param name="storage">The cloud storage.</param>
     /// <param name="fileInfo">The file info.</param>
     /// <param name="errorMessage">The error message.</param>
+    /// <param name="reason">The reason why the import failed.</param>
     /// <returns>A task.</returns>
-    Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage);
+    Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage, ImportErrorReasonDTO reason = ImportErrorReasonDTO.Other);
 
     /// <summary>
     /// Check if the import for this storage and file failed before.
@@ -135,17 +137,19 @@ public interface ICloudStoragesLogic
     /// <param name="storage">The cloud storage.</param>
     /// <param name="failedImportIds">The ids of the failed imports.</param>
     /// <param name="onFileRetried">Called after each file was retried with: (totalFiles, fileIndex).</param>
+    /// <param name="duplicateHandling">What to do when the book already exists with another file.</param>
     /// <returns>A task.</returns>
     /// <remarks>This method is possibly long running.</remarks>
-    Task RetryFailedImports(CloudStorageDTO storage, List<Guid> failedImportIds, Action<int, int>? onFileRetried = null);
+    Task RetryFailedImports(CloudStorageDTO storage, List<Guid> failedImportIds, Action<int, int>? onFileRetried = null, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting);
 
     /// <summary>
     /// Retry failed imports task. Ignored files are not ignored anymore.
     /// </summary>
     /// <param name="storageId">The storage id.</param>
     /// <param name="failedImportIds">The ids of the failed imports.</param>
+    /// <param name="duplicateHandling">What to do when the book already exists with another file.</param>
     /// <returns>A task.</returns>
-    Task RetryFailedImportsTask(Guid storageId, List<Guid> failedImportIds);
+    Task RetryFailedImportsTask(Guid storageId, List<Guid> failedImportIds, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting);
 
     /// <summary>
     /// Sync a single storage.

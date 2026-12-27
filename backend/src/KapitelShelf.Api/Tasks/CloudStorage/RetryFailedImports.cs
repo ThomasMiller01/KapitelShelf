@@ -2,6 +2,7 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.Tasks;
 using KapitelShelf.Api.Logic.Interfaces;
@@ -31,6 +32,11 @@ public class RetryFailedImports(
     /// </summary>
     public string FailedImportIds { private get; set; } = string.Empty;
 
+    /// <summary>
+    /// Sets what to do when a book already exists with another file.
+    /// </summary>
+    public string DuplicateHandling { private get; set; } = nameof(DuplicateHandlingDTO.KeepExisting);
+
     /// <inheritdoc/>
     public override async Task ExecuteTask(IJobExecutionContext context)
     {
@@ -53,7 +59,7 @@ public class RetryFailedImports(
             this.DataStore.SetProgress(JobKey(context), fileIndex, totalFiles);
         }
 
-        await this.logic.RetryFailedImports(storage, failedImportIds, onFileRetried: OnFileRetried);
+        await this.logic.RetryFailedImports(storage, failedImportIds, onFileRetried: OnFileRetried, duplicateHandling: Enum.Parse<DuplicateHandlingDTO>(this.DuplicateHandling));
     }
 
     /// <summary>
@@ -62,9 +68,10 @@ public class RetryFailedImports(
     /// <param name="scheduler">The scheduler.</param>
     /// <param name="storage">The storage.</param>
     /// <param name="failedImportIds">The ids of the failed imports.</param>
+    /// <param name="duplicateHandling">What to do when the book already exists with another file.</param>
     /// <param name="options">The task schedule options.</param>
     /// <returns>The job key.</returns>
-    public static async Task<string> Schedule(IScheduler scheduler, CloudStorageDTO storage, List<Guid> failedImportIds, TaskScheduleOptionsDTO? options = null)
+    public static async Task<string> Schedule(IScheduler scheduler, CloudStorageDTO storage, List<Guid> failedImportIds, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting, TaskScheduleOptionsDTO? options = null)
     {
         ArgumentNullException.ThrowIfNull(scheduler);
         ArgumentNullException.ThrowIfNull(storage);
@@ -82,6 +89,7 @@ public class RetryFailedImports(
         var job = internalTask.JobDetail
             .UsingJobData(nameof(StorageId), storage.Id.ToString())
             .UsingJobData(nameof(FailedImportIds), string.Join(',', failedImportIds))
+            .UsingJobData(nameof(DuplicateHandling), duplicateHandling.ToString())
             .Build();
 
         var trigger = internalTask.Trigger

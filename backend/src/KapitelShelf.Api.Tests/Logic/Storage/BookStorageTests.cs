@@ -47,15 +47,20 @@ public class BookStorageTests
     }
 
     /// <summary>
-    /// Tests Save creates a file and returns FileInfoDTO.
+    /// Tests Save creates a file and returns FileInfoDTO, also when the file name has characters that are not allowed.
     /// </summary>
+    /// <param name="fileName">The file name.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-    [Test]
-    public async Task Save_CreatesFileAndReturnsFileInfoDTO()
+    [TestCase("test.txt")]
+    [TestCase("Title: Subtitle.png")]
+    [TestCase("../test.txt")]
+    public async Task Save_CreatesFileAndReturnsFileInfoDTO(string fileName)
     {
         // Setup
+        ArgumentNullException.ThrowIfNull(fileName);
+
         var bookId = Guid.NewGuid();
-        var fileName = "test.txt";
+        var savedName = string.Join("_", fileName.Split(Path.GetInvalidFileNameChars()));
         var fileContent = "hello world";
         var fileBytes = Encoding.UTF8.GetBytes(fileContent);
 
@@ -77,7 +82,7 @@ public class BookStorageTests
         Assert.That(result, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.That(result.FilePath, Is.EqualTo(Path.Combine(bookId.ToString(), fileName)));
+            Assert.That(result.FilePath, Is.EqualTo(Path.Combine(bookId.ToString(), savedName)));
             Assert.That(result.FileSizeBytes, Is.EqualTo(fileBytes.Length));
             Assert.That(File.Exists(Path.Combine(tempDataDir, result.FilePath)), Is.True);
         });

@@ -68,18 +68,27 @@ Click a cloud storage to open its detail page. It shows the provider, owner, dir
 
 ## Resolve Failed Imports
 
-After each sync, KapitelShelf scans the storage for new books. Files that could not be imported are listed on the detail page, newest first. This includes files that were skipped because a book with the same title already exists. The number of failed imports is also shown on the Cloud Storages page.
+After each sync, KapitelShelf scans the storage for new books. Files that could not be imported are listed on the detail page, newest first. This includes files whose book is already in your library with a different file. The number of failed imports is also shown on the Cloud Storages page.
 
 If a file fails during a scan, you also get a notification. Open it and click **View Details** to go to the detail page.
 
 To resolve failed imports, select one or several files and choose an action:
 
-| Action     | Description                                                                                                                             |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Retry**  | Imports the files again as a [task](./tasks.md). Imported files disappear from the list, others stay with the new error.                |
-| **Ignore** | Hides files you don't want to import, such as duplicates. They stay in your cloud storage, and scans skip them unless they are changed. |
+| Action                 | Description                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Retry**              | Imports the files again as a [task](./tasks.md). Imported files disappear from the list, others stay with the new error.                |
+| **Replace File**       | Deletes the current file of the existing book and uses this file instead. The book keeps its metadata.                                  |
+| **Import as New Book** | Adds the file as a separate book, even if the book already exists.                                                                      |
+| **Ignore**             | Hides files you don't want to import, such as duplicates. They stay in your cloud storage, and scans skip them unless they are changed. |
+
+**Replace File** and **Import as New Book** are only available if the book is already in your library. **Replace File** also needs exactly one matching book that has a file. If you select several files, the action must fit all of them.
 
 To bring ignored files back, turn on **Show ignored**, select them and click **Retry**.
+
+A book is already in your library if it has the same title and shares an author. If the author is missing on one side, only the title is compared.
+
+- If the existing book has no file yet, the file is added to it automatically.
+- If the existing book is marked as a physical or Kindle book, for example, it is never changed. Use **Import as New Book** instead.
 
 You can also fix the file in your cloud storage. After the next sync and scan:
 

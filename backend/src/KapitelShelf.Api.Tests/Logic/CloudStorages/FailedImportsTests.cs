@@ -318,14 +318,47 @@ public class FailedImportsTests
         this.ImportReturns();
         this.booksLogic.ImportBookAsync(Arg.Is<IFormFile>(x => x.FileName == "error.epub")).ThrowsAsync(new InvalidDataException("new error"));
         this.booksLogic.ImportBookAsync(Arg.Is<IFormFile>(x => x.FileName == "existing.epub"))
-            .Returns(new ImportResultDTO { Errors = [DuplicateError], ImportedBooks = [] });
+            .Returns(new ImportResultDTO { Errors = [DuplicateError], ErrorReason = ImportErrorReasonDTO.DifferentFile, ImportedBooks = [] });
 
         // Execute
         await this.testee.RetryFailedImports(this.storage, [successId, errorId, existingId]);
 
         // Assert
         Assert.That(await this.ListedErrors(), Is.EqualTo([DuplicateError, "new error", "untouched"]));
+
+        var failedImports = await this.testee.GetFailedImports(this.storage.Id, 1, 15);
+        Assert.That(
+            failedImports!.Items.Select(x => x.Reason),
+            Is.EqualTo([ImportErrorReasonDTO.DifferentFile, ImportErrorReasonDTO.Other, ImportErrorReasonDTO.Other]));
         await this.AssertNoUnusedFileInfos();
+    }
+
+    /// <summary>
+    /// Tests that the reason of a failed import is saved by a scan, and reset when a retry fails with another error.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ScanAndRetry_UpdateReason()
+    {
+        // Setup
+        this.WriteFile("existing.epub");
+        this.booksLogic.ImportBookAsync(Arg.Any<IFormFile>())
+            .Returns(new ImportResultDTO { Errors = [DuplicateError], ErrorReason = ImportErrorReasonDTO.MultipleBooks });
+
+        // Execute
+        await this.testee.ScanStorageForBooks(this.storage);
+        var scanned = (await this.testee.GetFailedImports(this.storage.Id, 1, 15))!.Items.Single();
+
+        this.booksLogic.ImportBookAsync(Arg.Any<IFormFile>()).ThrowsAsync(new InvalidDataException("corrupt"));
+        await this.testee.RetryFailedImports(this.storage, [scanned.Id]);
+        var retried = (await this.testee.GetFailedImports(this.storage.Id, 1, 15))!.Items.Single();
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(scanned.Reason, Is.EqualTo(ImportErrorReasonDTO.MultipleBooks));
+            Assert.That(retried.Reason, Is.EqualTo(ImportErrorReasonDTO.Other));
+        });
     }
 
     /// <summary>

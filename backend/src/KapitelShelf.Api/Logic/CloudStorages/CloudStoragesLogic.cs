@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Text.Json;
 using KapitelShelf.Api.DTOs;
+using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.CloudStorage.RClone;
 using KapitelShelf.Api.DTOs.FileInfo;
@@ -308,7 +309,7 @@ public class CloudStoragesLogic(
     }
 
     /// <inheritdoc/>
-    public async Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage)
+    public async Task AddCloudFileImportFail(CloudStorageDTO storage, FileInfoDTO fileInfo, string errorMessage, ImportErrorReasonDTO reason = ImportErrorReasonDTO.Other)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(fileInfo);
@@ -320,6 +321,7 @@ public class CloudStoragesLogic(
             StorageId = storage.Id,
             FileInfo = this.mapper.FileInfoDtoToFileInfoModel(fileInfo),
             ErrorMessaget = errorMessage,
+            Reason = this.mapper.ImportErrorReasonDtoToImportErrorReason(reason),
             FailedAt = DateTime.UtcNow,
         };
 
@@ -387,7 +389,7 @@ public class CloudStoragesLogic(
     }
 
     /// <inheritdoc/>
-    public async Task RetryFailedImports(CloudStorageDTO storage, List<Guid> failedImportIds, Action<int, int>? onFileRetried = null)
+    public async Task RetryFailedImports(CloudStorageDTO storage, List<Guid> failedImportIds, Action<int, int>? onFileRetried = null, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(failedImportIds);
@@ -398,14 +400,14 @@ public class CloudStoragesLogic(
 
             for (int i = 0; i < failedImportIds.Count; i++)
             {
-                await this.RetryFailedImport(storage.Id, failedImportIds[i]);
+                await this.RetryFailedImport(storage.Id, failedImportIds[i], duplicateHandling);
                 onFileRetried?.Invoke(failedImportIds.Count, i);
             }
         });
     }
 
     /// <inheritdoc/>
-    public async Task RetryFailedImportsTask(Guid storageId, List<Guid> failedImportIds)
+    public async Task RetryFailedImportsTask(Guid storageId, List<Guid> failedImportIds, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting)
     {
         var storage = await this.GetStorage(storageId);
         if (storage is null)
@@ -420,7 +422,7 @@ public class CloudStoragesLogic(
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsIgnored, false));
 
         var scheduler = await this.schedulerFactory.GetScheduler();
-        await Tasks.CloudStorage.RetryFailedImports.Schedule(scheduler, storage, failedImportIds);
+        await Tasks.CloudStorage.RetryFailedImports.Schedule(scheduler, storage, failedImportIds, duplicateHandling);
     }
 
     /// <inheritdoc/>
@@ -592,10 +594,11 @@ public class CloudStoragesLogic(
                 }
 
                 string? error;
+                var reason = ImportErrorReasonDTO.Other;
                 try
                 {
                     // import book
-                    error = await this.ImportFile(file);
+                    (error, reason) = await this.ImportFile(file);
                 }
                 catch (Exception ex)
                 {
@@ -613,7 +616,7 @@ public class CloudStoragesLogic(
 
                 if (error is not null)
                 {
-                    await this.AddCloudFileImportFail(storage, fileInfo, error);
+                    await this.AddCloudFileImportFail(storage, fileInfo, error, reason);
                 }
 
                 onFileScanned?.Invoke(files.Count, j);
@@ -753,17 +756,17 @@ public class CloudStoragesLogic(
     /// <summary>
     /// Import a file.
     /// </summary>
-    /// <returns>The reason why the file was skipped, or null if it was imported.</returns>
-    private async Task<string?> ImportFile(IFormFile file)
+    /// <returns>The error and its reason, the error is null if the file was imported.</returns>
+    private async Task<(string? Error, ImportErrorReasonDTO Reason)> ImportFile(IFormFile file, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting)
     {
-        var result = await this.booksLogic.ImportBookAsync(file);
-        return result.Errors.Count > 0 ? string.Join("\n", result.Errors) : null;
+        var result = await this.booksLogic.ImportBookAsync(file, duplicateHandling: duplicateHandling);
+        return (result.Errors.Count > 0 ? string.Join("\n", result.Errors) : null, result.ErrorReason);
     }
 
     /// <summary>
     /// Import a file again that could not be imported before.
     /// </summary>
-    private async Task RetryFailedImport(Guid storageId, Guid failedImportId)
+    private async Task RetryFailedImport(Guid storageId, Guid failedImportId, DuplicateHandlingDTO duplicateHandling)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
@@ -779,7 +782,8 @@ public class CloudStoragesLogic(
             return;
         }
 
-        string? error;
+        string? error = null;
+        var reason = ImportErrorReasonDTO.Other;
         try
         {
             var file = fileInfo.FilePath.ToFile();
@@ -793,7 +797,10 @@ public class CloudStoragesLogic(
                     .SetProperty(x => x.FileSizeBytes, currentFileInfo.FileSizeBytes));
 
             var fileImported = await this.booksLogic.BookFileExists(file);
-            error = fileImported ? null : await this.ImportFile(file);
+            if (!fileImported)
+            {
+                (error, reason) = await this.ImportFile(file, duplicateHandling);
+            }
         }
         catch (Exception ex)
         {
@@ -807,10 +814,12 @@ public class CloudStoragesLogic(
             return;
         }
 
+        var reasonModel = this.mapper.ImportErrorReasonDtoToImportErrorReason(reason);
         await context.FailedCloudFileImports
             .Where(x => x.Id == failedImportId)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(x => x.ErrorMessaget, error)
+                .SetProperty(x => x.Reason, reasonModel)
                 .SetProperty(x => x.FailedAt, DateTime.UtcNow));
     }
 

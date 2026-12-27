@@ -40,6 +40,11 @@ public class FailedCloudFileImportModel
     public string ErrorMessaget { get; set; } = null!;
 
     /// <summary>
+    /// Gets or sets the reason why the import failed.
+    /// </summary>
+    public ImportErrorReason Reason { get; set; }
+
+    /// <summary>
     /// Gets or sets the date of the last failed import.
     /// </summary>
     public DateTime FailedAt { get; set; }

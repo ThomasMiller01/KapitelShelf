@@ -2,6 +2,7 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.CloudStorages;
@@ -49,12 +50,13 @@ public class RetryFailedImportsTests
         this.logic.GetStorage(storage.Id).Returns(storage);
         this.testee.StorageId = storage.Id;
         this.testee.FailedImportIds = string.Join(',', ids);
+        this.testee.DuplicateHandling = nameof(DuplicateHandlingDTO.ReplaceFile);
 
         // Execute
         await this.testee.ExecuteTask(Substitute.For<IJobExecutionContext>());
 
         // Assert
-        await this.logic.Received(1).RetryFailedImports(storage, Arg.Is<List<Guid>>(x => x.SequenceEqual(ids)), Arg.Any<Action<int, int>>());
+        await this.logic.Received(1).RetryFailedImports(storage, Arg.Is<List<Guid>>(x => x.SequenceEqual(ids)), Arg.Any<Action<int, int>>(), DuplicateHandlingDTO.ReplaceFile);
     }
 
     /// <summary>

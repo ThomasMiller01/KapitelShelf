@@ -723,6 +723,21 @@ export interface DetectedLanguage {
     'language'?: string | null;
 }
 /**
+ * What to do with an imported file, when its book already exists with another file.
+ * @export
+ * @enum {number}
+ */
+
+export const DuplicateHandlingDTO = {
+    NUMBER_0: 0,
+    NUMBER_1: 1,
+    NUMBER_2: 2
+} as const;
+
+export type DuplicateHandlingDTO = typeof DuplicateHandlingDTO[keyof typeof DuplicateHandlingDTO];
+
+
+/**
  * An external login provider.
  * @export
  * @interface ExternalProviderDTO
@@ -778,12 +793,20 @@ export interface FailedCloudFileImportDTO {
      */
     'errorMessage'?: string | null;
     /**
+     * 
+     * @type {ImportErrorReasonDTO}
+     * @memberof FailedCloudFileImportDTO
+     */
+    'reason'?: ImportErrorReasonDTO;
+    /**
      * Gets or sets the date of the last failed import.
      * @type {string}
      * @memberof FailedCloudFileImportDTO
      */
     'failedAt'?: string;
 }
+
+
 /**
  * The paginated result.
  * @export
@@ -902,6 +925,22 @@ export interface ImportBookDTO {
     'title'?: string | null;
 }
 /**
+ * The reason why a file could not be imported.
+ * @export
+ * @enum {number}
+ */
+
+export const ImportErrorReasonDTO = {
+    NUMBER_0: 0,
+    NUMBER_1: 1,
+    NUMBER_2: 2,
+    NUMBER_3: 3
+} as const;
+
+export type ImportErrorReasonDTO = typeof ImportErrorReasonDTO[keyof typeof ImportErrorReasonDTO];
+
+
+/**
  * Represents the result of an import operation, including details about the success or failure of the process.
  * @export
  * @interface ImportResultDTO
@@ -920,12 +959,20 @@ export interface ImportResultDTO {
      */
     'errors'?: Array<string> | null;
     /**
+     * 
+     * @type {ImportErrorReasonDTO}
+     * @memberof ImportResultDTO
+     */
+    'errorReason'?: ImportErrorReasonDTO;
+    /**
      * Gets or sets the successfully imported books, containing their IDs and titles.
      * @type {Array<ImportBookDTO>}
      * @memberof ImportResultDTO
      */
     'importedBooks'?: Array<ImportBookDTO> | null;
 }
+
+
 /**
  * The location dto.
  * @export
@@ -6061,11 +6108,12 @@ export const CloudStorageApiAxiosParamCreator = function (configuration?: Config
          * 
          * @summary Import files again that could not be imported.
          * @param {string} storageId The storage id.
+         * @param {DuplicateHandlingDTO} [duplicateHandling] What to do when the book already exists with another file.
          * @param {Array<string>} [requestBody] The ids of the failed imports to retry.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        cloudstorageStoragesStorageIdFailedImportsRetryPut: async (storageId: string, requestBody?: Array<string>, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        cloudstorageStoragesStorageIdFailedImportsRetryPut: async (storageId: string, duplicateHandling?: DuplicateHandlingDTO, requestBody?: Array<string>, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'storageId' is not null or undefined
             assertParamExists('cloudstorageStoragesStorageIdFailedImportsRetryPut', 'storageId', storageId)
             const localVarPath = `/cloudstorage/storages/{storageId}/failed-imports/retry`
@@ -6080,6 +6128,10 @@ export const CloudStorageApiAxiosParamCreator = function (configuration?: Config
             const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            if (duplicateHandling !== undefined) {
+                localVarQueryParameter['duplicateHandling'] = duplicateHandling;
+            }
 
 
     
@@ -6347,12 +6399,13 @@ export const CloudStorageApiFp = function(configuration?: Configuration) {
          * 
          * @summary Import files again that could not be imported.
          * @param {string} storageId The storage id.
+         * @param {DuplicateHandlingDTO} [duplicateHandling] What to do when the book already exists with another file.
          * @param {Array<string>} [requestBody] The ids of the failed imports to retry.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, requestBody, options);
+        async cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, duplicateHandling?: DuplicateHandlingDTO, requestBody?: Array<string>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, duplicateHandling, requestBody, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CloudStorageApi.cloudstorageStoragesStorageIdFailedImportsRetryPut']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -6500,12 +6553,13 @@ export const CloudStorageApiFactory = function (configuration?: Configuration, b
          * 
          * @summary Import files again that could not be imported.
          * @param {string} storageId The storage id.
+         * @param {DuplicateHandlingDTO} [duplicateHandling] What to do when the book already exists with another file.
          * @param {Array<string>} [requestBody] The ids of the failed imports to retry.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig): AxiosPromise<void> {
-            return localVarFp.cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, requestBody, options).then((request) => request(axios, basePath));
+        cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, duplicateHandling?: DuplicateHandlingDTO, requestBody?: Array<string>, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, duplicateHandling, requestBody, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -6652,13 +6706,14 @@ export class CloudStorageApi extends BaseAPI {
      * 
      * @summary Import files again that could not be imported.
      * @param {string} storageId The storage id.
+     * @param {DuplicateHandlingDTO} [duplicateHandling] What to do when the book already exists with another file.
      * @param {Array<string>} [requestBody] The ids of the failed imports to retry.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof CloudStorageApi
      */
-    public cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig) {
-        return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, requestBody, options).then((request) => request(this.axios, this.basePath));
+    public cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId: string, duplicateHandling?: DuplicateHandlingDTO, requestBody?: Array<string>, options?: RawAxiosRequestConfig) {
+        return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdFailedImportsRetryPut(storageId, duplicateHandling, requestBody, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

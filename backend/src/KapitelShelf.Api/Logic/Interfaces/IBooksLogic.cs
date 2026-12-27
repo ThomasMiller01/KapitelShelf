@@ -52,8 +52,9 @@ public interface IBooksLogic
     /// Creates a new book.
     /// </summary>
     /// <param name="createBookDTO">The dto containing information for the new book.</param>
+    /// <param name="allowDuplicate">Create the book, even if it already exists.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the created <see cref="BookDTO"/>; otherwise, <c>null</c> if creation failed.</returns>
-    Task<BookDTO?> CreateBookAsync(CreateBookDTO createBookDTO);
+    Task<BookDTO?> CreateBookAsync(CreateBookDTO createBookDTO, bool allowDuplicate = false);
 
     /// <summary>
     /// Delete books in bulk.
@@ -82,8 +83,10 @@ public interface IBooksLogic
     /// </summary>
     /// <param name="file">The file containing the book to import.</param>
     /// <param name="userId">The id of the user triggering this action.</param>
+    /// <param name="duplicateHandling">What to do when the book already exists with another file.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the <see cref="ImportResultDTO"/>.</returns>
-    Task<ImportResultDTO> ImportBookAsync(IFormFile file, Guid? userId = null);
+    /// <remarks>If the book already exists without a file, the file is always added to the existing book.</remarks>
+    Task<ImportResultDTO> ImportBookAsync(IFormFile file, Guid? userId = null, DuplicateHandlingDTO duplicateHandling = DuplicateHandlingDTO.KeepExisting);
 
     /// <summary>
     /// Imports a book from an asin.

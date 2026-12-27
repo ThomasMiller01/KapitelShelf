@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Globalization;
+using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.CloudStorage.RClone;
 using KapitelShelf.Data.Models.CloudStorage;
@@ -66,9 +67,24 @@ public sealed partial class Mapper
             Folder = $"/{folder.Replace(Path.DirectorySeparatorChar, '/')}",
             FileSizeBytes = model.FileInfo.FileSizeBytes,
             ErrorMessage = model.ErrorMessaget.Replace(cloudDataPath, string.Empty, StringComparison.Ordinal),
+            Reason = this.ImportErrorReasonToImportErrorReasonDto(model.Reason),
             FailedAt = model.FailedAt,
         };
     }
+
+    /// <summary>
+    /// Map an import error reason to an import error reason dto.
+    /// </summary>
+    /// <param name="reason">The import error reason.</param>
+    /// <returns>The import error reason dto.</returns>
+    public partial ImportErrorReasonDTO ImportErrorReasonToImportErrorReasonDto(ImportErrorReason reason);
+
+    /// <summary>
+    /// Map an import error reason dto to an import error reason.
+    /// </summary>
+    /// <param name="dto">The import error reason dto.</param>
+    /// <returns>The import error reason.</returns>
+    public partial ImportErrorReason ImportErrorReasonDtoToImportErrorReason(ImportErrorReasonDTO dto);
 
     /// <summary>
     /// Map a cloud type dto to a cloud type.
