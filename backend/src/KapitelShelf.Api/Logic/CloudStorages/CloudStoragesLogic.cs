@@ -581,6 +581,8 @@ public class CloudStoragesLogic(
                 var fileImported = await this.booksLogic.BookFileExists(file);
                 if (fileImported)
                 {
+                    await this.LinkBooksToStorage(storage.Id, fileInfo.Sha256);
+
                     // the book was added in another way, so there is nothing left to resolve
                     await this.DeleteFailedImports(x => x.StorageId == storage.Id && x.FileInfo.Sha256 == fileInfo.Sha256 && !x.IsIgnored);
                     continue;
@@ -617,6 +619,10 @@ public class CloudStoragesLogic(
                 if (error is not null)
                 {
                     await this.AddCloudFileImportFail(storage, fileInfo, error, reason);
+                }
+                else
+                {
+                    await this.LinkBooksToStorage(storage.Id, fileInfo.Sha256);
                 }
 
                 onFileScanned?.Invoke(files.Count, j);
@@ -764,6 +770,18 @@ public class CloudStoragesLogic(
     }
 
     /// <summary>
+    /// Remember for all books with this file that it is from the storage, unless they are already linked to one.
+    /// </summary>
+    private async Task LinkBooksToStorage(Guid storageId, string checksum)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        await context.Locations
+            .Where(x => x.CloudStorageId == null && x.FileInfo != null && x.FileInfo.Sha256 == checksum)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.CloudStorageId, storageId));
+    }
+
+    /// <summary>
     /// Import a file again that could not be imported before.
     /// </summary>
     private async Task RetryFailedImport(Guid storageId, Guid failedImportId, DuplicateHandlingDTO duplicateHandling)
@@ -800,6 +818,11 @@ public class CloudStoragesLogic(
             if (!fileImported)
             {
                 (error, reason) = await this.ImportFile(file, duplicateHandling);
+            }
+
+            if (error is null)
+            {
+                await this.LinkBooksToStorage(storageId, currentFileInfo.Sha256);
             }
         }
         catch (Exception ex)

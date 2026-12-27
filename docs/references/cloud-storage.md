@@ -66,6 +66,14 @@ Click a cloud storage to open its detail page. It shows the provider, owner, dir
 
 ![Cloud Storage Details](../.attachments/references/cloud-storage/storage_details.png)
 
+## See Which Books Are from a Cloud Storage
+
+If the file of a book is from a cloud storage, its book page shows the provider next to the other details such as pages, author and series, for example **OneDrive**. Click it to open the storage.
+
+- Books that are already in your library get this link with the next scan, if the storage contains exactly the same file.
+- If several storages contain the same file, the book stays linked to the first one.
+- The link is removed if you upload a different file for the book or delete the storage. The book itself is kept.
+
 ## Resolve Failed Imports
 
 After each sync, KapitelShelf scans the storage for new books. Files that could not be imported are listed on the detail page, newest first. This includes files whose book is already in your library with a different file. The number of failed imports is also shown on the Cloud Storages page.
@@ -81,13 +89,14 @@ To resolve failed imports, select one or several files and choose an action:
 | **Import as New Book** | Adds the file as a separate book, even if the book already exists.                                                                      |
 | **Ignore**             | Hides files you don't want to import, such as duplicates. They stay in your cloud storage, and scans skip them unless they are changed. |
 
-**Replace File** and **Import as New Book** are only available if the book is already in your library. **Replace File** also needs exactly one matching book that has a file. If you select several files, the action must fit all of them.
+**Replace File** and **Import as New Book** are only available if the book is already in your library. **Replace File** also needs exactly one matching book that has a file or a different author. If you select several files, the action must fit all of them.
 
 To bring ignored files back, turn on **Show ignored**, select them and click **Retry**.
 
-A book is already in your library if it has the same title and shares an author. If the author is missing on one side, only the title is compared.
+A book is already in your library if it has the same title, regardless of upper and lower case.
 
-- If the existing book has no file yet, the file is added to it automatically.
+- If the existing book has no file yet, the file is added to it automatically, unless the authors differ.
+- If the authors differ, the error shows both. Use **Replace File** if it is the same book, for example because the author is spelled differently, or **Import as New Book** if it is another book.
 - If the existing book is marked as a physical or Kindle book, for example, it is never changed. Use **Import as New Book** instead.
 
 You can also fix the file in your cloud storage. After the next sync and scan:

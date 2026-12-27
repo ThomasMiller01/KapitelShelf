@@ -15,7 +15,7 @@ public enum ImportErrorReasonDTO
     Other = 0,
 
     /// <summary>
-    /// The book already exists with a different file.
+    /// The book already exists with a different file or author, the file can be used for the existing book.
     /// </summary>
     DifferentFile = 1,
 

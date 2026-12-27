@@ -14,6 +14,7 @@ using KapitelShelf.Api.Resources;
 using KapitelShelf.Api.Settings;
 using KapitelShelf.Api.Utils;
 using KapitelShelf.Data;
+using KapitelShelf.Data.Models;
 using KapitelShelf.Data.Models.CloudStorage;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -362,6 +363,60 @@ public class FailedImportsTests
     }
 
     /// <summary>
+    /// Tests that books are linked to the storage of their file, when it is imported, retried or already imported.
+    /// </summary>
+    /// <param name="alreadyImported">Whether the file was imported before.</param>
+    /// <param name="retry">Whether the file is imported by a retry.</param>
+    /// <returns>A task.</returns>
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public async Task ScanAndRetry_LinkBooksToStorage(bool alreadyImported, bool retry)
+    {
+        // Setup
+        var content = "cloud".Unique();
+        this.WriteFile("book.epub", content);
+        var path = Path.Combine(this.cloudDirectory, "book.epub");
+        var checksum = path.ToFile().Checksum();
+        var bookLocationId = await this.AddLocation(checksum);
+        var otherLocationId = await this.AddLocation("other".Unique());
+
+        // Execute
+        if (retry)
+        {
+            this.ImportReturns(DuplicateError);
+            await this.testee.ScanStorageForBooks(this.storage);
+            Assert.That(await this.LinkedStorage(bookLocationId), Is.Null);
+        }
+
+        this.ImportReturns();
+        this.booksLogic.BookFileExists(Arg.Any<IFormFile>()).Returns(alreadyImported);
+        if (retry)
+        {
+            var failedImport = (await this.testee.GetFailedImports(this.storage.Id, 1, 15))!.Items.Single();
+            await this.testee.RetryFailedImports(this.storage, [failedImport.Id]);
+        }
+        else
+        {
+            await this.testee.ScanStorageForBooks(this.storage);
+        }
+
+        // Assert
+        var linkedStorage = await this.LinkedStorage(bookLocationId);
+        var otherStorage = await this.LinkedStorage(otherLocationId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(linkedStorage, Is.EqualTo(this.storage.Id));
+            Assert.That(otherStorage, Is.Null);
+        });
+
+        // the book is kept without the link when the storage is deleted
+        await this.testee.DeleteCloudStorage(this.storage.Id);
+        Assert.That(await this.LinkedStorage(bookLocationId), Is.Null);
+    }
+
+    /// <summary>
     /// Tests that files are skipped, if they are ignored while the retry is waiting.
     /// </summary>
     /// <returns>A task.</returns>
@@ -551,6 +606,25 @@ public class FailedImportsTests
     private void ImportReturns(params string[] errors) =>
         this.booksLogic.ImportBookAsync(Arg.Any<IFormFile>())
             .Returns(new ImportResultDTO { Errors = [.. errors], ImportedBooks = [] });
+
+    private async Task<Guid> AddLocation(string checksum)
+    {
+        using var context = new KapitelShelfDBContext(this.dbOptions);
+        var location = new LocationModel
+        {
+            Type = LocationType.KapitelShelf,
+            FileInfo = new FileInfoModel { FilePath = "book".Unique(), MimeType = "application/epub+zip", Sha256 = checksum },
+        };
+        context.Locations.Add(location);
+        await context.SaveChangesAsync();
+        return location.Id;
+    }
+
+    private async Task<Guid?> LinkedStorage(Guid locationId)
+    {
+        using var context = new KapitelShelfDBContext(this.dbOptions);
+        return (await context.Locations.AsNoTracking().SingleAsync(x => x.Id == locationId)).CloudStorageId;
+    }
 
     private async Task<Guid> AddFailedImport(string path, string error = "error")
     {

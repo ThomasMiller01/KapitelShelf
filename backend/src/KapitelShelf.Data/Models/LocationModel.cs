@@ -2,6 +2,8 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using KapitelShelf.Data.Models.CloudStorage;
+
 namespace KapitelShelf.Data.Models;
 
 /// <summary>
@@ -28,4 +30,14 @@ public class LocationModel
     /// Gets or sets the fileinfo.
     /// </summary>
     public FileInfoModel? FileInfo { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the cloud storage that contains the file.
+    /// </summary>
+    public Guid? CloudStorageId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the cloud storage that contains the file.
+    /// </summary>
+    public CloudStorageModel? CloudStorage { get; set; }
 }

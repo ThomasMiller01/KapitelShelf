@@ -169,6 +169,8 @@ public class BooksLogic(
             .Include(x => x.Location)
 #pragma warning disable CS8602 // Dereference of a possibly null reference.
                 .ThenInclude(x => x.FileInfo)
+            .Include(x => x.Location)
+                .ThenInclude(x => x.CloudStorage)
 #pragma warning restore CS8602 // Dereference of a possibly null reference.
             .Include(x => x.Categories)
                 .ThenInclude(x => x.Category)
@@ -389,9 +391,7 @@ public class BooksLogic(
 
         // check for other duplicate books, but still allow to edit books that are intentionally duplicated
         var identityChanged = book.Title != bookDto.Title
-            || book.Location?.Url != bookDto.Location?.Url
-            || !AuthorNames(book.Authors.Select(x => (x.Author.FirstName, x.Author.LastName)))
-                .SetEquals(AuthorNames(bookDto.Authors.Select(x => (x.FirstName, x.LastName))));
+            || book.Location?.Url != bookDto.Location?.Url;
         if (identityChanged)
         {
             var duplicates = await this.GetDuplicatesAsync(bookDto);
@@ -459,8 +459,13 @@ public class BooksLogic(
         }
         else
         {
+            // the file only stays linked to its cloud storage while it is unchanged
+            var fileUnchanged = bookDto.Location.FileInfo is not null
+                && book.Location?.FileInfo?.Sha256 == bookDto.Location.FileInfo.Sha256;
+
             book.Location = new LocationModel
             {
+                CloudStorageId = fileUnchanged ? book.Location?.CloudStorageId : null,
                 Type = this.mapper.LocationTypeDtoToLocationType(bookDto.Location.Type),
                 Url = bookDto.Location.Url,
                 FileInfo = bookDto.Location.FileInfo is null
@@ -474,6 +479,14 @@ public class BooksLogic(
                             Sha256 = bookDto.Location.FileInfo.Sha256,
                         },
             };
+
+            // a new file with the same name reuses the existing file info
+            if (book.Location.FileInfo is not null && !fileUnchanged)
+            {
+                book.Location.FileInfo.FileSizeBytes = bookDto.Location.FileInfo!.FileSizeBytes;
+                book.Location.FileInfo.MimeType = bookDto.Location.FileInfo.MimeType;
+                book.Location.FileInfo.Sha256 = bookDto.Location.FileInfo.Sha256;
+            }
         }
 
         // wipe & rebuild Categories (M:N)
@@ -842,7 +855,10 @@ public class BooksLogic(
         var localUrl = book.Location?.Url;
 
 #pragma warning disable CS8602 // Dereference of a possibly null reference.
-        var books = await context.Books
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
+#pragma warning disable CA1304 // Specify CultureInfo
+#pragma warning disable CA1311 // Specify a culture or use an invariant version
+        return await context.Books
             .AsNoTracking()
             .Include(x => x.Location)
                 .ThenInclude(x => x.FileInfo)
@@ -850,26 +866,14 @@ public class BooksLogic(
                 .ThenInclude(x => x.Author)
             .AsSingleQuery()
             .Where(x =>
-                (x.Title == book.Title ||
+                (x.Title.ToLower() == book.Title.ToLower() ||
                 (localUrl != null && x.Location.Url == localUrl)) &&
                 x.Id != book.Id)
             .ToListAsync();
+#pragma warning restore CA1311 // Specify a culture or use an invariant version
+#pragma warning restore CA1304 // Specify CultureInfo
+#pragma warning restore CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
 #pragma warning restore CS8602 // Dereference of a possibly null reference.
-
-        // books with the same title but different authors are different books
-        var authors = AuthorNames(book.Authors.Select(x => (x.FirstName, x.LastName)));
-        return books
-            .Where(x =>
-            {
-                if (localUrl != null && x.Location?.Url == localUrl)
-                {
-                    return true;
-                }
-
-                var otherAuthors = AuthorNames(x.Authors.Select(a => (a.Author.FirstName, a.Author.LastName)));
-                return authors.Count == 0 || otherAuthors.Count == 0 || authors.Overlaps(otherAuthors);
-            })
-            .ToList();
     }
 
     private async Task<BookDTO> CreateBookFromFile(BookParsingResult parsingResult, IFormFile file)
@@ -927,6 +931,7 @@ public class BooksLogic(
         book.Location.FileInfo.FileSizeBytes = savedFile.FileSizeBytes;
         book.Location.FileInfo.MimeType = savedFile.MimeType;
         book.Location.FileInfo.Sha256 = savedFile.Sha256;
+        book.Location.CloudStorageId = null;
         book.UpdatedAt = DateTime.UtcNow;
 
         await context.SaveChangesAsync();
@@ -1068,6 +1073,17 @@ public class BooksLogic(
             // e.g. a physical or Kindle book
             importResult.Errors.Add($"Already in your library with another location: \"{title}\"");
             importResult.ErrorReason = ImportErrorReasonDTO.OtherLocation;
+            return importResult;
+        }
+
+        // it could be another book with the same title, so also don't add the file to a book without a file
+        var authors = AuthorNames(parsingResult.Book.Authors.Select(x => (x.FirstName, x.LastName)));
+        var existingAuthors = AuthorNames(existingBook.Authors.Select(x => (x.Author.FirstName, x.Author.LastName)));
+        var differentAuthor = authors.Count > 0 && existingAuthors.Count > 0 && !authors.Overlaps(existingAuthors);
+        if (differentAuthor && duplicateHandling != DuplicateHandlingDTO.ReplaceFile)
+        {
+            importResult.Errors.Add($"Already in your library with a different author: \"{title}\" (library: {string.Join(", ", existingAuthors)}; file: {string.Join(", ", authors)})");
+            importResult.ErrorReason = ImportErrorReasonDTO.DifferentFile;
             return importResult;
         }
 

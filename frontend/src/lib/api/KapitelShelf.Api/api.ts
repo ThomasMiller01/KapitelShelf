@@ -455,6 +455,19 @@ export type CloudTypeDTO = typeof CloudTypeDTO[keyof typeof CloudTypeDTO];
 
 
 /**
+ * 
+ * @export
+ * @enum {number}
+ */
+
+export const CloudTypeDTONullable = {
+    NUMBER_0: 0
+} as const;
+
+export type CloudTypeDTONullable = typeof CloudTypeDTONullable[keyof typeof CloudTypeDTONullable];
+
+
+/**
  * Completes an external login that the mobile app started in the browser.
  * @export
  * @interface CompleteAppLoginDTO
@@ -1003,6 +1016,18 @@ export interface LocationDTO {
      * @memberof LocationDTO
      */
     'fileInfo'?: FileInfoDTO;
+    /**
+     * Gets or sets the id of the cloud storage that contains the file.
+     * @type {string}
+     * @memberof LocationDTO
+     */
+    'cloudStorageId'?: string | null;
+    /**
+     * 
+     * @type {CloudTypeDTONullable}
+     * @memberof LocationDTO
+     */
+    'cloudStorageType'?: CloudTypeDTONullable | null;
 }
 
 

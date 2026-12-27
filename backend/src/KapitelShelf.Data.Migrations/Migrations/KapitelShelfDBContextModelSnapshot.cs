@@ -815,6 +815,9 @@ namespace KapitelShelf.Data.Migrations.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("CloudStorageId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("FileInfoId")
                         .HasColumnType("uuid");
 
@@ -825,6 +828,8 @@ namespace KapitelShelf.Data.Migrations.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CloudStorageId");
 
                     b.HasIndex("FileInfoId");
 
@@ -1556,9 +1561,16 @@ namespace KapitelShelf.Data.Migrations.Migrations
 
             modelBuilder.Entity("KapitelShelf.Data.Models.LocationModel", b =>
                 {
+                    b.HasOne("KapitelShelf.Data.Models.CloudStorage.CloudStorageModel", "CloudStorage")
+                        .WithMany()
+                        .HasForeignKey("CloudStorageId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("KapitelShelf.Data.Models.FileInfoModel", "FileInfo")
                         .WithMany()
                         .HasForeignKey("FileInfoId");
+
+                    b.Navigation("CloudStorage");
 
                     b.Navigation("FileInfo");
                 });

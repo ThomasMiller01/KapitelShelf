@@ -8,6 +8,7 @@ using KapitelShelf.Api.DTOs.Author;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.BookParser;
 using KapitelShelf.Api.DTOs.Category;
+using KapitelShelf.Api.DTOs.CloudStorage;
 using KapitelShelf.Api.DTOs.FileInfo;
 using KapitelShelf.Api.DTOs.Location;
 using KapitelShelf.Api.DTOs.MetadataScraper;
@@ -3322,6 +3323,69 @@ public class BooksLogicTests
     }
 
     /// <summary>
+    /// Tests that a book stays linked to its cloud storage until it gets another file, also when that has the same name.
+    /// </summary>
+    /// <param name="newFileName">The name of the new file.</param>
+    /// <returns>A task.</returns>
+    [TestCase("old.epub")]
+    [TestCase("new.epub")]
+    public async Task UpdateBookAsync_KeepsCloudStorage_WhileFileIsUnchanged(string newFileName)
+    {
+        // Setup
+        var title = "Cloud".Unique();
+        var bookId = Guid.NewGuid();
+        var location = CreateCloudLocation(Path.Combine(bookId.ToString(), "old.epub"));
+        await this.AddBook(title, ("Jane", "Doe"), location, bookId);
+
+        // Execute
+        var book = await this.testee.GetBookByIdAsync(bookId);
+        book!.Description = "Edited";
+        book.Location!.CloudStorageId = Guid.NewGuid(); // is not trusted
+        await this.testee.UpdateBookAsync(bookId, book);
+        var edited = await this.testee.GetBookByIdAsync(bookId);
+
+        book.Location.FileInfo!.FilePath = Path.Combine(bookId.ToString(), newFileName);
+        book.Location.FileInfo.Sha256 = "new";
+        await this.testee.UpdateBookAsync(bookId, book);
+        var changed = await this.testee.GetBookByIdAsync(bookId);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(edited!.Description, Is.EqualTo("Edited"));
+            Assert.That(edited.Location!.CloudStorageId, Is.EqualTo(location.CloudStorage!.Id));
+            Assert.That(edited.Location.CloudStorageType, Is.EqualTo(CloudTypeDTO.OneDrive));
+            Assert.That(changed!.Location!.CloudStorageId, Is.Null);
+            Assert.That(changed.Location.CloudStorageType, Is.Null);
+            Assert.That(changed.Location.FileInfo!.Sha256, Is.EqualTo("new"));
+        });
+    }
+
+    /// <summary>
+    /// Tests that a replaced file is not linked to the cloud storage of the previous file.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ImportBookAsync_ClearsCloudStorage_WhenFileIsReplaced()
+    {
+        // Setup
+        var title = "CloudReplace".Unique();
+        var bookId = Guid.NewGuid();
+        await this.AddBook(title, ("Jane", "Doe"), CreateCloudLocation(Path.Combine(bookId.ToString(), "old.epub")), bookId);
+
+        // Execute
+        await this.testee.ImportBookAsync(this.SetupImport(title, "new.epub", ("Jane", "Doe")), duplicateHandling: DuplicateHandlingDTO.ReplaceFile);
+
+        // Assert
+        var location = (await this.GetBooksByTitle(title)).Single().Location!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(location.FileInfo!.Sha256, Is.EqualTo("new"));
+            Assert.That(location.CloudStorageId, Is.Null);
+        });
+    }
+
+    /// <summary>
     /// Tests that books with another location type are never changed.
     /// </summary>
     /// <returns>A task.</returns>
@@ -3383,25 +3447,67 @@ public class BooksLogicTests
     }
 
     /// <summary>
-    /// Tests that books with the same title but different authors are different books.
+    /// Tests that a file with an existing title but another author is only imported when requested.
     /// </summary>
+    /// <param name="hasFile">Whether the existing book has a file.</param>
     /// <returns>A task.</returns>
-    [Test]
-    public async Task ImportBookAsync_CreatesNewBook_ForOtherAuthor()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ImportBookAsync_ReturnsError_ForOtherAuthor(bool hasFile)
     {
         // Setup
         var title = "SameTitle".Unique();
-        await this.AddBook(title, ("Jane", "Doe"), null);
+        await this.AddBook(title, ("Jane", "Doe"), hasFile ? CreateFileLocation($"{title}.epub") : null);
+        var file = this.SetupImport(title.ToUpperInvariant(), "new.epub", ("John", "Smith"));
 
         // Execute
-        var result = await this.testee.ImportBookAsync(this.SetupImport(title, "new.epub", ("John", "Smith")));
+        var result = await this.testee.ImportBookAsync(file);
+        var kept = await this.GetBooksByTitle(title);
+        var replaced = await this.testee.ImportBookAsync(file, duplicateHandling: DuplicateHandlingDTO.ReplaceFile);
 
         // Assert
-        var books = await this.GetBooksByTitle(title);
+        var book = (await this.GetBooksByTitle(title)).Single();
         Assert.Multiple(() =>
         {
-            Assert.That(result.Errors, Is.Empty);
-            Assert.That(books, Has.Count.EqualTo(2));
+            Assert.That(
+                result.Errors,
+                Is.EqualTo([$"Already in your library with a different author: \"{title.ToUpperInvariant()}\" (library: Jane Doe; file: John Smith)"]));
+            Assert.That(result.ErrorReason, Is.EqualTo(ImportErrorReasonDTO.DifferentFile));
+            Assert.That(kept.Single().Location?.FileInfo?.Sha256, Is.EqualTo(hasFile ? "old" : null));
+            Assert.That(replaced.Errors, Is.Empty);
+            Assert.That(book.Location!.FileInfo!.Sha256, Is.EqualTo("new"));
+        });
+    }
+
+    /// <summary>
+    /// Tests that a title can only be used once, also with another author, but the authors of existing duplicates can be changed.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CreateAndUpdateBookAsync_ThrowOnSameTitle_ForOtherAuthor()
+    {
+        // Setup
+        var title = "OnlyOnce".Unique();
+        await this.AddBook(title, ("Jane", "Doe"), null);
+        var duplicateId = await this.AddBook(title, ("John", "Smith"), null);
+        var otherId = await this.AddBook("Other".Unique(), ("John", "Smith"), null);
+
+        // Execute
+        var duplicate = await this.testee.GetBookByIdAsync(duplicateId);
+        duplicate!.Authors = [new AuthorDTO { FirstName = "Jane", LastName = "Doe" }];
+        var updated = await this.testee.UpdateBookAsync(duplicateId, duplicate);
+
+        var other = await this.testee.GetBookByIdAsync(otherId);
+        other!.Title = title;
+        var updateError = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.UpdateBookAsync(otherId, other));
+        var createError = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.CreateBookAsync(new CreateBookDTO { Title = title }));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(updated!.Authors.Single().LastName, Is.EqualTo("Doe"));
+            Assert.That(updateError!.Message, Is.EqualTo(StaticConstants.DuplicateExceptionKey));
+            Assert.That(createError!.Message, Is.EqualTo(StaticConstants.DuplicateExceptionKey));
         });
     }
 
@@ -3451,6 +3557,18 @@ public class BooksLogicTests
         Type = LocationType.KapitelShelf,
         FileInfo = new FileInfoModel { FilePath = path, FileSizeBytes = 1, MimeType = "application/epub+zip", Sha256 = "old" },
     };
+
+    private static LocationModel CreateCloudLocation(string path)
+    {
+        var location = CreateFileLocation(path);
+        location.CloudStorage = new CloudStorageModel
+        {
+            CloudOwnerEmail = "owner".Unique(),
+            CloudOwnerName = "owner",
+            RCloneConfig = "rclone.conf",
+        };
+        return location;
+    }
 
     /// <summary>
     /// Helper for building a parsing result for test.

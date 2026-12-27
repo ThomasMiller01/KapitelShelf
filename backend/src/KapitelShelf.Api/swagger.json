@@ -6362,6 +6362,15 @@
         "description": "The cloud type dto.",
         "format": "int32"
       },
+      "CloudTypeDTONullable": {
+        "enum": [
+          0,
+          null
+        ],
+        "type": "integer",
+        "format": "int32",
+        "nullable": true
+      },
       "CompleteAppLoginDTO": {
         "required": [
           "code",
@@ -6847,6 +6856,15 @@
           },
           "fileInfo": {
             "$ref": "#/components/schemas/FileInfoDTO"
+          },
+          "cloudStorageId": {
+            "type": "string",
+            "description": "Gets or sets the id of the cloud storage that contains the file.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "cloudStorageType": {
+            "$ref": "#/components/schemas/CloudTypeDTONullable"
           }
         },
         "additionalProperties": false,

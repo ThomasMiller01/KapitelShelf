@@ -10,12 +10,14 @@ import {
   Chip,
   Divider,
   Grid,
+  Link,
   Rating,
   Stack,
   Typography,
 } from "@mui/material";
 import type { ReactNode } from "react";
 import { useMemo, type ReactElement } from "react";
+import { NavLink } from "react-router-dom";
 
 import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
 import { useCoverImage } from "../hooks/useCoverImage";
@@ -23,6 +25,8 @@ import { useMobile } from "../../../shared/hooks/useMobile";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { AuthorNames } from "../../authors/utils/AuthorUtils";
+import { CloudStorageIcon } from "../../cloudstorage/components/CloudStorageIcon";
+import { CloudTypeToString } from "../../cloudstorage/utils/CloudStorageUtils";
 import LocationDetails from "../../location/components/LocationDetails";
 import { EditableUserBookMetadata } from "./EditableUserBookMetadata";
 
@@ -54,6 +58,8 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
   const { coverImage, onLoadingError } = useCoverImage({ initial: book });
   const { profile } = useUserProfile();
   const authorNames = AuthorNames(book.authors);
+  const cloudStorageId = book.location?.cloudStorageId;
+  const cloudStorageType = book.location?.cloudStorageType ?? undefined;
 
   const currentUserBookMetadata = useMemo(() => {
     return book.userMetadata?.find((x) => x.userId === profile?.id);
@@ -125,6 +131,20 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
             <MetadataGridItem icon={<CollectionsBookmarkIcon />}>
               {book.series?.name} #{book.seriesNumber}
             </MetadataGridItem>
+            {cloudStorageId && (
+              <MetadataGridItem
+                icon={<CloudStorageIcon type={cloudStorageType} />}
+              >
+                <Link
+                  component={NavLink}
+                  to={`/settings/cloudstorages/${cloudStorageId}`}
+                  color="inherit"
+                  underline="hover"
+                >
+                  {CloudTypeToString(cloudStorageType)}
+                </Link>
+              </MetadataGridItem>
+            )}
           </Grid>
 
           <Stack direction="row" spacing={1} mb="5px">
