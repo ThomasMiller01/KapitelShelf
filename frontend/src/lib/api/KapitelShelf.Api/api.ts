@@ -657,6 +657,25 @@ export interface CreateLocationDTO {
 
 
 /**
+ * The create or update shelf dto.
+ * @export
+ * @interface CreateOrUpdateShelfDTO
+ */
+export interface CreateOrUpdateShelfDTO {
+    /**
+     * Gets or sets the name.
+     * @type {string}
+     * @memberof CreateOrUpdateShelfDTO
+     */
+    'name'?: string | null;
+    /**
+     * Gets or sets the description.
+     * @type {string}
+     * @memberof CreateOrUpdateShelfDTO
+     */
+    'description'?: string | null;
+}
+/**
  * The book dto.
  * @export
  * @interface CreateOrUpdateUserBookMetadataDTO
@@ -1646,6 +1665,55 @@ export interface SetupDTO {
      * @memberof SetupDTO
      */
     'password': string;
+}
+/**
+ * The shelf dto.
+ * @export
+ * @interface ShelfDTO
+ */
+export interface ShelfDTO {
+    /**
+     * Gets or sets the id.
+     * @type {string}
+     * @memberof ShelfDTO
+     */
+    'id'?: string;
+    /**
+     * Gets or sets the name.
+     * @type {string}
+     * @memberof ShelfDTO
+     */
+    'name'?: string | null;
+    /**
+     * Gets or sets the description.
+     * @type {string}
+     * @memberof ShelfDTO
+     */
+    'description'?: string | null;
+    /**
+     * 
+     * @type {UserDTO}
+     * @memberof ShelfDTO
+     */
+    'owner'?: UserDTO;
+    /**
+     * Gets or sets the users this shelf is shared with, without the owner.
+     * @type {Array<UserDTO>}
+     * @memberof ShelfDTO
+     */
+    'members'?: Array<UserDTO> | null;
+    /**
+     * Gets or sets the number of series on this shelf.
+     * @type {number}
+     * @memberof ShelfDTO
+     */
+    'totalSeries'?: number;
+    /**
+     * Gets or sets the last volumes with a cover of the first series.
+     * @type {Array<BookDTO>}
+     * @memberof ShelfDTO
+     */
+    'coverBooks'?: Array<BookDTO> | null;
 }
 /**
  * The sort direction enum.
@@ -9192,6 +9260,959 @@ export class SetupApi extends BaseAPI {
      */
     public setupPost(setupDTO?: SetupDTO, options?: RawAxiosRequestConfig) {
         return SetupApiFp(this.configuration).setupPost(setupDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
+ * ShelvesApi - axios parameter creator
+ * @export
+ */
+export const ShelvesApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * 
+         * @summary Get the own and shared shelves of a user.
+         * @param {string} [userId] The id of the current user.
+         * @param {string} [seriesId] Only get the shelves this series is on.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesGet: async (userId?: string, seriesId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/shelves`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+            if (seriesId !== undefined) {
+                localVarQueryParameter['seriesId'] = seriesId;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Create a shelf.
+         * @param {string} [userId] The id of the current user.
+         * @param {CreateOrUpdateShelfDTO} [createOrUpdateShelfDTO] The shelf to create.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesPost: async (userId?: string, createOrUpdateShelfDTO?: CreateOrUpdateShelfDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/shelves`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(createOrUpdateShelfDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Delete a shelf, but not its series. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdDelete: async (shelfId: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdDelete', 'shelfId', shelfId)
+            const localVarPath = `/shelves/{shelfId}`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Get a shelf by its id.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdGet: async (shelfId: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdGet', 'shelfId', shelfId)
+            const localVarPath = `/shelves/{shelfId}`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Remove a member from a shelf. The owner can remove everyone, members can only remove themselves.
+         * @param {string} shelfId The shelf id.
+         * @param {string} memberId The id of the member to remove.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdMembersMemberIdDelete: async (shelfId: string, memberId: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdMembersMemberIdDelete', 'shelfId', shelfId)
+            // verify required parameter 'memberId' is not null or undefined
+            assertParamExists('shelvesShelfIdMembersMemberIdDelete', 'memberId', memberId)
+            const localVarPath = `/shelves/{shelfId}/members/{memberId}`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)))
+                .replace(`{${"memberId"}}`, encodeURIComponent(String(memberId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Share a shelf with another user. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} memberId The id of the user to share the shelf with.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdMembersMemberIdPut: async (shelfId: string, memberId: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdMembersMemberIdPut', 'shelfId', shelfId)
+            // verify required parameter 'memberId' is not null or undefined
+            assertParamExists('shelvesShelfIdMembersMemberIdPut', 'memberId', memberId)
+            const localVarPath = `/shelves/{shelfId}/members/{memberId}`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)))
+                .replace(`{${"memberId"}}`, encodeURIComponent(String(memberId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Update a shelf. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {CreateOrUpdateShelfDTO} [createOrUpdateShelfDTO] The updated shelf.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdPut: async (shelfId: string, userId?: string, createOrUpdateShelfDTO?: CreateOrUpdateShelfDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdPut', 'shelfId', shelfId)
+            const localVarPath = `/shelves/{shelfId}`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(createOrUpdateShelfDTO, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Get the series of a shelf in their order on the shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {number} [page] The page number.
+         * @param {number} [pageSize] The page size.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdSeriesGet: async (shelfId: string, userId?: string, page?: number, pageSize?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdSeriesGet', 'shelfId', shelfId)
+            const localVarPath = `/shelves/{shelfId}/series`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+            if (page !== undefined) {
+                localVarQueryParameter['page'] = page;
+            }
+
+            if (pageSize !== undefined) {
+                localVarQueryParameter['pageSize'] = pageSize;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Remove a series from a shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdSeriesSeriesIdDelete: async (shelfId: string, seriesId: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdSeriesSeriesIdDelete', 'shelfId', shelfId)
+            // verify required parameter 'seriesId' is not null or undefined
+            assertParamExists('shelvesShelfIdSeriesSeriesIdDelete', 'seriesId', seriesId)
+            const localVarPath = `/shelves/{shelfId}/series/{seriesId}`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)))
+                .replace(`{${"seriesId"}}`, encodeURIComponent(String(seriesId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Move a series to another position on the shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {number} [position] The new position, starting at 0.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdSeriesSeriesIdPositionPut: async (shelfId: string, seriesId: string, userId?: string, position?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdSeriesSeriesIdPositionPut', 'shelfId', shelfId)
+            // verify required parameter 'seriesId' is not null or undefined
+            assertParamExists('shelvesShelfIdSeriesSeriesIdPositionPut', 'seriesId', seriesId)
+            const localVarPath = `/shelves/{shelfId}/series/{seriesId}/position`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)))
+                .replace(`{${"seriesId"}}`, encodeURIComponent(String(seriesId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+            if (position !== undefined) {
+                localVarQueryParameter['position'] = position;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Add a series to the end of a shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdSeriesSeriesIdPut: async (shelfId: string, seriesId: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'shelfId' is not null or undefined
+            assertParamExists('shelvesShelfIdSeriesSeriesIdPut', 'shelfId', shelfId)
+            // verify required parameter 'seriesId' is not null or undefined
+            assertParamExists('shelvesShelfIdSeriesSeriesIdPut', 'seriesId', seriesId)
+            const localVarPath = `/shelves/{shelfId}/series/{seriesId}`
+                .replace(`{${"shelfId"}}`, encodeURIComponent(String(shelfId)))
+                .replace(`{${"seriesId"}}`, encodeURIComponent(String(seriesId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * ShelvesApi - functional programming interface
+ * @export
+ */
+export const ShelvesApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = ShelvesApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * 
+         * @summary Get the own and shared shelves of a user.
+         * @param {string} [userId] The id of the current user.
+         * @param {string} [seriesId] Only get the shelves this series is on.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesGet(userId?: string, seriesId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<ShelfDTO>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesGet(userId, seriesId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Create a shelf.
+         * @param {string} [userId] The id of the current user.
+         * @param {CreateOrUpdateShelfDTO} [createOrUpdateShelfDTO] The shelf to create.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesPost(userId?: string, createOrUpdateShelfDTO?: CreateOrUpdateShelfDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ShelfDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesPost(userId, createOrUpdateShelfDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Delete a shelf, but not its series. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdDelete(shelfId: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdDelete(shelfId, userId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdDelete']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Get a shelf by its id.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdGet(shelfId: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ShelfDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdGet(shelfId, userId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Remove a member from a shelf. The owner can remove everyone, members can only remove themselves.
+         * @param {string} shelfId The shelf id.
+         * @param {string} memberId The id of the member to remove.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdMembersMemberIdDelete(shelfId: string, memberId: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdMembersMemberIdDelete(shelfId, memberId, userId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdMembersMemberIdDelete']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Share a shelf with another user. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} memberId The id of the user to share the shelf with.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdMembersMemberIdPut(shelfId: string, memberId: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdMembersMemberIdPut(shelfId, memberId, userId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdMembersMemberIdPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Update a shelf. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {CreateOrUpdateShelfDTO} [createOrUpdateShelfDTO] The updated shelf.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdPut(shelfId: string, userId?: string, createOrUpdateShelfDTO?: CreateOrUpdateShelfDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ShelfDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdPut(shelfId, userId, createOrUpdateShelfDTO, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Get the series of a shelf in their order on the shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {number} [page] The page number.
+         * @param {number} [pageSize] The page size.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdSeriesGet(shelfId: string, userId?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SeriesDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdSeriesGet(shelfId, userId, page, pageSize, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdSeriesGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Remove a series from a shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdSeriesSeriesIdDelete(shelfId: string, seriesId: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdSeriesSeriesIdDelete(shelfId, seriesId, userId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdSeriesSeriesIdDelete']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Move a series to another position on the shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {number} [position] The new position, starting at 0.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdSeriesSeriesIdPositionPut(shelfId: string, seriesId: string, userId?: string, position?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdSeriesSeriesIdPositionPut(shelfId, seriesId, userId, position, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdSeriesSeriesIdPositionPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Add a series to the end of a shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shelvesShelfIdSeriesSeriesIdPut(shelfId: string, seriesId: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shelvesShelfIdSeriesSeriesIdPut(shelfId, seriesId, userId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ShelvesApi.shelvesShelfIdSeriesSeriesIdPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * ShelvesApi - factory interface
+ * @export
+ */
+export const ShelvesApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = ShelvesApiFp(configuration)
+    return {
+        /**
+         * 
+         * @summary Get the own and shared shelves of a user.
+         * @param {string} [userId] The id of the current user.
+         * @param {string} [seriesId] Only get the shelves this series is on.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesGet(userId?: string, seriesId?: string, options?: RawAxiosRequestConfig): AxiosPromise<Array<ShelfDTO>> {
+            return localVarFp.shelvesGet(userId, seriesId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Create a shelf.
+         * @param {string} [userId] The id of the current user.
+         * @param {CreateOrUpdateShelfDTO} [createOrUpdateShelfDTO] The shelf to create.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesPost(userId?: string, createOrUpdateShelfDTO?: CreateOrUpdateShelfDTO, options?: RawAxiosRequestConfig): AxiosPromise<ShelfDTO> {
+            return localVarFp.shelvesPost(userId, createOrUpdateShelfDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Delete a shelf, but not its series. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdDelete(shelfId: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.shelvesShelfIdDelete(shelfId, userId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Get a shelf by its id.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdGet(shelfId: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<ShelfDTO> {
+            return localVarFp.shelvesShelfIdGet(shelfId, userId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Remove a member from a shelf. The owner can remove everyone, members can only remove themselves.
+         * @param {string} shelfId The shelf id.
+         * @param {string} memberId The id of the member to remove.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdMembersMemberIdDelete(shelfId: string, memberId: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.shelvesShelfIdMembersMemberIdDelete(shelfId, memberId, userId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Share a shelf with another user. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} memberId The id of the user to share the shelf with.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdMembersMemberIdPut(shelfId: string, memberId: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.shelvesShelfIdMembersMemberIdPut(shelfId, memberId, userId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Update a shelf. Only its owner can do this.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {CreateOrUpdateShelfDTO} [createOrUpdateShelfDTO] The updated shelf.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdPut(shelfId: string, userId?: string, createOrUpdateShelfDTO?: CreateOrUpdateShelfDTO, options?: RawAxiosRequestConfig): AxiosPromise<ShelfDTO> {
+            return localVarFp.shelvesShelfIdPut(shelfId, userId, createOrUpdateShelfDTO, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Get the series of a shelf in their order on the shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} [userId] The id of the current user.
+         * @param {number} [page] The page number.
+         * @param {number} [pageSize] The page size.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdSeriesGet(shelfId: string, userId?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): AxiosPromise<SeriesDTOPagedResult> {
+            return localVarFp.shelvesShelfIdSeriesGet(shelfId, userId, page, pageSize, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Remove a series from a shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdSeriesSeriesIdDelete(shelfId: string, seriesId: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.shelvesShelfIdSeriesSeriesIdDelete(shelfId, seriesId, userId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Move a series to another position on the shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {number} [position] The new position, starting at 0.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdSeriesSeriesIdPositionPut(shelfId: string, seriesId: string, userId?: string, position?: number, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.shelvesShelfIdSeriesSeriesIdPositionPut(shelfId, seriesId, userId, position, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Add a series to the end of a shelf.
+         * @param {string} shelfId The shelf id.
+         * @param {string} seriesId The series id.
+         * @param {string} [userId] The id of the current user.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shelvesShelfIdSeriesSeriesIdPut(shelfId: string, seriesId: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.shelvesShelfIdSeriesSeriesIdPut(shelfId, seriesId, userId, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * ShelvesApi - object-oriented interface
+ * @export
+ * @class ShelvesApi
+ * @extends {BaseAPI}
+ */
+export class ShelvesApi extends BaseAPI {
+    /**
+     * 
+     * @summary Get the own and shared shelves of a user.
+     * @param {string} [userId] The id of the current user.
+     * @param {string} [seriesId] Only get the shelves this series is on.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesGet(userId?: string, seriesId?: string, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesGet(userId, seriesId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Create a shelf.
+     * @param {string} [userId] The id of the current user.
+     * @param {CreateOrUpdateShelfDTO} [createOrUpdateShelfDTO] The shelf to create.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesPost(userId?: string, createOrUpdateShelfDTO?: CreateOrUpdateShelfDTO, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesPost(userId, createOrUpdateShelfDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Delete a shelf, but not its series. Only its owner can do this.
+     * @param {string} shelfId The shelf id.
+     * @param {string} [userId] The id of the current user.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdDelete(shelfId: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdDelete(shelfId, userId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Get a shelf by its id.
+     * @param {string} shelfId The shelf id.
+     * @param {string} [userId] The id of the current user.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdGet(shelfId: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdGet(shelfId, userId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Remove a member from a shelf. The owner can remove everyone, members can only remove themselves.
+     * @param {string} shelfId The shelf id.
+     * @param {string} memberId The id of the member to remove.
+     * @param {string} [userId] The id of the current user.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdMembersMemberIdDelete(shelfId: string, memberId: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdMembersMemberIdDelete(shelfId, memberId, userId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Share a shelf with another user. Only its owner can do this.
+     * @param {string} shelfId The shelf id.
+     * @param {string} memberId The id of the user to share the shelf with.
+     * @param {string} [userId] The id of the current user.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdMembersMemberIdPut(shelfId: string, memberId: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdMembersMemberIdPut(shelfId, memberId, userId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Update a shelf. Only its owner can do this.
+     * @param {string} shelfId The shelf id.
+     * @param {string} [userId] The id of the current user.
+     * @param {CreateOrUpdateShelfDTO} [createOrUpdateShelfDTO] The updated shelf.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdPut(shelfId: string, userId?: string, createOrUpdateShelfDTO?: CreateOrUpdateShelfDTO, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdPut(shelfId, userId, createOrUpdateShelfDTO, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Get the series of a shelf in their order on the shelf.
+     * @param {string} shelfId The shelf id.
+     * @param {string} [userId] The id of the current user.
+     * @param {number} [page] The page number.
+     * @param {number} [pageSize] The page size.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdSeriesGet(shelfId: string, userId?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdSeriesGet(shelfId, userId, page, pageSize, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Remove a series from a shelf.
+     * @param {string} shelfId The shelf id.
+     * @param {string} seriesId The series id.
+     * @param {string} [userId] The id of the current user.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdSeriesSeriesIdDelete(shelfId: string, seriesId: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdSeriesSeriesIdDelete(shelfId, seriesId, userId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Move a series to another position on the shelf.
+     * @param {string} shelfId The shelf id.
+     * @param {string} seriesId The series id.
+     * @param {string} [userId] The id of the current user.
+     * @param {number} [position] The new position, starting at 0.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdSeriesSeriesIdPositionPut(shelfId: string, seriesId: string, userId?: string, position?: number, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdSeriesSeriesIdPositionPut(shelfId, seriesId, userId, position, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Add a series to the end of a shelf.
+     * @param {string} shelfId The shelf id.
+     * @param {string} seriesId The series id.
+     * @param {string} [userId] The id of the current user.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ShelvesApi
+     */
+    public shelvesShelfIdSeriesSeriesIdPut(shelfId: string, seriesId: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return ShelvesApiFp(this.configuration).shelvesShelfIdSeriesSeriesIdPut(shelfId, seriesId, userId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

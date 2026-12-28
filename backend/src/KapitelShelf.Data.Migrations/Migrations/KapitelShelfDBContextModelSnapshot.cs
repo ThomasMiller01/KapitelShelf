@@ -976,6 +976,63 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.ToTable("Settings");
                 });
 
+            modelBuilder.Entity("KapitelShelf.Data.Models.Shelves.ShelfMemberModel", b =>
+                {
+                    b.Property<Guid>("ShelfId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ShelfId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ShelfMembers");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.Shelves.ShelfModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Shelves");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.Shelves.ShelfSeriesModel", b =>
+                {
+                    b.Property<Guid>("ShelfId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ShelfId", "SeriesId");
+
+                    b.HasIndex("SeriesId");
+
+                    b.ToTable("ShelfSeries");
+                });
+
             modelBuilder.Entity("KapitelShelf.Data.Models.TagModel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1615,6 +1672,55 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("KapitelShelf.Data.Models.Shelves.ShelfMemberModel", b =>
+                {
+                    b.HasOne("KapitelShelf.Data.Models.Shelves.ShelfModel", "Shelf")
+                        .WithMany("Members")
+                        .HasForeignKey("ShelfId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KapitelShelf.Data.Models.User.UserModel", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Shelf");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.Shelves.ShelfModel", b =>
+                {
+                    b.HasOne("KapitelShelf.Data.Models.User.UserModel", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.Shelves.ShelfSeriesModel", b =>
+                {
+                    b.HasOne("KapitelShelf.Data.Models.SeriesModel", "Series")
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KapitelShelf.Data.Models.Shelves.ShelfModel", "Shelf")
+                        .WithMany("Series")
+                        .HasForeignKey("ShelfId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Series");
+
+                    b.Navigation("Shelf");
+                });
+
             modelBuilder.Entity("KapitelShelf.Data.Models.User.UserBookMetadataModel", b =>
                 {
                     b.HasOne("KapitelShelf.Data.Models.BookModel", "Book")
@@ -1794,6 +1900,13 @@ namespace KapitelShelf.Data.Migrations.Migrations
             modelBuilder.Entity("KapitelShelf.Data.Models.SeriesModel", b =>
                 {
                     b.Navigation("Books");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.Shelves.ShelfModel", b =>
+                {
+                    b.Navigation("Members");
+
+                    b.Navigation("Series");
                 });
 
             modelBuilder.Entity("KapitelShelf.Data.Models.TagModel", b =>

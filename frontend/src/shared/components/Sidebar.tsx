@@ -7,6 +7,7 @@ import HomeIcon from "@mui/icons-material/Home";
 import LibraryBooksIcon from "@mui/icons-material/LibraryBooks";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import SettingsIcon from "@mui/icons-material/Settings";
+import ShelvesIcon from "@mui/icons-material/Shelves";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
 import TuneIcon from "@mui/icons-material/Tune";
 import type { SxProps, Theme } from "@mui/material";
@@ -59,6 +60,13 @@ export const Sidebar = ({ open, onClose }: SidebarProps): ReactElement => {
             onClose={isMobile ? onClose : undefined}
             showChildrenAlways={false}
           >
+            <SidebarLinkItem
+              name="Shelves"
+              icon={<ShelvesIcon />}
+              link="/library/shelves"
+              onClose={isMobile ? onClose : undefined}
+              nestingLevel={1}
+            />
             <SidebarLinkItem
               name="Watchlist"
               icon={<TrackChangesIcon />}
@@ -183,9 +191,10 @@ const SidebarLinkItem = ({
     .map((child: any) => child.props.link)
     .filter(Boolean);
 
-  const shouldShowChildren =
-    pathname.startsWith(link) ||
-    childLinks.some((childLink) => pathname.startsWith(childLink));
+  const isChildActive = childLinks.some((childLink) =>
+    pathname.startsWith(childLink),
+  );
+  const shouldShowChildren = pathname.startsWith(link) || isChildActive;
 
   return (
     <>
@@ -202,7 +211,11 @@ const SidebarLinkItem = ({
           sx={{
             borderRadius: "20px",
             "&.active": {
-              backgroundColor: highlightActive ? "action.selected" : undefined,
+              // only highlight the child, if its link starts with this link
+              backgroundColor:
+                highlightActive && !isChildActive
+                  ? "action.selected"
+                  : undefined,
             },
           }}
         >

@@ -14,6 +14,7 @@ import {
   SeriesApi,
   SettingsApi,
   SetupApi,
+  ShelvesApi,
   TagsApi,
   TasksApi,
   TranslationApi,
@@ -37,6 +38,7 @@ export interface ApiClients {
   cloudstorages: CloudStorageApi;
   onedrive: OneDriveApi;
   settings: SettingsApi;
+  shelves: ShelvesApi;
   watchlist: WatchlistApi;
   notifications: NotificationsApi;
   hooks: HooksApi;
@@ -92,6 +94,7 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       cloudstorages: new CloudStorageApi(config),
       onedrive: new OneDriveApi(config),
       settings: new SettingsApi(config),
+      shelves: new ShelvesApi(config),
       watchlist: new WatchlistApi(config),
       notifications: new NotificationsApi(config),
       hooks: new HooksApi(config),

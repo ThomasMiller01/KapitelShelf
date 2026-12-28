@@ -10,6 +10,7 @@ using KapitelShelf.Api.Mappings;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Data;
 using KapitelShelf.Data.Models;
+using KapitelShelf.Data.Models.Shelves;
 using KapitelShelf.Data.Models.User;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -1016,6 +1017,55 @@ public class SeriesLogicTests
                 .FirstOrDefaultAsync(s => s.Id == targetId);
             Assert.That(target, Is.Not.Null);
             Assert.That(target!.Books.Any(b => b.Id == book.Id), Is.True);
+        }
+    }
+
+    /// <summary>
+    /// Tests MergeSeries replaces the source series with the target on shelves, without adding the target twice.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    [Test]
+    public async Task MergeSeries_ReplacesSourceOnShelves()
+    {
+        // Setup
+        SeriesModel NewSeries() => new() { Id = Guid.NewGuid(), Name = "Series".Unique() };
+        var (source1, source2, target, other) = (NewSeries(), NewSeries(), NewSeries(), NewSeries());
+
+        ShelfModel NewShelf(params SeriesModel[] series) => new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "Shelf".Unique(),
+            Owner = new UserModel { Username = "User".Unique() },
+            Series = series.Select((x, i) => new ShelfSeriesModel { Series = x, Position = i }).ToList(),
+        };
+        var withoutTarget = NewShelf(source1, other, source2);
+        var withTarget = NewShelf(source1, other, target);
+
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            context.Shelves.AddRange(withoutTarget, withTarget);
+            await context.SaveChangesAsync();
+        }
+
+        // Execute
+        await this.testee.MergeSeries(target.Id, [source1.Id, source2.Id]);
+
+        // Assert
+        using (var context = new KapitelShelfDBContext(this.dbOptions))
+        {
+            async Task<List<Guid>> GetSeriesIds(ShelfModel shelf) => await context.ShelfSeries
+                .Where(x => x.ShelfId == shelf.Id)
+                .OrderBy(x => x.Position)
+                .Select(x => x.SeriesId)
+                .ToListAsync();
+
+            var idsWithoutTarget = await GetSeriesIds(withoutTarget);
+            var idsWithTarget = await GetSeriesIds(withTarget);
+            Assert.Multiple(() =>
+            {
+                Assert.That(idsWithoutTarget, Is.EqualTo(new[] { target.Id, other.Id }));
+                Assert.That(idsWithTarget, Is.EqualTo(new[] { other.Id, target.Id }));
+            });
         }
     }
 

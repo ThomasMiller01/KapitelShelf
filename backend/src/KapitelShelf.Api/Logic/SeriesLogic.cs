@@ -13,6 +13,7 @@ using KapitelShelf.Api.Mappings;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Data;
 using KapitelShelf.Data.Models;
+using KapitelShelf.Data.Models.Shelves;
 using Microsoft.EntityFrameworkCore;
 
 [assembly: InternalsVisibleTo("KapitelShelf.Api.Tests")]
@@ -347,6 +348,28 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
         }
 
         targetSeries.UpdatedAt = DateTime.UtcNow;
+
+        // the target series takes the place of the source series on shelves
+        var shelvesWithTarget = await context.ShelfSeries
+            .Where(x => x.SeriesId == targetSeriesId)
+            .Select(x => x.ShelfId)
+            .ToHashSetAsync();
+
+        var sourceShelfSeries = await context.ShelfSeries
+            .AsNoTracking()
+            .Where(x => sourceSeriesIds.Contains(x.SeriesId))
+            .OrderBy(x => x.Position)
+            .ToListAsync();
+
+        foreach (var shelfSeries in sourceShelfSeries.Where(x => shelvesWithTarget.Add(x.ShelfId)))
+        {
+            context.ShelfSeries.Add(new ShelfSeriesModel
+            {
+                ShelfId = shelfSeries.ShelfId,
+                SeriesId = targetSeriesId,
+                Position = shelfSeries.Position,
+            });
+        }
 
         await context.SaveChangesAsync();
 
