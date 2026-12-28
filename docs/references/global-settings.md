@@ -10,6 +10,12 @@ Global settings affect the entire KapitelShelf instance rather than a single use
 | --------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
 | Automatic watchlist updates | `false` | Check for new volumes throughout the day. See [Watchlist](./watchlist.md#refresh-the-watchlist). |
 
+## Metadata
+
+| Setting              | Default | Description                                                                                            | Note                                 |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Google Books API Key | _empty_ | Required to import metadata from Google. See [Set Up Google Books](./metadata.md#set-up-google-books). | Only administrators can see the key. |
+
 ## Cloud Storage
 
 | Setting                | Default | Description                                                                 | Note                                                                              |

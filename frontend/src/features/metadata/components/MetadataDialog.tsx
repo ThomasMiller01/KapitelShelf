@@ -11,9 +11,10 @@ import {
   Grid,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
-import { type ReactElement, useEffect, useState } from "react";
+import { type ReactElement, useEffect, useMemo, useState } from "react";
 
 import { useMobile } from "../../../shared/hooks/useMobile";
 import { useSetting } from "../../../shared/hooks/useSetting";
@@ -21,6 +22,7 @@ import {
   type MetadataDTO,
   MetadataSources,
 } from "../../../lib/api/KapitelShelf.Api/api";
+import { useAvailableMetadataSources } from "../hooks/api/useAvailableMetadataSources";
 import { MetadataSourceToString } from "../utils/MetadataUtils";
 import MetadataList from "./MetadataList";
 
@@ -82,6 +84,18 @@ const MetadataDialog = ({
     });
   };
 
+  // google needs an api key, the other sources always work
+  const { data: availableSources } = useAvailableMetadataSources(open);
+  const googleAvailable =
+    availableSources?.includes(MetadataSources.NUMBER_1) ?? false;
+  const activeSources = useMemo(
+    () =>
+      selectedSources.filter(
+        (source) => source !== MetadataSources.NUMBER_1 || googleAvailable
+      ),
+    [selectedSources, googleAvailable]
+  );
+
   return (
     <Dialog
       open={open}
@@ -112,7 +126,12 @@ const MetadataDialog = ({
           {/* Google */}
           <MetadataSourceItem
             source={MetadataSources.NUMBER_1}
-            selected={selectedSources.includes(MetadataSources.NUMBER_1)}
+            selected={activeSources.includes(MetadataSources.NUMBER_1)}
+            disabledReason={
+              googleAvailable
+                ? undefined
+                : "An administrator has to add a Google Books API key in the settings first."
+            }
             onClick={() => handleSourceClick(MetadataSources.NUMBER_1)}
           />
 
@@ -133,7 +152,7 @@ const MetadataDialog = ({
         <MetadataList
           title={lockedInTitle}
           onClick={onConfirm}
-          sources={selectedSources}
+          sources={activeSources}
         />
       </DialogContent>
       <DialogActions>
@@ -146,23 +165,32 @@ const MetadataDialog = ({
 interface MetadataSourceItemProps {
   source: number;
   selected: boolean;
+  // the source cannot be used, when set
+  disabledReason?: string;
   onClick: () => void;
 }
 
 const MetadataSourceItem = ({
   source,
   selected,
+  disabledReason,
   onClick,
 }: MetadataSourceItemProps): ReactElement => (
-  <Chip
-    icon={selected ? <CheckIcon /> : <RemoveIcon />}
-    label={MetadataSourceToString[source]}
-    onClick={onClick}
-    variant={selected ? "filled" : "outlined"}
-    color="primary"
-    size="small"
-    sx={{ my: "4px !important" }}
-  />
+  <Tooltip title={disabledReason}>
+    {/* disabled elements do not trigger tooltips */}
+    <span>
+      <Chip
+        icon={selected ? <CheckIcon /> : <RemoveIcon />}
+        label={MetadataSourceToString[source]}
+        onClick={onClick}
+        disabled={disabledReason !== undefined}
+        variant={selected ? "filled" : "outlined"}
+        color="primary"
+        size="small"
+        sx={{ my: "4px !important" }}
+      />
+    </span>
+  </Tooltip>
 );
 
 export default MetadataDialog;

@@ -1,9 +1,11 @@
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { Box, Button, Collapse, Typography } from "@mui/material";
+import { Box, Button, Collapse, Stack, Typography } from "@mui/material";
 import { type ReactElement, type ReactNode, useState } from "react";
 
 interface SettingGroupProps {
   title: string;
+  // shown in front of the title
+  icon?: ReactNode;
   // hides settings that are rarely needed, until they are expanded
   collapsible?: boolean;
   children: ReactNode;
@@ -14,6 +16,7 @@ interface SettingGroupProps {
  */
 export const SettingGroup = ({
   title,
+  icon,
   collapsible = false,
   children,
 }: SettingGroupProps): ReactElement => {
@@ -23,14 +26,17 @@ export const SettingGroup = ({
 
   return (
     <Box sx={{ mt: 2 }}>
-      <Typography
-        variant="overline"
-        component="h3"
-        color="text.secondary"
-        sx={{ px: 2, lineHeight: 2 }}
+      <Stack
+        direction="row"
+        spacing={0.75}
+        alignItems="center"
+        sx={{ px: 2, color: "text.secondary" }}
       >
-        {title}
-      </Typography>
+        {icon}
+        <Typography variant="overline" component="h3" sx={{ lineHeight: 2 }}>
+          {title}
+        </Typography>
+      </Stack>
       <Collapse in={isOpen}>{children}</Collapse>
       {collapsible && (
         <Box sx={{ pl: 2.5 }}>

@@ -103,7 +103,7 @@ public class SettingsLogicTests
         await context.SaveChangesAsync();
 
         // Execute
-        var result = await this.testee.GetSettingsAsync();
+        var result = await this.testee.GetSettingsAsync(includeSecrets: true);
         var setting = await context.Settings.FirstOrDefaultAsync(x => x.Key == model.Key);
 
         // Assert
@@ -114,6 +114,26 @@ public class SettingsLogicTests
             Assert.That(setting.Value, Is.EqualTo(model.Value));
             Assert.That(setting.Type, Is.EqualTo(model.Type));
         });
+    }
+
+    /// <summary>
+    /// Tests <see cref="SettingsLogic.GetSettingsAsync"/> only returns secrets when requested.
+    /// </summary>
+    /// <param name="includeSecrets">Whether to include secrets.</param>
+    /// <returns>A task.</returns>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task GetSettingsAsync_ReturnsSecrets_OnlyWhenIncluded(bool includeSecrets)
+    {
+        // Setup
+        var key = StaticConstants.DynamicSettingMetadataGoogleBooksApiKey;
+        await new DynamicSettingsManager(this.dbContextFactory, this.mapper).AddIfNotExists(key, "api-key");
+
+        // Execute
+        var result = await this.testee.GetSettingsAsync(includeSecrets);
+
+        // Assert
+        Assert.That(result.Any(x => x.Key == key), Is.EqualTo(includeSecrets));
     }
 
     /// <summary>

@@ -24,6 +24,25 @@ public class MetadataController(ILogger<MetadataController> logger, IMetadataLog
     private readonly IMetadataLogic logic = logic;
 
     /// <summary>
+    /// Fetch the metadata sources that can be used with the current configuration.
+    /// </summary>
+    /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
+    [HttpGet("sources")]
+    public async Task<ActionResult<List<MetadataSources>>> GetAvailableSources()
+    {
+        try
+        {
+            var sources = await this.logic.GetAvailableSourcesAsync();
+            return Ok(sources);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Error fetching available metadata sources");
+            return StatusCode(500, new { error = "An unexpected error occurred." });
+        }
+    }
+
+    /// <summary>
     /// Fetch the metadata for a book from the specified source.
     /// </summary>
     /// <param name="source">The source from which to fetch the metadata.</param>
@@ -37,12 +56,17 @@ public class MetadataController(ILogger<MetadataController> logger, IMetadataLog
             var metadata = await this.logic.ScrapeFromSourceAsnyc(source, title);
             return Ok(metadata);
         }
+        catch (InvalidOperationException ex) when (ex.Message == StaticConstants.MetadataSourceNotConfiguredKey)
+        {
+            return Conflict(new { error = $"{source.ToSourceName()} is not configured." });
+        }
         catch (HttpRequestException ex) when (ex.Message == StaticConstants.MetadataScrapingBlockedKey)
         {
             return StatusCode(403, new { error = $"Access to {source.ToSourceName()} was blocked, possibly due to bot detection." });
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            this.logger.LogWarning(ex, "Could not fetch metadata from: '{Source}'", source);
             return StatusCode(403, new { error = $"Could not fetch metadata from {source.ToSourceName()}." });
         }
         catch (Exception ex)

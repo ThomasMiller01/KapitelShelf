@@ -21,7 +21,7 @@ interface BaseSettingItemProps {
 type SettingItemProps = BaseSettingItemProps &
   (
     | { type: "boolean" }
-    | { type: "string"; placeholder?: string }
+    | { type: "string"; placeholder?: string; secret?: boolean }
     | { type: "enum"; options?: Array<{ value: string; label: ReactNode }> }
     | {
         type: "list{string}-as-boolean";
@@ -64,7 +64,11 @@ export const SettingItem: React.FC<SettingItemProps> = (props) => {
         <EnumSetting {...control} options={props.options} />
       )}
       {props.type === "string" && (
-        <StringSetting {...control} placeholder={props.placeholder} />
+        <StringSetting
+          {...control}
+          placeholder={props.placeholder}
+          secret={props.secret}
+        />
       )}
     </SettingRow>
   );
