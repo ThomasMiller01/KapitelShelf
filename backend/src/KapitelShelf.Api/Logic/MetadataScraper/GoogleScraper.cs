@@ -5,31 +5,51 @@
 using System.Text.Json;
 using KapitelShelf.Api.DTOs.MetadataScraper;
 using KapitelShelf.Api.Extensions;
+using KapitelShelf.Api.Logic.Interfaces;
+using KapitelShelf.Api.Resources;
 
 namespace KapitelShelf.Api.Logic.MetadataScraper;
 
 /// <summary>
 /// The Google metadata scraper.
 /// </summary>
-public class GoogleScraper(HttpClient httpClient) : MetadataScraperBase
+/// <param name="settingsManager">The dynamic settings manager.</param>
+/// <param name="httpClient">The http client.</param>
+public class GoogleScraper(IDynamicSettingsManager settingsManager, HttpClient httpClient) : MetadataScraperBase
 {
+    private readonly IDynamicSettingsManager settingsManager = settingsManager;
+
     private readonly HttpClient httpClient = httpClient;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GoogleScraper"/> class.
     /// </summary>
-    public GoogleScraper()
-        : this(CreateHttpClient())
+    /// <param name="settingsManager">The dynamic settings manager.</param>
+    public GoogleScraper(IDynamicSettingsManager settingsManager)
+        : this(settingsManager, CreateHttpClient())
     {
     }
 
     /// <inheritdoc />
+    public override async Task<bool> IsConfigured() => await this.GetApiKeyAsync() is not null;
+
+    /// <inheritdoc />
     public override async Task<List<MetadataDTO>> Scrape(string title)
     {
+        // google rejects requests without an api key
+        var apiKey = await this.GetApiKeyAsync()
+            ?? throw new InvalidOperationException(StaticConstants.MetadataSourceNotConfiguredKey);
+
         var results = new List<MetadataDTO>();
 
         var url = $"https://www.googleapis.com/books/v1/volumes?q={Uri.EscapeDataString(title)}&maxResults={Limit}";
-        using var response = await ScrapeRetryPolicy.ExecuteAsync(() => this.httpClient.GetAsync(url));
+        using var response = await ScrapeRetryPolicy.ExecuteAsync(async () =>
+        {
+            // sent as header, to keep the api key out of the url
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Add("X-Goog-Api-Key", apiKey);
+            return await this.httpClient.SendAsync(request);
+        });
         response.EnsureSuccessStatusCode();
 
         using var stream = await response.Content.ReadAsStreamAsync();
@@ -74,5 +94,15 @@ public class GoogleScraper(HttpClient httpClient) : MetadataScraperBase
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Get the configured Google Books API key.
+    /// </summary>
+    /// <returns>The api key, or null if it is not configured.</returns>
+    private async Task<string?> GetApiKeyAsync()
+    {
+        var setting = await this.settingsManager.GetAsync<string>(StaticConstants.DynamicSettingMetadataGoogleBooksApiKey);
+        return string.IsNullOrWhiteSpace(setting.Value) ? null : setting.Value.Trim();
     }
 }

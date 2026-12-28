@@ -21,6 +21,12 @@ public interface IMetadataScraperManager
     Task<List<MetadataDTO>> Scrape(MetadataSources source, string title);
 
     /// <summary>
+    /// Get the metadata sources that can be used with the current configuration.
+    /// </summary>
+    /// <returns>The available metadata sources.</returns>
+    Task<List<MetadataSources>> GetAvailableSourcesAsync();
+
+    /// <summary>
     /// Gets the scraper for the given source.
     /// </summary>
     /// <param name="source">The metadata source.</param>

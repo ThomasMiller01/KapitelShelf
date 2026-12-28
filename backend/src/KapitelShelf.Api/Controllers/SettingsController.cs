@@ -25,7 +25,7 @@ public class SettingsController(ILogger<SettingsController> logger, ISettingsLog
     private readonly ISettingsLogic logic = logic;
 
     /// <summary>
-    /// Fetch all settings.
+    /// Fetch all settings. Settings that contain secrets are only returned to administrators.
     /// </summary>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet]
@@ -33,7 +33,7 @@ public class SettingsController(ILogger<SettingsController> logger, ISettingsLog
     {
         try
         {
-            var settings = await this.logic.GetSettingsAsync();
+            var settings = await this.logic.GetSettingsAsync(includeSecrets: this.User.IsInRole(AccountRoles.Admin));
             return Ok(settings);
         }
         catch (Exception ex)

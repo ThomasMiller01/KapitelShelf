@@ -40,6 +40,9 @@ public class MetadataLogic(IMetadataScraperManager metadataScraperManager, HttpC
     }
 
     /// <inheritdoc/>
+    public Task<List<MetadataSources>> GetAvailableSourcesAsync() => this.metadataScraperManager.GetAvailableSourcesAsync();
+
+    /// <inheritdoc/>
     public async Task<(byte[] data, string contentType)> ProxyCover(string coverUrl)
     {
         using var response = await this.httpClient.GetAsync(coverUrl, HttpCompletionOption.ResponseHeadersRead);

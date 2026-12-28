@@ -109,6 +109,7 @@ If you want to use KapitelShelf's AI features _(search, metadata generation)_, s
 ## Next Steps
 
 - Continue building your collection: import files, upload CSVs or fetch books by ASIN. The [References](./references.md) page covers each method in depth.
+- Turn on [Optional Features](./optional-features.md), such as translations, cloud storage, or Google Books metadata.
 - Review the [FAQ](./faq.md) if you have questions about common scenarios.
 - Join the community via the [GitHub discussions](https://github.com/ThomasMiller01/KapitelShelf/discussions/categories/general) or report bugs through the [issue tracker](https://github.com/ThomasMiller01/KapitelShelf/issues).
 

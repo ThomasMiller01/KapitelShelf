@@ -49,6 +49,12 @@ public abstract partial class MetadataScraperBase : IMetadataScraper
     };
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Most scrapers need no configuration.
+    /// </remarks>
+    public virtual Task<bool> IsConfigured() => Task.FromResult(true);
+
+    /// <inheritdoc/>
     public abstract Task<List<MetadataDTO>> Scrape(string title);
 
     /// <summary>

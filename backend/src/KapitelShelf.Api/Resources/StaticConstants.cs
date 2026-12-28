@@ -28,6 +28,11 @@ namespace KapitelShelf.Api.Resources
         public static readonly string MetadataScrapingBlockedKey = "METADATA_SCRAPING_BLOCKED";
 
         /// <summary>
+        /// The text for the exception, when a metadata source is missing its configuration.
+        /// </summary>
+        public static readonly string MetadataSourceNotConfiguredKey = "METADATA_SOURCE_NOT_CONFIGURED";
+
+        /// <summary>
         /// The key for the invalid setting value type exception.
         /// </summary>
         public static readonly string InvalidSettingValueType = "INVALID_SETTING_VALUE_TYPE";
@@ -85,6 +90,11 @@ namespace KapitelShelf.Api.Resources
         public static readonly string DynamicSettingWatchlistAutomaticUpdates = "watchlist.automatic-updates";
 
         /// <summary>
+        /// Dynamic setting metadata google books api key.
+        /// </summary>
+        public static readonly string DynamicSettingMetadataGoogleBooksApiKey = "metadata.googlebooks.api-key";
+
+        /// <summary>
         /// Dynamic setting ai enabled features.
         /// </summary>
         public static readonly string DynamicSettingAiEnabledFeatures = "ai.enabled.features";
@@ -108,6 +118,13 @@ namespace KapitelShelf.Api.Resources
         /// Dynamic setting ai ollama model.
         /// </summary>
         public static readonly string DynamicSettingAiOllamaModel = "ai.ollama.model";
+
+        /// <summary>
+        /// List of dynamic settings that contain secrets and are only visible to administrators.
+        /// </summary>
+        public static readonly List<string> SecretDynamicSettings = [
+            DynamicSettingMetadataGoogleBooksApiKey,
+        ];
 
         /// <summary>
         /// List of locations that support series watchlist.

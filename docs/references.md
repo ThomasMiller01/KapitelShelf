@@ -30,6 +30,7 @@ Use this hub as the in-depth companion to the [Quickstart Guide](./quickstart.md
 - **[Installation Guide](./installation.md)** - Set up KapitelShelf in your preferred environment.
 - **[Upgrade and Migration Guide](./migrations.md)** - Back up and update KapitelShelf.
 - **[Quickstart Guide](./quickstart.md)** - Follow the first-run experience and perform the basic actions.
+- **[Optional Features](./optional-features.md)** - Find features that are off by default or need to be set up first.
 - **[HTTPS and Reverse Proxy](./https.md)** - Secure the connection to KapitelShelf.
 - **[External Login](./external-login.md)** - Log in with Keycloak, Authentik, and others.
 - **[FAQ](./faq.md)** - Review answers to frequently asked questions.

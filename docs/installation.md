@@ -16,7 +16,7 @@ After the installation:
 
 1. [Create the first administrator account](./quickstart.md#2-create-the-first-administrator-account).
 2. [Set up HTTPS](./https.md) if you open KapitelShelf over the internet or want to use the Android app.
-3. _Optional:_ [Install the Android app](#android-app), [connect an external login](./external-login.md), or [enable translations](#enable-translations-and-dictionary-lookup).
+3. _Optional:_ [Install the Android app](#android-app), [connect an external login](./external-login.md), or [enable translations](#enable-translations-and-dictionary-lookup). See all [Optional Features](./optional-features.md).
 
 > ℹ️ Do you already use KapitelShelf? Follow the [Upgrade and Migration Guide](./migrations.md) instead.
 

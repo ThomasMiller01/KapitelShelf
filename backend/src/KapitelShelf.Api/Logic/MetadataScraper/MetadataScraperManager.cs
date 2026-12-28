@@ -19,24 +19,29 @@ public class MetadataScraperManager : IMetadataScraperManager
 {
     private readonly Dictionary<MetadataSources, Type> metadataScraper;
 
+    private readonly IDynamicSettingsManager settingsManager;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MetadataScraperManager"/> class.
     /// </summary>
-    public MetadataScraperManager()
+    /// <param name="settingsManager">The dynamic settings manager.</param>
+    public MetadataScraperManager(IDynamicSettingsManager settingsManager)
         : this(
             new Dictionary<MetadataSources, Type>
             {
                 { MetadataSources.OpenLibrary, typeof(OpenLibraryScraper) },
                 { MetadataSources.Amazon, typeof(AmazonScraper) },
                 { MetadataSources.GoogleBooks, typeof(GoogleScraper) },
-            })
+            },
+            settingsManager)
     {
     }
 
     // Needed for unit tests
-    internal MetadataScraperManager(Dictionary<MetadataSources, Type> metadataScraper)
+    internal MetadataScraperManager(Dictionary<MetadataSources, Type> metadataScraper, IDynamicSettingsManager settingsManager)
     {
         this.metadataScraper = metadataScraper;
+        this.settingsManager = settingsManager;
     }
 
     /// <inheritdoc/>
@@ -58,6 +63,22 @@ public class MetadataScraperManager : IMetadataScraperManager
     }
 
     /// <inheritdoc/>
+    public async Task<List<MetadataSources>> GetAvailableSourcesAsync()
+    {
+        var sources = new List<MetadataSources>();
+
+        foreach (var source in this.metadataScraper.Keys.Order())
+        {
+            if (await this.GetNewScraper(source).IsConfigured())
+            {
+                sources.Add(source);
+            }
+        }
+
+        return sources;
+    }
+
+    /// <inheritdoc/>
     public IMetadataScraper GetNewScraper(MetadataSources source)
     {
         // get scraper for this source
@@ -66,7 +87,8 @@ public class MetadataScraperManager : IMetadataScraperManager
             ?? throw new ArgumentException("Unsupported metadata source", source.ToString());
 
         // create new scraper foreach request
-        var scraper = Activator.CreateInstance(scraperType) as IMetadataScraper ?? throw new ArgumentException("Scraper must be set");
+        object[] arguments = scraperType == typeof(GoogleScraper) ? [this.settingsManager] : [];
+        var scraper = Activator.CreateInstance(scraperType, arguments) as IMetadataScraper ?? throw new ArgumentException("Scraper must be set");
         return scraper;
     }
 

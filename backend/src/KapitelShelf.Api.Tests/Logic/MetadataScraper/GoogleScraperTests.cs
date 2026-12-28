@@ -4,7 +4,11 @@
 
 using System.Net;
 using System.Text.Json;
+using KapitelShelf.Api.DTOs.Settings;
+using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.MetadataScraper;
+using KapitelShelf.Api.Resources;
+using NSubstitute;
 using RichardSzalay.MockHttp;
 
 namespace KapitelShelf.Api.Tests.Logic.MetadataScraper;
@@ -16,6 +20,40 @@ namespace KapitelShelf.Api.Tests.Logic.MetadataScraper;
 public class GoogleScraperTests
 {
     private const string Title = "Test Book";
+    private const string ApiKey = "api-key";
+
+    private IDynamicSettingsManager settingsManager;
+
+    /// <summary>
+    /// Sets up a configured api key before each test.
+    /// </summary>
+    [SetUp]
+    public void SetUp()
+    {
+        this.settingsManager = Substitute.For<IDynamicSettingsManager>();
+        this.SetApiKey(ApiKey);
+    }
+
+    /// <summary>
+    /// Tests that Scrape does not send a request if no api key is configured.
+    /// </summary>
+    [Test]
+    public void Scrape_Throws_WithoutApiKey()
+    {
+        // Setup
+        this.SetApiKey(string.Empty);
+        var mockHttp = new MockHttpMessageHandler();
+        var request = mockHttp.When("*").Respond("application/json", "{}");
+        var scraper = new GoogleScraper(this.settingsManager, mockHttp.ToHttpClient());
+
+        // Execute & Assert
+        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () => await scraper.Scrape(Title));
+        Assert.Multiple(() =>
+        {
+            Assert.That(ex!.Message, Is.EqualTo(StaticConstants.MetadataSourceNotConfiguredKey));
+            Assert.That(mockHttp.GetMatchCount(request), Is.Zero);
+        });
+    }
 
     /// <summary>
     /// Tests that Scrape returns metadata with all expected fields populated.
@@ -54,9 +92,10 @@ public class GoogleScraperTests
 
         mockHttp
             .When("https://www.googleapis.com/books/v1/volumes*")
+            .WithHeaders("X-Goog-Api-Key", ApiKey)
             .Respond("application/json", json);
 
-        var scraper = new GoogleScraper(mockHttp.ToHttpClient());
+        var scraper = new GoogleScraper(this.settingsManager, mockHttp.ToHttpClient());
 
         // Execute
         var results = await scraper.Scrape(Title);
@@ -93,9 +132,10 @@ public class GoogleScraperTests
 
         mockHttp
             .When("https://www.googleapis.com/books/v1/volumes*")
+            .WithHeaders("X-Goog-Api-Key", ApiKey)
             .Respond("application/json", emptyJson);
 
-        var scraper = new GoogleScraper(mockHttp.ToHttpClient());
+        var scraper = new GoogleScraper(this.settingsManager, mockHttp.ToHttpClient());
 
         // Execute
         var results = await scraper.Scrape(Title);
@@ -114,9 +154,10 @@ public class GoogleScraperTests
         var mockHttp = new MockHttpMessageHandler();
         mockHttp
             .When("https://www.googleapis.com/books/v1/volumes*")
+            .WithHeaders("X-Goog-Api-Key", ApiKey)
             .Respond(HttpStatusCode.InternalServerError);
 
-        var scraper = new GoogleScraper(mockHttp.ToHttpClient());
+        var scraper = new GoogleScraper(this.settingsManager, mockHttp.ToHttpClient());
 
         // Execute & Assert
         Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
@@ -154,9 +195,10 @@ public class GoogleScraperTests
 
         mockHttp
             .When("https://www.googleapis.com/books/v1/volumes*")
+            .WithHeaders("X-Goog-Api-Key", ApiKey)
             .Respond("application/json", json);
 
-        var scraper = new GoogleScraper(mockHttp.ToHttpClient());
+        var scraper = new GoogleScraper(this.settingsManager, mockHttp.ToHttpClient());
 
         // Execute
         var results = await scraper.Scrape(Title);
@@ -165,4 +207,8 @@ public class GoogleScraperTests
         Assert.That(results, Has.Count.EqualTo(1));
         Assert.That(results[0].Title, Is.EqualTo("Real Book"));
     }
+
+    private void SetApiKey(string apiKey) =>
+        this.settingsManager.GetAsync<string>(StaticConstants.DynamicSettingMetadataGoogleBooksApiKey)
+            .Returns(new SettingsDTO<string> { Value = apiKey });
 }

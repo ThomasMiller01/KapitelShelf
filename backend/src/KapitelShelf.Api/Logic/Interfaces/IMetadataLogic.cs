@@ -20,6 +20,12 @@ public interface IMetadataLogic
     Task<List<MetadataDTO>> ScrapeFromSourceAsnyc(MetadataSources source, string title);
 
     /// <summary>
+    /// Get the metadata sources that can be used with the current configuration.
+    /// </summary>
+    /// <returns>The available metadata sources.</returns>
+    Task<List<MetadataSources>> GetAvailableSourcesAsync();
+
+    /// <summary>
     /// Download images server-side as a proxy for the client.
     /// </summary>
     /// <param name="coverUrl">The cover url to download.</param>

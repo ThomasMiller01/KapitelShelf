@@ -36,6 +36,9 @@ public class DynamicSettingsManager(IDbContextFactory<KapitelShelfDBContext> dbC
         // watchlist
         await this.AddIfNotExists(StaticConstants.DynamicSettingWatchlistAutomaticUpdates, false);
 
+        // metadata
+        await this.AddIfNotExists(StaticConstants.DynamicSettingMetadataGoogleBooksApiKey, string.Empty);
+
         // ai
         await this.AddIfNotExists(StaticConstants.DynamicSettingAiProvider, AiProvider.None.ToString());
         await this.AddIfNotExists(StaticConstants.DynamicSettingAiProviderConfigured, false);

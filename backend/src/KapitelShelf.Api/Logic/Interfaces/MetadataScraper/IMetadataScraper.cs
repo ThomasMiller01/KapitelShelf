@@ -12,6 +12,12 @@ namespace KapitelShelf.Api.Logic.Interfaces.MetadataScraper;
 public interface IMetadataScraper
 {
     /// <summary>
+    /// Check whether the scraper has everything configured that it needs.
+    /// </summary>
+    /// <returns>True, if the scraper can be used.</returns>
+    Task<bool> IsConfigured();
+
+    /// <summary>
     /// Scrapes metadata for a book.
     /// </summary>
     /// <param name="title">The title of the book.</param>

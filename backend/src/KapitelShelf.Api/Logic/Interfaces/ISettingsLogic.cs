@@ -14,8 +14,9 @@ public interface ISettingsLogic
     /// <summary>
     /// Get all settings.
     /// </summary>
+    /// <param name="includeSecrets">Whether to include settings that contain secrets.</param>
     /// <returns>A <see cref="Task{IList}"/> representing the result of the asynchronous operation.</returns>
-    Task<List<SettingsDTO<object>>> GetSettingsAsync();
+    Task<List<SettingsDTO<object>>> GetSettingsAsync(bool includeSecrets);
 
     /// <summary>
     /// Update a setting.

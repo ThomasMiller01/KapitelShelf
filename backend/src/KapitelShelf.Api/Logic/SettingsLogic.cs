@@ -46,11 +46,12 @@ public class SettingsLogic(
     ];
 
     /// <inheritdoc/>
-    public async Task<List<SettingsDTO<object>>> GetSettingsAsync()
+    public async Task<List<SettingsDTO<object>>> GetSettingsAsync(bool includeSecrets)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
         return await context.Settings
+            .Where(x => includeSecrets || !StaticConstants.SecretDynamicSettings.Contains(x.Key))
             .Select(x => this.mapper.SettingsModelToSettingsDto<object>(x))
             .ToListAsync();
     }
