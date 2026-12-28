@@ -125,6 +125,7 @@ builder.Services.AddSingleton<IUsersLogic, UsersLogic>();
 builder.Services.AddSingleton<ITasksLogic, TasksLogic>();
 builder.Services.AddSingleton<ISettingsLogic, SettingsLogic>();
 builder.Services.AddSingleton<IWatchlistLogic, WatchlistLogic>();
+builder.Services.AddSingleton<IShelvesLogic, ShelvesLogic>();
 builder.Services.AddSingleton<IWatchlistScraperManager, WatchlistScraperManager>();
 builder.Services.AddSingleton<INotificationsLogic, NotificationsLogic>();
 builder.Services.AddSingleton<IHooksLogic, HooksLogic>();

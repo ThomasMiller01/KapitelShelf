@@ -13,7 +13,8 @@ It supports both digital books (EPUB, PDF, etc.) and physical collections, with 
 - Manage physical and digital books with file support
 - Built-in reader with synced reading progress, translations and dictionary lookup
 - Browse and search books, series, authors and tags
-- Shelves and filtering (tags, categories, series, location) _(planned)_
+- Personal and shared shelves to organize your series
+- Filtering (tags, categories, series, location) _(planned)_
 - Import and sync books from cloud storages (OneDrive)
 - Import metadata from Amazon, Google and OpenLibrary
 - Watchlist for upcoming volumes of your series

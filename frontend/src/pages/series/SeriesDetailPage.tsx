@@ -2,6 +2,7 @@ import AddLinkIcon from "@mui/icons-material/AddLink";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
+import PlaylistAddIcon from "@mui/icons-material/PlaylistAdd";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import {
@@ -22,6 +23,7 @@ import {
   useMergeSeries,
   useSeriesById,
 } from "../../features/series";
+import { AddToShelfDialog, SeriesShelves } from "../../features/shelves";
 import {
   SeriesSupportsWatchlist,
   useAddSeriesToWatchlist,
@@ -68,6 +70,8 @@ const SeriesDetailPage = (): ReactElement => {
 
     navigate("/library");
   };
+
+  const [shelvesOpen, setShelvesOpen] = useState(false);
 
   const [mergeSeriesOpen, setMergeSeriesOpen] = useState(false);
   const onMergeSeries = (series: SeriesDTO): void => {
@@ -136,6 +140,13 @@ const SeriesDetailPage = (): ReactElement => {
             <React.Fragment key="no-watchlist" />
           ),
           <IconButtonWithTooltip
+            tooltip="Add to shelf"
+            onClick={() => setShelvesOpen(true)}
+            key="shelves"
+          >
+            <PlaylistAddIcon />
+          </IconButtonWithTooltip>,
+          <IconButtonWithTooltip
             tooltip="Edit series"
             component={Link}
             to={`/library/series/${series?.id}/edit`}
@@ -150,6 +161,7 @@ const SeriesDetailPage = (): ReactElement => {
           />,
         ]}
       />
+      {series?.id && <SeriesShelves seriesId={series.id} />}
       <SeriesBooksList seriesId={series?.id ?? ""} />
       <ConfirmDialog
         open={deleteOpen}
@@ -158,6 +170,12 @@ const SeriesDetailPage = (): ReactElement => {
         title="Confirm to delete this series"
         description="Are you sure you want to delete this series? This action cannot be undone."
       />
+      {shelvesOpen && series && (
+        <AddToShelfDialog
+          series={series}
+          onClose={() => setShelvesOpen(false)}
+        />
+      )}
       <MergeSeriesDialog
         series={series}
         open={mergeSeriesOpen}

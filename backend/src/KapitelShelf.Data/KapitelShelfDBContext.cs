@@ -9,6 +9,7 @@ using KapitelShelf.Data.Models;
 using KapitelShelf.Data.Models.CloudStorage;
 using KapitelShelf.Data.Models.Internal;
 using KapitelShelf.Data.Models.Notifications;
+using KapitelShelf.Data.Models.Shelves;
 using KapitelShelf.Data.Models.User;
 using KapitelShelf.Data.Models.Watchlists;
 using KapitelShelf.Data.Resources;
@@ -138,6 +139,21 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
     /// Gets the notifications table.
     /// </summary>
     public DbSet<NotificationModel> Notifications => Set<NotificationModel>();
+
+    /// <summary>
+    /// Gets the shelves table.
+    /// </summary>
+    public DbSet<ShelfModel> Shelves => Set<ShelfModel>();
+
+    /// <summary>
+    /// Gets the shelf series table.
+    /// </summary>
+    public DbSet<ShelfSeriesModel> ShelfSeries => Set<ShelfSeriesModel>();
+
+    /// <summary>
+    /// Gets the shelf members table.
+    /// </summary>
+    public DbSet<ShelfMemberModel> ShelfMembers => Set<ShelfMemberModel>();
 
     /// <summary>
     /// On model creating.
@@ -363,6 +379,47 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
             .HasOne(x => x.Parent)
             .WithMany(x => x.Children)
             .HasForeignKey(x => x.ParentId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Shelves
+        builder.Entity<ShelfModel>()
+            .HasIndex(x => new { x.OwnerId, x.Name })
+            .IsUnique();
+
+        builder.Entity<ShelfModel>()
+            .HasOne(x => x.Owner)
+            .WithMany()
+            .HasForeignKey(x => x.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ShelfSeriesModel>()
+            .HasKey(x => new { x.ShelfId, x.SeriesId });
+
+        builder.Entity<ShelfSeriesModel>()
+            .HasOne(x => x.Shelf)
+            .WithMany(x => x.Series)
+            .HasForeignKey(x => x.ShelfId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ShelfSeriesModel>()
+            .HasOne(x => x.Series)
+            .WithMany()
+            .HasForeignKey(x => x.SeriesId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ShelfMemberModel>()
+            .HasKey(x => new { x.ShelfId, x.UserId });
+
+        builder.Entity<ShelfMemberModel>()
+            .HasOne(x => x.Shelf)
+            .WithMany(x => x.Members)
+            .HasForeignKey(x => x.ShelfId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ShelfMemberModel>()
+            .HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // register extension methods

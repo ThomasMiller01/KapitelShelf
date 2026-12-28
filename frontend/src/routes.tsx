@@ -28,6 +28,8 @@ import { CloudStoragesPage } from "./pages/settings/CloudStoragesPage";
 import { ManageLibraryPage } from "./pages/settings/ManageLibrary";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { TasksPage } from "./pages/settings/TasksPage";
+import { ShelfDetailPage } from "./pages/shelves/ShelfDetailPage";
+import { ShelvesPage } from "./pages/shelves/ShelvesPage";
 import { WatchlistPage } from "./pages/WatchlistPage";
 import { MainLayout } from "./shared/components/layout/MainLayout";
 import { SettingsLayout } from "./shared/components/layout/SettingsLayout";
@@ -88,6 +90,11 @@ const AppRoutes = (): ReactElement | null => {
               {
                 path: "library/books/import-from-asin",
                 element: <ImportBookFromASINPage />,
+              },
+              { path: "library/shelves", element: <ShelvesPage /> },
+              {
+                path: "library/shelves/:shelfId",
+                element: <ShelfDetailPage />,
               },
               { path: "search", element: <SearchResultsPage /> },
               { path: "watchlist", element: <WatchlistPage /> },
