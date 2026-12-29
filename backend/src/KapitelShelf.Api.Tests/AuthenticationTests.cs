@@ -204,7 +204,7 @@ public class AuthenticationTests
         await database.Roles.ExecuteDeleteAsync();
 
         var accounts = scope.ServiceProvider.GetRequiredService<IAccountsLogic>();
-        Assert.ThrowsAsync<InvalidOperationException>(() => accounts.CreateAdminAsync("admin", Password, SetupCode));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => accounts.CreateAdminAsync("admin", Password, SetupCode));
 
         Assert.That(await database.Users.AnyAsync(), Is.False);
     }

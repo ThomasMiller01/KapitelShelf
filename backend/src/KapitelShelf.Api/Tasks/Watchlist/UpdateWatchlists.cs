@@ -97,7 +97,7 @@ public class UpdateWatchlists(
                 .StartNow()
                 .Build();
 
-            await scheduler.ScheduleJob(trigger, cancellationToken);
+            await scheduler.ScheduleJob(trigger, cancellationToken: cancellationToken);
         }
         else
         {
@@ -107,7 +107,7 @@ public class UpdateWatchlists(
                 .StartAt(DateTimeOffset.UtcNow.Add(delay))
                 .Build();
 
-            await scheduler.ScheduleJob(job, [trigger], replace: true, cancellationToken);
+            await scheduler.ScheduleJob(job, [trigger], ScheduleJobOptions.Replacing, cancellationToken);
         }
 
         await PostScheduleSteps(scheduler, job, options);

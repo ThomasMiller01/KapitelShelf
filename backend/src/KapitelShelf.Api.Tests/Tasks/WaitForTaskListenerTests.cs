@@ -40,15 +40,16 @@ public class WaitForTaskListenerTests
     /// <summary>
     /// Tests JobToBeExecuted and JobExecutionVetoed do nothing.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void JobToBeExecuted_And_JobExecutionVetoed_DoNothing()
+    public async Task JobToBeExecuted_And_JobExecutionVetoed_DoNothing()
     {
         // Setup
         var context = Substitute.For<IJobExecutionContext>();
 
         // Execute and Assert
-        Assert.DoesNotThrowAsync(async () => await this.testee.JobToBeExecuted(context));
-        Assert.DoesNotThrowAsync(async () => await this.testee.JobExecutionVetoed(context));
+        await Assert.DoesNotThrowAsync(async () => await this.testee.JobToBeExecuted(context));
+        await Assert.DoesNotThrowAsync(async () => await this.testee.JobExecutionVetoed(context));
     }
 
     /// <summary>
@@ -119,6 +120,7 @@ public class WaitForTaskListenerTests
     /// <summary>
     /// Tests JobWasExecuted throws ArgumentNullException if context is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void JobWasExecuted_ThrowsIfContextNull() => Assert.ThrowsAsync<ArgumentNullException>(async () => await this.testee.JobWasExecuted(null!, null));
+    public async Task JobWasExecuted_ThrowsIfContextNull() => await Assert.ThrowsAsync<ArgumentNullException>(async () => await this.testee.JobWasExecuted(null!, null));
 }

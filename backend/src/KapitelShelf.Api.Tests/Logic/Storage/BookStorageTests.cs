@@ -91,11 +91,12 @@ public class BookStorageTests
     /// <summary>
     /// Tests Save throws if file is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Save_ThrowsOnNullFile()
+    public async Task Save_ThrowsOnNullFile()
     {
         // Assert
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await testee.Save(Guid.NewGuid(), null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(async () => await testee.Save(Guid.NewGuid(), null!));
     }
 
     /// <summary>

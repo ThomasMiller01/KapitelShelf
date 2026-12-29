@@ -37,8 +37,9 @@ public class GoogleScraperTests
     /// <summary>
     /// Tests that Scrape does not send a request if no api key is configured.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_Throws_WithoutApiKey()
+    public async Task Scrape_Throws_WithoutApiKey()
     {
         // Setup
         this.SetApiKey(string.Empty);
@@ -47,7 +48,7 @@ public class GoogleScraperTests
         var scraper = new GoogleScraper(this.settingsManager, mockHttp.ToHttpClient());
 
         // Execute & Assert
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () => await scraper.Scrape(Title));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () => await scraper.Scrape(Title));
         Assert.Multiple(() =>
         {
             Assert.That(ex!.Message, Is.EqualTo(StaticConstants.MetadataSourceNotConfiguredKey));
@@ -147,8 +148,9 @@ public class GoogleScraperTests
     /// <summary>
     /// Tests that Scrape throws an exception on HTTP failure (e.g., 500).
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_Throws_OnHttpFailure()
+    public async Task Scrape_Throws_OnHttpFailure()
     {
         // Setup
         var mockHttp = new MockHttpMessageHandler();
@@ -160,7 +162,7 @@ public class GoogleScraperTests
         var scraper = new GoogleScraper(this.settingsManager, mockHttp.ToHttpClient());
 
         // Execute & Assert
-        Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
     }
 
     /// <summary>

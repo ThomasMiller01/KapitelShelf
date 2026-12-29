@@ -52,7 +52,7 @@ public class CleanupDatabase(
 
         await PreScheduleSteps(scheduler, job, options);
 
-        await scheduler.ScheduleJob(job, [trigger], replace: true);
+        await scheduler.ScheduleJob(job, [trigger], ScheduleJobOptions.Replacing);
 
         await PostScheduleSteps(scheduler, job, options);
 

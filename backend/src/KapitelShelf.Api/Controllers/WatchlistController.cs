@@ -37,8 +37,8 @@ public class WatchlistController(
     public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
     {
         var scheduler = await this.schedulerFactory.GetScheduler(cancellationToken);
-        var running = await scheduler.GetCurrentlyExecutingJobs(cancellationToken);
-        if (!running.Any(job => job.Trigger.Key.Equals(UpdateWatchlists.ManualTrigger)))
+        var running = await scheduler.QueryFireInstances(new FireInstanceQuery { Job = UpdateWatchlists.Key }, cancellationToken);
+        if (!running.Items.Any(run => run.TriggerKey.Equals(UpdateWatchlists.ManualTrigger)))
         {
             var trigger = TriggerBuilder.Create()
                 .WithIdentity(UpdateWatchlists.ManualTrigger)
@@ -48,7 +48,7 @@ public class WatchlistController(
 
             try
             {
-                await scheduler.ScheduleJob(trigger, cancellationToken);
+                await scheduler.ScheduleJob(trigger, cancellationToken: cancellationToken);
             }
             catch (ObjectAlreadyExistsException)
             {

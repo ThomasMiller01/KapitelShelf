@@ -7,7 +7,6 @@ using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Mappings;
 using KapitelShelf.Api.Tasks;
 using Quartz;
-using Quartz.Impl.Matchers;
 
 namespace KapitelShelf.Api.Logic;
 
@@ -39,7 +38,7 @@ public class TasksLogic(Mapper mapper, ISchedulerFactory schedulerFactory, ITask
         var tasks = new List<TaskDTO>();
 
         // Get all currently executing jobs
-        var executingJobs = await scheduler.GetCurrentlyExecutingJobs();
+        var executingJobs = (await scheduler.QueryFireInstances(new FireInstanceQuery { Take = PagedQuery.All })).Items;
 
         var categories = await scheduler.GetJobGroupNames();
         foreach (var category in categories)
@@ -67,13 +66,13 @@ public class TasksLogic(Mapper mapper, ISchedulerFactory schedulerFactory, ITask
                     string? message = null;
                     bool? isCancelationRequested = null;
 
-                    var runningJobContext = executingJobs.FirstOrDefault(x => x.Trigger.Key.Equals(trigger.Key));
-                    if (runningJobContext is not null)
+                    var runningJob = executingJobs.FirstOrDefault(x => x.TriggerKey.Equals(trigger.Key));
+                    if (runningJob is not null)
                     {
                         state = TaskState.Running;
                         progress = this.dataStore.GetProgress(jobKey.ToString());
                         message = this.dataStore.GetMessage(jobKey.ToString());
-                        isCancelationRequested = runningJobContext.CancellationToken.IsCancellationRequested;
+                        isCancelationRequested = TaskBase.GetRunningContext(runningJob.FireInstanceId)?.CancellationToken.IsCancellationRequested;
                     }
 
                     tasks.Add(new TaskDTO
@@ -90,25 +89,25 @@ public class TasksLogic(Mapper mapper, ISchedulerFactory schedulerFactory, ITask
                         IsSingleExecution = isSingleExecution,
                         IsCronJob = isCronJob,
                         CronExpression = trigger is ICronTrigger cron ? cron.CronExpressionString : null,
-                        LastExecution = trigger.GetPreviousFireTimeUtc(),
-                        NextExecution = trigger.GetNextFireTimeUtc(),
+                        LastExecution = trigger.PreviousFireTimeUtc,
+                        NextExecution = trigger.NextFireTimeUtc,
                     });
                 }
             }
         }
 
         // Add running jobs that no longer have job/trigger records (e.g., one-shot jobs)
-        foreach (var jobContext in executingJobs)
+        foreach (var executingJob in executingJobs)
         {
-            var jobKey = jobContext.JobDetail.Key;
-            if (!tasks.Any(t => t.State == TaskState.Running && t.Category == jobKey.Group && t.TriggerName == jobContext.Trigger.Key.Name))
+            var jobKey = executingJob.JobKey!;
+            if (!tasks.Any(t => t.State == TaskState.Running && t.Category == jobKey.Group && t.TriggerName == executingJob.TriggerKey.Name))
             {
                 tasks.Add(new TaskDTO
                 {
                     Name = jobKey.Name,
-                    TriggerName = jobContext.Trigger.Key.Name,
+                    TriggerName = executingJob.TriggerKey.Name,
                     Category = jobKey.Group,
-                    Description = jobContext.JobDetail.Description,
+                    Description = (await scheduler.GetJobDetail(jobKey))?.Description,
                     State = TaskState.Running,
                     Progress = this.dataStore.GetProgress(jobKey.ToString()),
                     Message = this.dataStore.GetMessage(jobKey.ToString()),
@@ -116,8 +115,8 @@ public class TasksLogic(Mapper mapper, ISchedulerFactory schedulerFactory, ITask
                     IsSingleExecution = true, // Best guess for deleted one-shot jobs
                     IsCronJob = false,
                     CronExpression = null,
-                    LastExecution = jobContext.FireTimeUtc,
-                    NextExecution = jobContext.NextFireTimeUtc,
+                    LastExecution = executingJob.FireTimeUtc,
+                    NextExecution = null,
                 });
             }
         }

@@ -2,8 +2,6 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
-using AppAny.Quartz.EntityFrameworkCore.Migrations;
-using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
 using KapitelShelf.Data.Extensions;
 using KapitelShelf.Data.Models;
 using KapitelShelf.Data.Models.AccessTokens;
@@ -17,6 +15,7 @@ using KapitelShelf.Data.Resources;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Quartz;
 
 namespace KapitelShelf.Data;
 
@@ -509,6 +508,6 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
         builder.HasDbFunction(() => PgTrgmExtensions.Similarity(default!, default!));
 
         // background tasks migration for Quartz.NET
-        builder.AddQuartz(builder => builder.UsePostgreSql());
+        builder.AddQuartzTables(this.Database.ProviderName, tables => tables.Schema = "quartz");
     }
 }

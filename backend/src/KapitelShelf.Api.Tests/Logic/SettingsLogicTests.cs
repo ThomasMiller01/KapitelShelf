@@ -218,7 +218,7 @@ public class SettingsLogicTests
         await context.SaveChangesAsync();
 
         var scheduler = Substitute.For<IScheduler>();
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(scheduler));
+        this.schedulerFactory.GetScheduler().Returns(scheduler);
 
         // Execute
         _ = await this.testee.UpdateSettingAsync(setting.Id, "openai");
@@ -266,7 +266,7 @@ public class SettingsLogicTests
     {
         // Setup
         var scheduler = Substitute.For<IScheduler>();
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(scheduler));
+        this.schedulerFactory.GetScheduler().Returns(scheduler);
 
         var settingDto = new SettingsDTO<object>
         {
@@ -309,8 +309,9 @@ public class SettingsLogicTests
     /// <summary>
     /// Tests <see cref="SettingsLogic.SettingUpdateSideEffectsAsync"/> still sets provider configured false even if scheduling throws.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void SettingUpdateSideEffectsAsync_SetsConfiguredFalse_EvenIfSchedulingThrows()
+    public async Task SettingUpdateSideEffectsAsync_SetsConfiguredFalse_EvenIfSchedulingThrows()
     {
         // Setup
         this.schedulerFactory.GetScheduler().Throws(new InvalidOperationException("scheduler failed"));
@@ -323,8 +324,8 @@ public class SettingsLogicTests
         };
 
         // Execute / Assert
-        Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.SettingUpdateSideEffectsAsync(settingDto));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.SettingUpdateSideEffectsAsync(settingDto));
 
-        this.settingsManager.Received(1).SetAsync(StaticConstants.DynamicSettingAiProviderConfigured, false);
+        await this.settingsManager.Received(1).SetAsync(StaticConstants.DynamicSettingAiProviderConfigured, false);
     }
 }

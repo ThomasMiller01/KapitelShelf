@@ -109,8 +109,9 @@ public class AmazonScraperTests
     /// <summary>
     /// Tests that Scrape throws an exception on HTTP failure (e.g., 500).
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_Throws_OnHttpFailure()
+    public async Task Scrape_Throws_OnHttpFailure()
     {
         var mockHttp = new MockHttpMessageHandler();
         mockHttp
@@ -119,7 +120,7 @@ public class AmazonScraperTests
 
         var scraper = new AmazonScraper(mockHttp.ToHttpClient());
 
-        Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
     }
 
     /// <summary>
@@ -181,8 +182,9 @@ public class AmazonScraperTests
     /// <summary>
     /// Tests that Scrape throws a special exception when Amazon blocks scraping.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_Throws_When_BlockedByAmazon()
+    public async Task Scrape_Throws_When_BlockedByAmazon()
     {
         var mockHttp = new MockHttpMessageHandler();
 
@@ -204,7 +206,7 @@ public class AmazonScraperTests
 
         var scraper = new AmazonScraper(mockHttp.ToHttpClient());
 
-        Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
     }
 
     /// <summary>
@@ -275,8 +277,9 @@ public class AmazonScraperTests
     /// <summary>
     /// ScrapeFromAsin throws when Amazon blocks scraping (bot detection).
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void ScrapeFromAsin_Throws_WhenBlockedByAmazon()
+    public async Task ScrapeFromAsin_Throws_WhenBlockedByAmazon()
     {
         // Setup
         var asin = "TestAsin10";
@@ -290,7 +293,7 @@ public class AmazonScraperTests
         var scraper = new AmazonScraper(mockHttp.ToHttpClient());
 
         // Execute and Assert
-        Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.ScrapeFromAsin(asin));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.ScrapeFromAsin(asin));
     }
 
     /// <summary>

@@ -2,9 +2,9 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using DocumentFormat.OpenXml.Drawing;
 using KapitelShelf.Api.DTOs.Notifications;
 using KapitelShelf.Api.DTOs.Tasks;
 using KapitelShelf.Api.Logic.Interfaces;
@@ -30,6 +30,9 @@ public abstract class TaskBase(
     internal readonly INotificationsLogic Notifications = notifications;
 #pragma warning restore SA1401 // Fields should be private
 
+    // Quartz only lists the running jobs, but not their instances
+    private static readonly ConcurrentDictionary<string, IJobExecutionContext> RunningContexts = new();
+
     /// <summary>Gets or sets a more specific name for a one-shot execution.</summary>
     protected string? FinishedTaskName { get; set; }
 
@@ -43,15 +46,17 @@ public abstract class TaskBase(
     protected FinishedReason Outcome { get; set; }
 
     /// <inheritdoc/>
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         this.Outcome = FinishedReason.Completed;
+        RunningContexts[context.FireInstanceId] = context;
         try
         {
             this.DataStore.SetProgress(JobKey(context), 0);
 
+            cancellationToken.ThrowIfCancellationRequested();
             await this.ExecuteTask(context);
         }
         catch (JobExecutionException)
@@ -79,6 +84,7 @@ public abstract class TaskBase(
         }
         finally
         {
+            RunningContexts.TryRemove(context.FireInstanceId, out _);
             this.DataStore.ClearData(JobKey(context));
 
             // Keep one-shot runs in Finished Tasks after Quartz removes their triggers.
@@ -192,6 +198,13 @@ public abstract class TaskBase(
     }
 
     /// <summary>
+    /// Get the context of a job that is running in this process.
+    /// </summary>
+    /// <param name="fireInstanceId">The id of the run.</param>
+    /// <returns>The context, or null if the job is not running.</returns>
+    internal static IJobExecutionContext? GetRunningContext(string fireInstanceId) => RunningContexts.GetValueOrDefault(fireInstanceId);
+
+    /// <summary>
     /// Interrupt a job and wait for it to finish.
     /// </summary>
     /// <param name="scheduler">The scheduler.</param>
@@ -207,15 +220,15 @@ public abstract class TaskBase(
 
         var sw = Stopwatch.StartNew();
         bool finished = false;
-        IJobExecutionContext? runningContext = null;
+        FireInstance? running = null;
 
         // Poll every 500ms for up to the timeout
         while (sw.Elapsed.TotalSeconds < timeout)
         {
-            var executingJobs = await scheduler.GetCurrentlyExecutingJobs();
-            runningContext = executingJobs.FirstOrDefault(ctx => ctx.JobDetail.Key.Equals(job.Key));
+            var runs = (await scheduler.QueryFireInstances(new FireInstanceQuery { Job = job.Key })).Items;
+            running = runs.Count > 0 ? runs[0] : null;
 
-            if (runningContext == null)
+            if (running == null)
             {
                 finished = true;
                 break; // job has finished
@@ -225,16 +238,16 @@ public abstract class TaskBase(
         }
 
         // If still running after timeout, try to call Kill
-        if (!finished && runningContext != null)
+        if (!finished && running != null)
         {
-            if (runningContext.JobInstance is TaskBase taskInstance)
+            if (GetRunningContext(running.FireInstanceId)?.JobInstance is TaskBase taskInstance)
             {
-                logger.LogWarning("Killing job with key '{JobKey}'", JobKey(runningContext));
+                logger.LogWarning("Killing job with key '{JobKey}'", job.Key.ToString());
                 await taskInstance.Kill();
             }
             else
             {
-                logger.LogError("Job with key '{JobKey}' could not be killed", JobKey(runningContext));
+                logger.LogError("Job with key '{JobKey}' could not be killed", job.Key.ToString());
             }
         }
     }

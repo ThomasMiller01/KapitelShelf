@@ -84,22 +84,24 @@ public class MetadataScraperManagerTests
     /// <summary>
     /// Tests Scrape throws if scraper type is missing.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_ThrowsIfScraperMissing()
+    public async Task Scrape_ThrowsIfScraperMissing()
     {
         // Setup
         var manager = new MetadataScraperManager([], this.settingsManager);
 
         // Execute and Assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () => await manager.Scrape(MetadataSources.OpenLibrary, "title"));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await manager.Scrape(MetadataSources.OpenLibrary, "title"));
         Assert.That(ex!.Message, Does.Contain("Unsupported metadata source"));
     }
 
     /// <summary>
     /// Tests Scrape throws if scraper type does not implement IMetadataScraper.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_ThrowsIfScraperInvalid()
+    public async Task Scrape_ThrowsIfScraperInvalid()
     {
         var scraperDict = new Dictionary<MetadataSources, Type>
         {
@@ -107,7 +109,7 @@ public class MetadataScraperManagerTests
         };
         var manager = new MetadataScraperManager(scraperDict, this.settingsManager);
 
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () => await manager.Scrape(MetadataSources.OpenLibrary, "title"));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await manager.Scrape(MetadataSources.OpenLibrary, "title"));
         Assert.That(ex!.Message, Does.Contain("Scraper must be set"));
     }
 

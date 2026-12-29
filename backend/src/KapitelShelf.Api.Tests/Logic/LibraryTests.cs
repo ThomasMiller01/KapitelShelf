@@ -191,7 +191,7 @@ public class LibraryTests
         var title = "Book".Unique();
         var book = await this.CreateBook(title, this.jane);
 
-        var exception = Assert.ThrowsAsync<DuplicateBookException>(() => this.CreateBook(title, this.tom));
+        var exception = await Assert.ThrowsAsync<DuplicateBookException>(() => this.CreateBook(title, this.tom));
 
         Assert.Multiple(async () =>
         {
@@ -704,9 +704,9 @@ public class LibraryTests
     {
         var storage = await this.AddStorage(this.jane);
 
-        Assert.ThrowsAsync<ArgumentException>(() => this.storages.SetProfiles(storage.Id, []));
-        Assert.ThrowsAsync<ArgumentException>(() => this.storages.SetProfiles(storage.Id, [Guid.NewGuid()]));
-        Assert.ThrowsAsync<InvalidOperationException>(() => this.storages.SetProfiles(Guid.NewGuid(), [this.jane]));
+        await Assert.ThrowsAsync<ArgumentException>(() => this.storages.SetProfiles(storage.Id, []));
+        await Assert.ThrowsAsync<ArgumentException>(() => this.storages.SetProfiles(storage.Id, [Guid.NewGuid()]));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => this.storages.SetProfiles(Guid.NewGuid(), [this.jane]));
         Assert.That((await this.storages.GetStorage(storage.Id))!.Profiles, Has.Count.EqualTo(1));
     }
 
@@ -818,6 +818,6 @@ public class LibraryTests
         return (await context.Books.SingleAsync(x => x.Id == bookId)).SeriesId;
     }
 
-    private Task<PagedResult<SeriesDTO>> GetSeries(Guid? libraryUserId, int pageSize = 10) =>
+    private Task<Api.DTOs.PagedResult<SeriesDTO>> GetSeries(Guid? libraryUserId, int pageSize = 10) =>
         this.series.GetSeriesAsync(1, pageSize, SeriesSortByDTO.Default, SortDirectionDTO.Desc, null, libraryUserId);
 }

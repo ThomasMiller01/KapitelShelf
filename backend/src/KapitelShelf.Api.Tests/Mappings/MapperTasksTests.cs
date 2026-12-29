@@ -36,6 +36,7 @@ public class MapperTasksTests
     [TestCase(TriggerState.Normal, TaskState.Scheduled)]
     [TestCase(TriggerState.Paused, TaskState.Scheduled)]
     [TestCase(TriggerState.Blocked, TaskState.Scheduled)]
+    [TestCase(TriggerState.Executing, TaskState.Running)]
     [TestCase(TriggerState.Complete, TaskState.Finished)]
     [TestCase(TriggerState.Error, TaskState.Finished)]
     [TestCase(TriggerState.None, TaskState.Finished)]
@@ -60,6 +61,7 @@ public class MapperTasksTests
     [TestCase(TriggerState.Normal, null)]
     [TestCase(TriggerState.Paused, null)]
     [TestCase(TriggerState.Blocked, null)]
+    [TestCase(TriggerState.Executing, null)]
     [TestCase((TriggerState)999, null)]
     public void TriggerStateToFinishedReason_MapsCorrectly(TriggerState state, FinishedReason? expected)
     {

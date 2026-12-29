@@ -1016,7 +1016,7 @@ public class UsersLogicTests
         var userId = Guid.NewGuid();
 
         // Execute - should not throw
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
             await this.testee.DeleteBookMetadata(bookId, userId));
     }
 }

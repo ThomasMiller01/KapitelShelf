@@ -19,8 +19,7 @@ namespace KapitelShelf.Api.Logic;
 public class NotificationsLogic(
     IDbContextFactory<KapitelShelfDBContext> dbContextFactory,
     Mapper mapper,
-    ILocalizationProvider<Notifications> notificationsLocalizations
-) : INotificationsLogic
+    ILocalizationProvider<Notifications> notificationsLocalizations) : INotificationsLogic
 {
     private readonly IDbContextFactory<KapitelShelfDBContext> dbContextFactory = dbContextFactory;
 

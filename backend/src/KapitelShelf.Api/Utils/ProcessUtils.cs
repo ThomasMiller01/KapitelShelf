@@ -57,17 +57,3 @@ public class ProcessUtils : IProcessUtils
         return (-1, stdout.ToString(), stderr.ToString());
     }
 }
-
-/// <summary>
-/// The process wrapper.
-/// </summary>
-public class ProcessWrapper(Process process) : IProcess
-{
-    private readonly Process process = process;
-
-    /// <inheritdoc/>
-    public bool HasExited => this.process.HasExited;
-
-    /// <inheritdoc/>
-    public void Kill(bool entireProcessTree) => this.process.Kill(entireProcessTree);
-}

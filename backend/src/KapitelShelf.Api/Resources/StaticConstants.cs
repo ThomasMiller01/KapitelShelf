@@ -76,7 +76,7 @@ namespace KapitelShelf.Api.Resources
         /// List of cloud storage types that support rclone bisync.
         /// </summary>
         public static readonly List<CloudTypeDTO> StoragesSupportRCloneBisync = [
-            CloudTypeDTO.OneDrive
+            CloudTypeDTO.OneDrive,
         ];
 
         /// <summary>

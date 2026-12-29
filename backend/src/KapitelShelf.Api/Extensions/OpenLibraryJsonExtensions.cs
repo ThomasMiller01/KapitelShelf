@@ -1,4 +1,4 @@
-﻿// <copyright file="JsonExtensions.cs" company="KapitelShelf">
+﻿// <copyright file="OpenLibraryJsonExtensions.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
@@ -25,7 +25,7 @@ public static class OpenLibraryJsonExtensions
             {
                 JsonValueKind.String => val.GetString(),
                 JsonValueKind.Number => val.GetRawText(),
-                _ => null
+                _ => null,
             };
         }
 

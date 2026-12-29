@@ -345,7 +345,7 @@ public class BooksLogicTests
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.That(empty.TotalCount, Is.EqualTo(0));
+            Assert.That(empty.TotalCount, Is.Zero);
             Assert.That(empty.Items, Is.Empty);
         });
     }
@@ -813,8 +813,9 @@ public class BooksLogicTests
     /// <summary>
     /// Tests CreateBookAsync throws if duplicate exists.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void CreateBookAsync_ThrowsOnDuplicate()
+    public async Task CreateBookAsync_ThrowsOnDuplicate()
     {
         // Setup
         var series = new SeriesModel
@@ -845,7 +846,7 @@ public class BooksLogicTests
         };
 
         // Execute
-        var ex = Assert.ThrowsAsync<DuplicateBookException>(() => this.testee.CreateBookAsync(createDto));
+        var ex = await Assert.ThrowsAsync<DuplicateBookException>(() => this.testee.CreateBookAsync(createDto));
 
         // Assert
         Assert.That(ex!.Message, Is.EqualTo(StaticConstants.DuplicateExceptionKey));
@@ -1111,8 +1112,9 @@ public class BooksLogicTests
     /// <summary>
     /// Tests UpdateBookAsync throws if duplicate exists.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void UpdateBookAsync_ThrowsOnDuplicate()
+    public async Task UpdateBookAsync_ThrowsOnDuplicate()
     {
         // Setup
         var series = new SeriesModel
@@ -1152,7 +1154,7 @@ public class BooksLogicTests
         };
 
         // Execute
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.UpdateBookAsync(book1.Id, dto));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.UpdateBookAsync(book1.Id, dto));
 
         // Assert
         Assert.That(ex!.Message, Is.EqualTo(StaticConstants.DuplicateExceptionKey));
@@ -1161,8 +1163,9 @@ public class BooksLogicTests
     /// <summary>
     /// Tests UpdateBookAsync throws ArgumentNullException if Series is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void UpdateBookAsync_ThrowsArgumentNullException_IfSeriesIsNull()
+    public async Task UpdateBookAsync_ThrowsArgumentNullException_IfSeriesIsNull()
     {
         // Setup
         // Setup
@@ -1210,7 +1213,7 @@ public class BooksLogicTests
         };
 
         // Execute and Assert
-        var ex = Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
         {
             await this.testee.UpdateBookAsync(id, bookDto);
         });
@@ -2824,11 +2827,12 @@ public class BooksLogicTests
     /// <summary>
     /// Tests BookFileExists throws ArgumentNullException when file is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void BookFileExists_ThrowsArgumentNullException_WhenFileIsNull()
+    public async Task BookFileExists_ThrowsArgumentNullException_WhenFileIsNull()
     {
         // Execute and Assert
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
         {
             await this.testee.BookFileExists(null!);
         });
@@ -3630,8 +3634,8 @@ public class BooksLogicTests
 
         var other = await this.testee.GetBookByIdAsync(otherId);
         other!.Title = title;
-        var updateError = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.UpdateBookAsync(otherId, other));
-        var createError = Assert.ThrowsAsync<DuplicateBookException>(() => this.testee.CreateBookAsync(new CreateBookDTO { Title = title }));
+        var updateError = await Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.UpdateBookAsync(otherId, other));
+        var createError = await Assert.ThrowsAsync<DuplicateBookException>(() => this.testee.CreateBookAsync(new CreateBookDTO { Title = title }));
 
         // Assert
         Assert.Multiple(() =>
@@ -3672,7 +3676,7 @@ public class BooksLogicTests
         this.bookStorage.Save(Arg.Any<Guid>(), file).Returns(Task.FromException<FileInfoDTO>(new IOException("disk full")));
 
         // Execute
-        var ex = Assert.ThrowsAsync<IOException>(() => this.testee.ImportBookAsync(file));
+        var ex = await Assert.ThrowsAsync<IOException>(() => this.testee.ImportBookAsync(file));
 
         // Assert
         var books = await this.GetBooksByTitle(title);

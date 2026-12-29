@@ -80,6 +80,12 @@ dotnet_diagnostic.SA1118.severity = none
 dotnet_diagnostic.IDE0072.severity = none
 dotnet_diagnostic.SA1313.severity = none
 dotnet_diagnostic.SA1011.severity = none
+dotnet_diagnostic.SA1504.severity = none
+dotnet_diagnostic.SA1611.severity = none
+dotnet_diagnostic.SA1653.severity = none
+dotnet_diagnostic.SA1316.severity = none
+dotnet_diagnostic.SA1143.severity = none
+dotnet_diagnostic.NUnit2056.severity = none
 
 #################
 # Formatting
@@ -102,3 +108,9 @@ dotnet_remove_unnecessary_imports = true
 
 # Sort imports
 dotnet_sort_imports = true
+
+#################
+# Tests
+#################
+[KapitelShelf.Api.Tests/**.cs]
+dotnet_diagnostic.CA2012.severity = none # setting up mocks looks like an unused ValueTask

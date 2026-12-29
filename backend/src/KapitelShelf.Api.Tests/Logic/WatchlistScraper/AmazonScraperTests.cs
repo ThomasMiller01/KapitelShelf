@@ -104,33 +104,36 @@ public class AmazonScraperTests
 
     /// <summary>Stop on a provider block even without a Retry-After header.</summary>
     /// <param name="status">HTTP response code.</param>
+    /// <returns>A task.</returns>
     [TestCase(HttpStatusCode.Forbidden)]
     [TestCase(HttpStatusCode.ServiceUnavailable)]
     [TestCase(HttpStatusCode.OK)]
-    public void Scrape_DefersBlockedRequests(HttpStatusCode status)
+    public async Task Scrape_DefersBlockedRequests(HttpStatusCode status)
     {
         using var http = new MockHttpMessageHandler();
         http.Expect(BaseUrl + "SERIES0000").WithExactQueryString("pageSize=50").Respond(status, "text/html", status == HttpStatusCode.OK
             ? "Click the button below to continue shopping"
             : string.Empty);
 
-        var blocked = Assert.ThrowsAsync<WatchlistProviderDeferredException>(() =>
+        var blocked = await Assert.ThrowsAsync<WatchlistProviderDeferredException>(() =>
             CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], 0, _ => { }, CancellationToken.None));
         Assert.That(blocked!.RetryAt, Is.EqualTo(DateTimeOffset.UtcNow.AddHours(1)).Within(2).Seconds);
     }
 
     /// <summary>Do not treat an empty response as a successful check.</summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_RejectsEmptyListing()
+    public async Task Scrape_RejectsEmptyListing()
     {
         using var http = new MockHttpMessageHandler();
         http.Expect(BaseUrl + "SERIES0000").WithExactQueryString("pageSize=50").Respond("text/html", string.Empty);
-        Assert.ThrowsAsync<InvalidDataException>(() => CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], 0, _ => { }, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidDataException>(() => CreateScraper(http).Scrape("ROOTBOOK00", "SERIES0000", [], 0, _ => { }, CancellationToken.None));
     }
 
     /// <summary>Cancellation during a wait leaves the detail request incomplete.</summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_ReportsWaitUntilCancelled()
+    public async Task Scrape_ReportsWaitUntilCancelled()
     {
         using var http = new MockHttpMessageHandler();
         http.Expect(BaseUrl + "SERIES0000").Respond("text/html", Listing("NEWVOL0000"));
@@ -149,7 +152,7 @@ public class AmazonScraperTests
         }
 
         var scrape = scraper.Scrape("ROOTBOOK00", "SERIES0000", [], 0, Report, cancellation.Token);
-        Assert.CatchAsync<OperationCanceledException>(async () => await scrape);
+        await Assert.CatchAsync<OperationCanceledException>(async () => await scrape);
         Assert.That(updates, Is.EqualTo(new List<int> { 10, 20, 20 }));
     }
 

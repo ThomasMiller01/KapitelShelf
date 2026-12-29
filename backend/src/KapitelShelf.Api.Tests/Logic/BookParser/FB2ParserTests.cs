@@ -33,24 +33,26 @@ public class FB2ParserTests
     /// <summary>
     /// Tests that Parse throws ArgumentNullException when the file is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Parse_ThrowsArgumentNullException_IfFileIsNull()
+    public async Task Parse_ThrowsArgumentNullException_IfFileIsNull()
     {
         // Assert
-        Assert.ThrowsAsync<ArgumentNullException>(() => testee.Parse(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => testee.Parse(null!));
     }
 
     /// <summary>
     /// Tests that Parse throws if the XML is not valid.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Parse_ThrowsIfXmlInvalid()
+    public async Task Parse_ThrowsIfXmlInvalid()
     {
         // Setup
         var file = CreateFile("not xml content");
 
         // Assert
-        Assert.ThrowsAsync<XmlException>(() => testee.Parse(file));
+        await Assert.ThrowsAsync<XmlException>(() => testee.Parse(file));
     }
 
     /// <summary>

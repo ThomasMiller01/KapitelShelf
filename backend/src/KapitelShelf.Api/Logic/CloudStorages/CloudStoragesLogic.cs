@@ -300,7 +300,7 @@ public class CloudStoragesLogic(
                     "lsjson",
                     $"\"{StaticConstants.CloudStorageRCloneConfigName}:{path}\"",
                     "--dirs-only",
-                    "--fast-list"
+                    "--fast-list",
                 ],
                 this.processUtils);
 
@@ -388,7 +388,7 @@ public class CloudStoragesLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false, string? filter = null)
+    public async Task<DTOs.PagedResult<FailedCloudFileImportDTO>?> GetFailedImports(Guid storageId, int page, int pageSize, bool ignored = false, string? filter = null)
     {
         var storage = await this.GetStorage(storageId);
         if (storage is null)
@@ -422,7 +422,7 @@ public class CloudStoragesLogic(
             .Take(pageSize)
             .ToListAsync();
 
-        return new PagedResult<FailedCloudFileImportDTO>
+        return new DTOs.PagedResult<FailedCloudFileImportDTO>
         {
             Items = failedImports
                 .Select(x => this.mapper.FailedCloudFileImportModelToFailedCloudFileImportDto(x, localPath))

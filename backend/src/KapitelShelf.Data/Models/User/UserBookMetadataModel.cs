@@ -1,4 +1,4 @@
-﻿// <copyright file="UserBookMetadata.cs" company="KapitelShelf">
+﻿// <copyright file="UserBookMetadataModel.cs" company="KapitelShelf">
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 

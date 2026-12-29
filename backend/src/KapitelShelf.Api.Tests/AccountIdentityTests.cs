@@ -115,8 +115,8 @@ public class AccountIdentityTests
         var forbidden = (ObjectResult)await SetupAsync("reader", password, "wrong");
         Assert.Multiple(() =>
         {
-            Assert.That((IEnumerable<IdentityError>)validation.Value!, Has.Some.Matches<IdentityError>(error => error.Code == "PasswordTooShort" && !string.IsNullOrEmpty(error.Description)));
-            Assert.That((IEnumerable<IdentityError>)forbidden.Value!, Has.Some.Matches<IdentityError>(error => error.Code == "InvalidSetupCode" && !string.IsNullOrEmpty(error.Description)));
+            Assert.That((IEnumerable<IdentityError>)validation.Value!, Has.Some.Matches<IdentityError>(error => error!.Code == "PasswordTooShort" && !string.IsNullOrEmpty(error.Description)));
+            Assert.That((IEnumerable<IdentityError>)forbidden.Value!, Has.Some.Matches<IdentityError>(error => error!.Code == "InvalidSetupCode" && !string.IsNullOrEmpty(error.Description)));
         });
 
         var attempts = await Task.WhenAll(SetupAsync("reader", password), SetupAsync("another", password));
@@ -128,7 +128,7 @@ public class AccountIdentityTests
         });
 
         var conflict = (ConflictObjectResult)await SetupAsync("third", password);
-        Assert.That((IEnumerable<IdentityError>)conflict.Value!, Has.Some.Matches<IdentityError>(error => error.Code == "AccountsAlreadyExist" && !string.IsNullOrEmpty(error.Description)));
+        Assert.That((IEnumerable<IdentityError>)conflict.Value!, Has.Some.Matches<IdentityError>(error => error!.Code == "AccountsAlreadyExist" && !string.IsNullOrEmpty(error.Description)));
 
         await using var check = provider.CreateAsyncScope();
         var db = check.ServiceProvider.GetRequiredService<KapitelShelfDBContext>();
