@@ -21,6 +21,7 @@ namespace KapitelShelf.Api.DTOs.Mcp;
 /// <param name="PageCount">The number of pages.</param>
 /// <param name="OwnRating">The rating of the profile of the access token.</param>
 /// <param name="AverageRating">The average rating of all profiles.</param>
+/// <param name="Description">The beginning of the description, if it was requested.</param>
 public record McpBookDTO(
     Guid Id,
     string Title,
@@ -33,4 +34,5 @@ public record McpBookDTO(
     DateOnly? ReleaseDate = null,
     int? PageCount = null,
     [property: Description("The rating of the user, from 1 to 10.")] int? OwnRating = null,
-    [property: Description("The average rating of all users, from 1 to 10.")] int? AverageRating = null);
+    [property: Description("The average rating of all users, from 1 to 10.")] int? AverageRating = null,
+    [property: Description("The beginning of the description, only with includeDescriptions.")] string? Description = null);

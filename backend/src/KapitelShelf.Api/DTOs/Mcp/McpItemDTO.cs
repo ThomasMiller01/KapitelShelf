@@ -11,7 +11,7 @@ namespace KapitelShelf.Api.DTOs.Mcp;
 /// </summary>
 /// <param name="Name">The name.</param>
 /// <param name="TotalBooks">The number of books.</param>
-/// <param name="Id">The id, or null if no tool needs it.</param>
+/// <param name="Id">The id.</param>
 public record McpItemDTO(
     string Name,
     [property: Description("The number of books in KapitelShelf, including books outside of the library of the user.")] int? TotalBooks = null,

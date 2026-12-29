@@ -358,7 +358,7 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
 
         var sourceSeries = await context.Series
             .Include(x => x.Books)
-            .Where(x => sourceSeriesIds.Contains(x.Id))
+            .Where(x => sourceSeriesIds.Contains(x.Id) && x.Id != targetSeriesId)
             .ToListAsync();
 
         if (sourceSeries.Count == 0)

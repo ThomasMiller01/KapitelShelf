@@ -144,24 +144,37 @@ public class TagsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactory
             throw new ArgumentException("Unknown target tag id.");
         }
 
-        var sourceTags = await context.BookTags
-            .Include(x => x.Book)
-            .Where(x => sourceTagIds.Contains(x.TagId))
+        var sourceIds = await context.Tags
+            .Where(x => sourceTagIds.Contains(x.Id) && x.Id != targetTagId)
+            .Select(x => x.Id)
             .ToListAsync();
 
-        if (sourceTags.Count == 0)
+        if (sourceIds.Count == 0)
         {
             throw new ArgumentException("Unknown source tag ids.");
         }
 
-        // update all categories
+        var sourceTags = await context.BookTags
+            .Include(x => x.Book)
+            .Where(x => sourceIds.Contains(x.TagId))
+            .ToListAsync();
+
+        // a book can only have the target tag once
+        var booksWithTarget = await context.BookTags
+            .Where(x => x.TagId == targetTagId)
+            .Select(x => x.BookId)
+            .ToHashSetAsync();
+
         foreach (var tag in sourceTags)
         {
-            context.BookTags.Add(new BookTagModel
+            if (booksWithTarget.Add(tag.BookId))
             {
-                BookId = tag.BookId,
-                TagId = targetTagId,
-            });
+                context.BookTags.Add(new BookTagModel
+                {
+                    BookId = tag.BookId,
+                    TagId = targetTagId,
+                });
+            }
 
             tag.Book.UpdatedAt = DateTime.UtcNow;
         }
@@ -171,7 +184,7 @@ public class TagsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactory
         await context.SaveChangesAsync();
 
         // delete source tags
-        await this.DeleteTagsAsync(sourceTags.Select(x => x.TagId).ToList());
+        await this.DeleteTagsAsync(sourceIds);
     }
 
     internal async Task<IList<TagModel>> GetDuplicatesAsync(string name)

@@ -125,6 +125,11 @@ namespace KapitelShelf.Api.Resources
         public static readonly string DynamicSettingMcpEnabled = "mcp.enabled";
 
         /// <summary>
+        /// Dynamic setting mcp allow deletes.
+        /// </summary>
+        public static readonly string DynamicSettingMcpAllowDeletes = "mcp.allow-deletes";
+
+        /// <summary>
         /// List of dynamic settings that contain secrets and are only visible to administrators.
         /// </summary>
         public static readonly List<string> SecretDynamicSettings = [

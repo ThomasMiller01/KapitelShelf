@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using KapitelShelf.Api.Logic.Interfaces;
+using KapitelShelf.Data.Models.AccessTokens;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
@@ -47,6 +48,13 @@ public class AccessTokenAuthenticationHandler(
     private const string Bearer = "Bearer";
 
     private readonly IAccessTokensLogic accessTokensLogic = accessTokensLogic;
+
+    /// <summary>
+    /// Check whether a client can change data.
+    /// </summary>
+    /// <param name="user">The authenticated client.</param>
+    /// <returns>True if its token has read and write access.</returns>
+    public static bool CanWrite(ClaimsPrincipal? user) => user?.HasClaim(ScopeClaim, nameof(AccessTokenScope.ReadWrite)) == true;
 
     /// <inheritdoc/>
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()

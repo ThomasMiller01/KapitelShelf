@@ -74,6 +74,17 @@ public interface IShelvesLogic
     Task<bool> AddSeriesAsync(Guid shelfId, Guid userId, Guid seriesId);
 
     /// <summary>
+    /// Add and remove several series on a shelf at once. New series are added at the end.
+    /// </summary>
+    /// <param name="shelfId">The shelf id.</param>
+    /// <param name="userId">The profile that accesses the shelf.</param>
+    /// <param name="addSeriesIds">The series to add, in their order.</param>
+    /// <param name="removeSeriesIds">The series to remove.</param>
+    /// <param name="preview">Whether to only return the changes without saving them.</param>
+    /// <returns>The changes, or null if the shelf was not found.</returns>
+    Task<ShelfSeriesChangesDTO?> ChangeSeriesAsync(Guid shelfId, Guid userId, IReadOnlyCollection<Guid> addSeriesIds, IReadOnlyCollection<Guid> removeSeriesIds, bool preview = false);
+
+    /// <summary>
     /// Remove a series from a shelf. Does nothing, if it is not on the shelf.
     /// </summary>
     /// <param name="shelfId">The shelf id.</param>

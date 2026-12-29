@@ -25,7 +25,7 @@ Use this hub as the in-depth companion to the [Quickstart Guide](./quickstart.md
 | [File Handling](./references/file-handling.md)           | Download stored files from book detail pages.                                               |
 | [Notifications](./references/notifications.md)           | Notifications about events happening in KapitelShelf.                                       |
 | [Tasks](./references/tasks.md)                           | Monitor background jobs and understand task-specific attributes.                            |
-| [AI Assistants (MCP)](./references/mcp.md)               | Connect Claude Code, Codex or other assistants to search your library.                      |
+| [AI Assistants (MCP)](./references/mcp.md)               | Connect Claude Code, Codex or other assistants to search and organize your library.         |
 
 ## Additional Resources
 

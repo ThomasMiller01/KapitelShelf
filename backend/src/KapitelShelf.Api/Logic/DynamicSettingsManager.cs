@@ -51,6 +51,7 @@ public class DynamicSettingsManager(IDbContextFactory<KapitelShelfDBContext> dbC
 
         // mcp
         await this.AddIfNotExists(StaticConstants.DynamicSettingMcpEnabled, false);
+        await this.AddIfNotExists(StaticConstants.DynamicSettingMcpAllowDeletes, false);
 #pragma warning restore IDE0022 // Use expression body for method
     }
 

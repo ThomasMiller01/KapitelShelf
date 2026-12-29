@@ -432,5 +432,69 @@ public static class SearchQueryExtensions
                 ((float)PgTrgmExtensions.Similarity(x.Name, name) * 0.3f));
     }
 
+    /// <summary>
+    /// Only keep series with this name, ignoring the case. The exact match is first.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The filtered query.</returns>
+    public static IQueryable<SeriesModel> FilterByExactName(this IQueryable<SeriesModel> query, string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var pattern = EscapeLike(name);
+        return query
+            .Where(x => EF.Functions.ILike(x.Name, pattern, @"\"))
+            .OrderByDescending(x => x.Name == name);
+    }
+
+    /// <summary>
+    /// Only keep authors with this full name, ignoring the case. The exact match is first.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The filtered query.</returns>
+    public static IQueryable<AuthorModel> FilterByExactName(this IQueryable<AuthorModel> query, string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var pattern = EscapeLike(name);
+        return query
+            .Where(x => EF.Functions.ILike((x.FirstName + " " + x.LastName).Trim(), pattern, @"\"))
+            .OrderByDescending(x => (x.FirstName + " " + x.LastName).Trim() == name);
+    }
+
+    /// <summary>
+    /// Only keep categories with this name, ignoring the case. The exact match is first.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The filtered query.</returns>
+    public static IQueryable<CategoryModel> FilterByExactName(this IQueryable<CategoryModel> query, string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var pattern = EscapeLike(name);
+        return query
+            .Where(x => EF.Functions.ILike(x.Name, pattern, @"\"))
+            .OrderByDescending(x => x.Name == name);
+    }
+
+    /// <summary>
+    /// Only keep tags with this name, ignoring the case. The exact match is first.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The filtered query.</returns>
+    public static IQueryable<TagModel> FilterByExactName(this IQueryable<TagModel> query, string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var pattern = EscapeLike(name);
+        return query
+            .Where(x => EF.Functions.ILike(x.Name, pattern, @"\"))
+            .OrderByDescending(x => x.Name == name);
+    }
+
     private static string EscapeLike(string value) => value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

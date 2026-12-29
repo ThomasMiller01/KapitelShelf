@@ -194,6 +194,55 @@ public class ShelvesLogic(
     }
 
     /// <inheritdoc/>
+    public async Task<ShelfSeriesChangesDTO?> ChangeSeriesAsync(Guid shelfId, Guid userId, IReadOnlyCollection<Guid> addSeriesIds, IReadOnlyCollection<Guid> removeSeriesIds, bool preview = false)
+    {
+        ArgumentNullException.ThrowIfNull(addSeriesIds);
+        ArgumentNullException.ThrowIfNull(removeSeriesIds);
+
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+        using var transaction = await context.Database.BeginTransactionAsync();
+
+        if (!await LockShelfAsync(context, shelfId, userId))
+        {
+            return null;
+        }
+
+        var seriesIds = addSeriesIds.Union(removeSeriesIds).ToList();
+        var names = await context.Series
+            .Where(x => seriesIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Name);
+        var shelfSeries = await context.ShelfSeries
+            .Where(x => x.ShelfId == shelfId)
+            .ToDictionaryAsync(x => x.SeriesId);
+
+        var added = addSeriesIds.Distinct().Where(x => names.ContainsKey(x) && !shelfSeries.ContainsKey(x)).ToList();
+        var removed = removeSeriesIds.Distinct().Where(shelfSeries.ContainsKey).ToList();
+        var changes = new ShelfSeriesChangesDTO(
+            added.Select(x => names[x]).ToList(),
+            removed.Select(x => names[x]).ToList(),
+            seriesIds.Except(added).Except(removed).Where(names.ContainsKey).Select(x => names[x]).ToList(),
+            seriesIds.Where(x => !names.ContainsKey(x)).ToList());
+        if (preview)
+        {
+            return changes;
+        }
+
+        var lastPosition = shelfSeries.Values.Max(x => (int?)x.Position) ?? -1;
+        context.ShelfSeries.RemoveRange(removed.Select(x => shelfSeries[x]));
+        context.ShelfSeries.AddRange(added.Select((x, index) => new ShelfSeriesModel
+        {
+            ShelfId = shelfId,
+            SeriesId = x,
+            Position = lastPosition + 1 + index,
+        }));
+
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return changes;
+    }
+
+    /// <inheritdoc/>
     public async Task<bool> RemoveSeriesAsync(Guid shelfId, Guid userId, Guid seriesId)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();

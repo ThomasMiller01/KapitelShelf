@@ -145,24 +145,37 @@ public class CategoriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextF
             throw new ArgumentException("Unknown target category id.");
         }
 
-        var sourceCategories = await context.BookCategories
-            .Include(x => x.Book)
-            .Where(x => sourceCategoryIds.Contains(x.CategoryId))
+        var sourceIds = await context.Categories
+            .Where(x => sourceCategoryIds.Contains(x.Id) && x.Id != targetCategoryId)
+            .Select(x => x.Id)
             .ToListAsync();
 
-        if (sourceCategories.Count == 0)
+        if (sourceIds.Count == 0)
         {
             throw new ArgumentException("Unknown source category ids.");
         }
 
-        // update all categories
+        var sourceCategories = await context.BookCategories
+            .Include(x => x.Book)
+            .Where(x => sourceIds.Contains(x.CategoryId))
+            .ToListAsync();
+
+        // a book can only have the target category once
+        var booksWithTarget = await context.BookCategories
+            .Where(x => x.CategoryId == targetCategoryId)
+            .Select(x => x.BookId)
+            .ToHashSetAsync();
+
         foreach (var category in sourceCategories)
         {
-            context.BookCategories.Add(new BookCategoryModel
+            if (booksWithTarget.Add(category.BookId))
             {
-                BookId = category.BookId,
-                CategoryId = targetCategoryId,
-            });
+                context.BookCategories.Add(new BookCategoryModel
+                {
+                    BookId = category.BookId,
+                    CategoryId = targetCategoryId,
+                });
+            }
 
             category.Book.UpdatedAt = DateTime.UtcNow;
         }
@@ -172,7 +185,7 @@ public class CategoriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextF
         await context.SaveChangesAsync();
 
         // delete source categories
-        await this.DeleteCategoriesAsync(sourceCategories.Select(x => x.CategoryId).ToList());
+        await this.DeleteCategoriesAsync(sourceIds);
     }
 
     internal async Task<IList<CategoryModel>> GetDuplicatesAsync(string name)
