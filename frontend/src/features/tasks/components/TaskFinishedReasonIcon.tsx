@@ -5,10 +5,10 @@ import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import SkipNextOutlinedIcon from "@mui/icons-material/SkipNextOutlined";
 import type { SvgIconOwnProps } from "@mui/material";
 
-import { FinishedReasonNullable } from "../../../lib/api/KapitelShelf.Api/api";
+import { FinishedReason } from "../../../lib/api/KapitelShelf.Api/api";
 
 interface TaskFinishedReasonIconProps extends SvgIconOwnProps {
-  reason: FinishedReasonNullable | undefined;
+  reason: FinishedReason | undefined;
 }
 
 export const TaskFinishedReasonIcon: React.FC<TaskFinishedReasonIconProps> = ({
@@ -16,15 +16,15 @@ export const TaskFinishedReasonIcon: React.FC<TaskFinishedReasonIconProps> = ({
   ...props
 }) => {
   switch (reason) {
-    case FinishedReasonNullable.NUMBER_0:
+    case FinishedReason.NUMBER_0:
       return <CheckCircleOutlineIcon {...props} color="success" />;
-    case FinishedReasonNullable.NUMBER_1:
+    case FinishedReason.NUMBER_1:
       return <ErrorOutlineIcon {...props} color="error" />;
-    case FinishedReasonNullable.NUMBER_2:
+    case FinishedReason.NUMBER_2:
       return <CancelOutlinedIcon {...props} color="warning" />;
-    case FinishedReasonNullable.NUMBER_3:
+    case FinishedReason.NUMBER_3:
       return <HourglassEmptyIcon {...props} color="info" />;
-    case FinishedReasonNullable.NUMBER_4:
+    case FinishedReason.NUMBER_4:
       return <SkipNextOutlinedIcon {...props} color="warning" />;
     default:
       return <></>;

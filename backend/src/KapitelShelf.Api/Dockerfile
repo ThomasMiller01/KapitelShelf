@@ -1,5 +1,5 @@
 # build stage for Migrations
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build-migrations
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build-migrations
 
 WORKDIR /src
 
@@ -14,7 +14,7 @@ RUN dotnet restore "./KapitelShelf.Data.Migrations.csproj" && \
     dotnet publish "./KapitelShelf.Data.Migrations.csproj" -c Release -o /app/publish
 
 # build stage for API
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build-api
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build-api
 
 WORKDIR /src
 
@@ -29,7 +29,7 @@ RUN dotnet restore "./KapitelShelf.Api.csproj" && \
     dotnet publish "./KapitelShelf.Api.csproj" -c Release -o /app/publish
 
 # production stage
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS production
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS production
 
 # versions
 ARG RCLONE_VERSION=v1.71.0

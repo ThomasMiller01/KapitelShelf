@@ -79,7 +79,7 @@ public class AuthenticationTests
     [SetUp]
     public async Task SetUp()
     {
-        this.postgres = new PostgreSqlBuilder().WithImage("postgres:16.8").WithDatabase("kapitelshelf").Build();
+        this.postgres = new PostgreSqlBuilder("postgres:16.8").WithDatabase("kapitelshelf").Build();
         await this.postgres.StartAsync();
         var options = new DbContextOptionsBuilder<KapitelShelfDBContext>()
             .UseNpgsql(this.postgres.GetConnectionString(), sql => sql.MigrationsAssembly("KapitelShelf.Data.Migrations"))

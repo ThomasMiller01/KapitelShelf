@@ -47,7 +47,7 @@ public class UpdateWatchlistsTests
     [OneTimeSetUp]
     public async Task StartDatabase()
     {
-        this.postgres = new PostgreSqlBuilder().WithImage("postgres:16").Build();
+        this.postgres = new PostgreSqlBuilder("postgres:16").Build();
         await this.postgres.StartAsync();
 
         var options = new DbContextOptionsBuilder<KapitelShelfDBContext>()

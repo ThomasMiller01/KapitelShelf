@@ -14,7 +14,7 @@ import { useSnackbar } from "notistack";
 import { type ReactElement, useEffect, useState } from "react";
 
 import {
-  FinishedReasonNullable,
+  FinishedReason,
   TaskState,
 } from "../../../lib/api/KapitelShelf.Api";
 import ConfirmDialog from "../../../shared/components/base/feedback/ConfirmDialog";
@@ -49,8 +49,8 @@ export const WatchlistRefresh = (): ReactElement => {
   const latestRun = finished?.[0]?.lastExecution;
   const lastUpdated = finished?.find((task) => {
     const hasValidReason =
-      task.finishedReason === FinishedReasonNullable.NUMBER_0 ||
-      task.finishedReason === FinishedReasonNullable.NUMBER_4;
+      task.finishedReason === FinishedReason.NUMBER_0 ||
+      task.finishedReason === FinishedReason.NUMBER_4;
 
     const isWatchlistUpdate =
       task.name === "Update Watchlists" ||

@@ -106,7 +106,7 @@ public class CategoriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextF
 
         // check for duplicate categories
         var duplicates = await this.GetDuplicatesAsync(categoryDto.Name);
-        if (duplicates.Any())
+        if (duplicates.Count > 0)
         {
             throw new InvalidOperationException(StaticConstants.DuplicateExceptionKey);
         }

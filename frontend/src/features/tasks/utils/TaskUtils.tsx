@@ -1,4 +1,4 @@
-import { FinishedReasonNullable } from "../../../lib/api/KapitelShelf.Api/api";
+import { FinishedReason } from "../../../lib/api/KapitelShelf.Api/api";
 
 export const TaskCategoryColors: Record<string, string> = {
   Maintenance: "#A13B00",
@@ -16,14 +16,14 @@ export const GetTaskCategoryColor = (
     : undefined;
 
 export const GetTaskFinishedReasonColor = (
-  reason: FinishedReasonNullable,
+  reason: FinishedReason,
 ): "success" | "error" | "warning" | "info" => {
   switch (reason) {
-    case FinishedReasonNullable.NUMBER_0:
+    case FinishedReason.NUMBER_0:
       return "success";
-    case FinishedReasonNullable.NUMBER_1:
+    case FinishedReason.NUMBER_1:
       return "error";
-    case FinishedReasonNullable.NUMBER_3:
+    case FinishedReason.NUMBER_3:
       return "info";
     default:
       return "warning";
@@ -31,18 +31,18 @@ export const GetTaskFinishedReasonColor = (
 };
 
 export const GetTaskFinishedReasonString = (
-  reason: FinishedReasonNullable,
+  reason: FinishedReason,
 ): string => {
   switch (reason) {
-    case FinishedReasonNullable.NUMBER_0:
+    case FinishedReason.NUMBER_0:
       return "Completed";
-    case FinishedReasonNullable.NUMBER_1:
+    case FinishedReason.NUMBER_1:
       return "Error";
-    case FinishedReasonNullable.NUMBER_2:
+    case FinishedReason.NUMBER_2:
       return "Canceled";
-    case FinishedReasonNullable.NUMBER_3:
+    case FinishedReason.NUMBER_3:
       return "Deferred";
-    case FinishedReasonNullable.NUMBER_4:
+    case FinishedReason.NUMBER_4:
       return "Skipped";
     default:
       return "Unknown";

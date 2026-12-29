@@ -47,11 +47,10 @@ public class WatchlistLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16")
             .WithDatabase("testdb")
             .WithUsername("testuser")
             .WithPassword("testpass")
-            .WithImage("postgres:16")
             .Build();
 
         await this.postgres.StartAsync();

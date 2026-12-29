@@ -520,19 +520,6 @@ export type CloudTypeDTO = typeof CloudTypeDTO[keyof typeof CloudTypeDTO];
 
 
 /**
- * 
- * @export
- * @enum {number}
- */
-
-export const CloudTypeDTONullable = {
-    NUMBER_0: 0
-} as const;
-
-export type CloudTypeDTONullable = typeof CloudTypeDTONullable[keyof typeof CloudTypeDTONullable];
-
-
-/**
  * Completes an external login that the mobile app started in the browser.
  * @export
  * @interface CompleteAppLoginDTO
@@ -1013,12 +1000,12 @@ export interface FileInfoDTO {
     'fileName'?: string | null;
 }
 /**
- * 
+ * The reason for the finished state of the task.
  * @export
  * @enum {number}
  */
 
-export const FinishedReasonNullable = {
+export const FinishedReason = {
     NUMBER_0: 0,
     NUMBER_1: 1,
     NUMBER_2: 2,
@@ -1026,7 +1013,7 @@ export const FinishedReasonNullable = {
     NUMBER_4: 4
 } as const;
 
-export type FinishedReasonNullable = typeof FinishedReasonNullable[keyof typeof FinishedReasonNullable];
+export type FinishedReason = typeof FinishedReason[keyof typeof FinishedReason];
 
 
 /**
@@ -1160,10 +1147,10 @@ export interface LocationDTO {
     'cloudStorageId'?: string | null;
     /**
      * 
-     * @type {CloudTypeDTONullable}
+     * @type {CloudTypeDTO}
      * @memberof LocationDTO
      */
-    'cloudStorageType'?: CloudTypeDTONullable | null;
+    'cloudStorageType'?: CloudTypeDTO;
 }
 
 
@@ -1486,7 +1473,7 @@ export interface ObjectSettingsDTO {
      * @type {any}
      * @memberof ObjectSettingsDTO
      */
-    'value'?: any | null;
+    'value'?: any;
 }
 /**
  * 
@@ -1955,10 +1942,10 @@ export interface TaskDTO {
     'isCancelationRequested'?: boolean | null;
     /**
      * 
-     * @type {FinishedReasonNullable}
+     * @type {FinishedReason}
      * @memberof TaskDTO
      */
-    'finishedReason'?: FinishedReasonNullable | null;
+    'finishedReason'?: FinishedReason;
     /**
      * Gets or sets a value indicating whether the task is a single execution or continued.
      * @type {boolean}

@@ -74,7 +74,7 @@ public class McpServerTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder().WithImage("postgres:16.8").WithDatabase("kapitelshelf").Build();
+        this.postgres = new PostgreSqlBuilder("postgres:16.8").WithDatabase("kapitelshelf").Build();
         await this.postgres.StartAsync();
         var options = new DbContextOptionsBuilder<KapitelShelfDBContext>()
             .UseNpgsql(this.postgres.GetConnectionString(), sql => sql.MigrationsAssembly("KapitelShelf.Data.Migrations"))
@@ -516,7 +516,7 @@ public class McpServerTests
         var result = await client.CallToolAsync(tool, arguments);
         var text = result.Content.OfType<TextContentBlock>().Single().Text;
         Assert.That(result.IsError, Is.Not.True, text);
-        return JsonDocument.Parse(text).RootElement;
+        return JsonElement.Parse(text);
     }
 
     private static List<string?> GetNames(JsonElement page) => page.GetProperty("items").EnumerateArray()

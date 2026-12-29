@@ -10,7 +10,7 @@ import cronstrue from "cronstrue";
 import type { ReactNode } from "react";
 
 import {
-  type FinishedReasonNullable,
+  type FinishedReason as FinishedReasonDTO,
   type TaskDTO,
   TaskState,
 } from "../../../lib/api/KapitelShelf.Api/api";
@@ -177,7 +177,7 @@ const TaskStatus: React.FC<TaskEntryProps> = ({ task }) => {
 };
 
 interface FinishedReasonProps {
-  reason: FinishedReasonNullable | undefined | null;
+  reason: FinishedReasonDTO | undefined | null;
 }
 
 const FinishedReason: React.FC<FinishedReasonProps> = ({ reason }) => {

@@ -70,7 +70,7 @@ public class LibraryTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder().WithImage("postgres:16.8").Build();
+        this.postgres = new PostgreSqlBuilder("postgres:16.8").Build();
         await this.postgres.StartAsync();
 
         this.dbOptions = new DbContextOptionsBuilder<KapitelShelfDBContext>()

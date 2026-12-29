@@ -34,7 +34,7 @@ public class AccountIdentityTests
     [Test]
     public async Task UpgradeAndSetup_PreservesProfileAndLocksOutAccount()
     {
-        await using var postgres = new PostgreSqlBuilder().WithImage("postgres:16.8").Build();
+        await using var postgres = new PostgreSqlBuilder("postgres:16.8").Build();
         await postgres.StartAsync();
         var services = new ServiceCollection();
         services.AddLogging();
@@ -60,7 +60,7 @@ public class AccountIdentityTests
         {
             var database = scope.ServiceProvider.GetRequiredService<KapitelShelfDBContext>();
             await database.GetService<IMigrator>().MigrateAsync("20261220080651_CacheWatchlistProviderDetails");
-            await database.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO \"Users\" (\"Id\", \"Username\", \"Color\", \"Image\") VALUES ({profile.Id}, {profile.Username}, {profile.Color}, {(int)profile.Image})");
+            await database.Database.ExecuteSqlAsync($"INSERT INTO \"Users\" (\"Id\", \"Username\", \"Color\", \"Image\") VALUES ({profile.Id}, {profile.Username}, {profile.Color}, {(int)profile.Image})");
             await database.Database.MigrateAsync();
             Assert.That(await database.Users.AnyAsync(), Is.False);
         }
