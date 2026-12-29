@@ -34,12 +34,12 @@ public class AccountsLogic(
     INotificationsLogic notifications,
     IMemoryCache cache) : IAccountsLogic
 {
+    // a disabled account is locked forever, unlike the temporary lockout after too many failed logins
+    internal static readonly DateTimeOffset DisabledLockoutEnd = DateTimeOffset.MaxValue;
+
     private const string ExternalProviderKey = "ExternalProvider";
 
     private static readonly TimeSpan AppLoginLifetime = TimeSpan.FromMinutes(2);
-
-    // a disabled account is locked forever, unlike the temporary lockout after too many failed logins
-    private static readonly DateTimeOffset DisabledLockoutEnd = DateTimeOffset.MaxValue;
 
     private readonly IDbContextFactory<KapitelShelfDBContext> dbContextFactory = dbContextFactory;
 

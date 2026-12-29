@@ -39,11 +39,11 @@ The reader uses local WiktApi for word definitions. On first startup, `wiktapi-i
 Generate swagger json
 
 ```bash
-dotnet tool install --global Swashbuckle.AspNetCore.Cli --version 8.1.2
+dotnet tool install --global Swashbuckle.AspNetCore.Cli --version 11.0.1
 ```
 
 ## .NET EFCore Migrations
 
 ```bash
-dotnet tool install --global dotnet-ef --version 9.0.5
+dotnet tool install --global dotnet-ef --version 11.0.1
 ```

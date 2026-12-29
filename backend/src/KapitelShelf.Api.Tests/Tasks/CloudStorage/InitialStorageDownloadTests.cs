@@ -104,8 +104,9 @@ public class InitialStorageDownloadTests
     /// <summary>
     /// Tests Kill does nothing if process is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Kill_DoesNothing_IfNoProcess() => Assert.DoesNotThrowAsync(this.testee.Kill);
+    public async Task Kill_DoesNothing_IfNoProcess() => await Assert.DoesNotThrowAsync(this.testee.Kill);
 
     /// <summary>
     /// Tests Kill terminates process if running.
@@ -171,6 +172,6 @@ public class InitialStorageDownloadTests
         var jobKey = await InitialStorageDownload.Schedule(scheduler, storage);
 
         Assert.That(jobKey, Is.Not.Null.And.Contain("Downloading cloud data"));
-        await scheduler.Received().ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<CancellationToken>());
+        await scheduler.Received().ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>());
     }
 }

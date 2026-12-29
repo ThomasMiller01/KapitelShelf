@@ -106,7 +106,7 @@ public class AuthorsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFact
 
         // check for duplicate authors
         var duplicates = await this.GetDuplicatesAsync(authorDto.FirstName, authorDto.LastName);
-        if (duplicates.Any())
+        if (duplicates.Count > 0)
         {
             throw new InvalidOperationException(StaticConstants.DuplicateExceptionKey);
         }

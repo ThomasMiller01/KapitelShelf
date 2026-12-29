@@ -35,11 +35,10 @@ public class CategoriesLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16.8")
             .WithDatabase("kapitelshelf")
             .WithUsername("kapitelshelf")
             .WithPassword("kapitelshelf")
-            .WithImage("postgres:16.8")
             .Build();
 
         await this.postgres.StartAsync();
@@ -378,7 +377,7 @@ public class CategoriesLogicTests
         };
 
         // execute
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await this.testee.UpdateCategoryAsync(toUpdateId, dto);
         });
@@ -576,8 +575,9 @@ public class CategoriesLogicTests
     /// <summary>
     /// Tests MergeCategories throws if target category does not exist.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeCategories_ThrowsOnUnknownTarget()
+    public async Task MergeCategories_ThrowsOnUnknownTarget()
     {
         // setup
         var seriesId = Guid.NewGuid();
@@ -622,7 +622,7 @@ public class CategoriesLogicTests
         }
 
         // execute, assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await this.testee.MergeCategories(unknownTarget, [sourceCategoryId]);
         });
@@ -633,8 +633,9 @@ public class CategoriesLogicTests
     /// <summary>
     /// Tests MergeCategories throws if no source category relations exist for the provided source ids.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeCategories_ThrowsOnUnknownSources()
+    public async Task MergeCategories_ThrowsOnUnknownSources()
     {
         // setup
         var targetCategoryId = Guid.NewGuid();
@@ -653,7 +654,7 @@ public class CategoriesLogicTests
         }
 
         // execute, assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await this.testee.MergeCategories(targetCategoryId, [unknownSource]);
         });

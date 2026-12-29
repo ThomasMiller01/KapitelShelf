@@ -5,7 +5,6 @@
 using KapitelShelf.Api.DTOs.Tasks;
 using KapitelShelf.Api.Logic.Interfaces;
 using Quartz;
-using Quartz.Impl.Matchers;
 
 namespace KapitelShelf.Api.Tasks.Maintenance;
 
@@ -105,7 +104,7 @@ public class CleanupFinishedTasks(
 
         await PreScheduleSteps(scheduler, job, options);
 
-        await scheduler.ScheduleJob(job, [trigger], replace: true);
+        await scheduler.ScheduleJob(job, [trigger], ScheduleJobOptions.Replacing);
 
         await PostScheduleSteps(scheduler, job, options);
 

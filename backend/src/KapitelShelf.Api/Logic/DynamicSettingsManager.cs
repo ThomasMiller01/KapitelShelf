@@ -48,6 +48,9 @@ public class DynamicSettingsManager(IDbContextFactory<KapitelShelfDBContext> dbC
 
         await this.AddIfNotExists(StaticConstants.DynamicSettingAiOllamaUrl, "http://host.docker.internal:11434");
         await this.AddIfNotExists(StaticConstants.DynamicSettingAiOllamaModel, "gemma2:9b");
+
+        // mcp
+        await this.AddIfNotExists(StaticConstants.DynamicSettingMcpEnabled, false);
 #pragma warning restore IDE0022 // Use expression body for method
     }
 

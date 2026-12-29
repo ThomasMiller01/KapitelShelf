@@ -153,7 +153,7 @@ public class ScanForBooksTests
             source: Arg.Any<string>(),
             disableAutoGrouping: Arg.Any<bool>())
             .Returns(Task.FromResult<List<NotificationDto>>([
-                new NotificationDto { Id = notificationId }
+                new NotificationDto { Id = notificationId },
             ]));
 
         // Execute
@@ -180,6 +180,7 @@ public class ScanForBooksTests
     /// <summary>
     /// Tests Kill does not throw.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Kill_DoesNothing() => Assert.DoesNotThrowAsync(this.testee.Kill);
+    public async Task Kill_DoesNothing() => await Assert.DoesNotThrowAsync(this.testee.Kill);
 }

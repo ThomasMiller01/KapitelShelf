@@ -46,14 +46,14 @@ public class InternalTask<T>
     /// <summary>
     /// Gets the job detail for this task.
     /// </summary>
-    public JobBuilder JobDetail => this.GetJobDetail();
+    public JobBuilder<T> JobDetail => this.GetJobDetail();
 
     /// <summary>
     /// Gets the trigger for this task.
     /// </summary>
-    public TriggerBuilder Trigger => this.GetTrigger();
+    public TriggerBuilder<IJob> Trigger => this.GetTrigger();
 
-    private JobBuilder GetJobDetail()
+    private JobBuilder<T> GetJobDetail()
     {
         var jobDetail = JobBuilder.Create<T>()
             .WithIdentity(this.Title, this.Category);
@@ -71,7 +71,7 @@ public class InternalTask<T>
         return jobDetail;
     }
 
-    private TriggerBuilder GetTrigger()
+    private TriggerBuilder<IJob> GetTrigger()
     {
         var trigger = TriggerBuilder.Create()
             .WithIdentity(this.Title, this.Category);

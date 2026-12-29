@@ -20,6 +20,7 @@ Welcome to KapitelShelf!
 
 - [References](./references.md)
 - [AI Quickstart](./ai.md)
+- [Connect an AI Assistant (MCP)](./references/mcp.md)
 - [Helm Chart](../helm/kapitelshelf/README.md)
 - [Examples](../examples/README.md)
 

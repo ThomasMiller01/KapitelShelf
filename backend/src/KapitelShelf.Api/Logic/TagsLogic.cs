@@ -105,7 +105,7 @@ public class TagsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactory
 
         // check for duplicate tags
         var duplicates = await this.GetDuplicatesAsync(tagDto.Name);
-        if (duplicates.Any())
+        if (duplicates.Count > 0)
         {
             throw new InvalidOperationException(StaticConstants.DuplicateExceptionKey);
         }

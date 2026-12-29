@@ -24,6 +24,7 @@ public sealed partial class Mapper
             TriggerState.Normal => TaskState.Scheduled,
             TriggerState.Paused => TaskState.Scheduled,
             TriggerState.Blocked => TaskState.Scheduled,
+            TriggerState.Executing => TaskState.Running,
             TriggerState.Complete => TaskState.Finished,
             TriggerState.Error => TaskState.Finished,
             TriggerState.None => TaskState.Finished,

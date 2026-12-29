@@ -13,16 +13,6 @@ namespace KapitelShelf.Api.Utils
     public static class RCloneUtils
     {
         /// <summary>
-        /// Parsed stats from a single rclone JSON log line.
-        /// </summary>
-        public sealed record RCloneStats(
-            double? Percent, // as percentage
-            double? Speed, // in bytes/second
-            int? Eta, // in seconds
-            double? ElapsedTime // in seconds
-        );
-
-        /// <summary>
         /// Tries to parse a single JSON line from rclone and extract <see cref="RCloneStats"/>.
         /// </summary>
         /// <param name="json">the json line from rclone.</param>
@@ -180,5 +170,14 @@ namespace KapitelShelf.Api.Utils
 
             return null;
         }
+
+        /// <summary>
+        /// Parsed stats from a single rclone JSON log line.
+        /// </summary>
+        /// <param name="Percent">The progress as percentage.</param>
+        /// <param name="Speed">The speed in bytes/second.</param>
+        /// <param name="Eta">The remaining time in seconds.</param>
+        /// <param name="ElapsedTime">The elapsed time in seconds.</param>
+        public sealed record RCloneStats(double? Percent, double? Speed, int? Eta, double? ElapsedTime);
     }
 }

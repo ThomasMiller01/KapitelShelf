@@ -104,7 +104,7 @@ public class MapperSeriesTests
         Assert.Multiple(() =>
         {
             Assert.That(dto.LastVolume, Is.Null);
-            Assert.That(dto.TotalBooks, Is.EqualTo(0));
+            Assert.That(dto.TotalBooks, Is.Zero);
         });
     }
 
@@ -161,8 +161,8 @@ public class MapperSeriesTests
         {
             Assert.That(model.Id, Is.EqualTo(Guid.Empty)); // ignored
             Assert.That(model.Name, Is.EqualTo(dto.Name));
-            Assert.That(model.CreatedAt, Is.Not.EqualTo(default(DateTime)));
-            Assert.That(model.UpdatedAt, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(model.CreatedAt, Is.Not.Default);
+            Assert.That(model.UpdatedAt, Is.Not.Default);
             Assert.That(model.Rating, Is.EqualTo(dto.Rating));
             Assert.That(model.Books, Is.Empty);
         });

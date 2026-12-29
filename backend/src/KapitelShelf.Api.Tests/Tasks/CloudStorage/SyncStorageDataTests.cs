@@ -136,14 +136,15 @@ public class SyncStorageDataTests
     /// <summary>
     /// Tests ExecuteTask throws if GetDownloadedStorageModels fails.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void ExecuteTask_Throws_IfLogicThrows()
+    public async Task ExecuteTask_Throws_IfLogicThrows()
     {
         // Setup
         this.logic.GetDownloadedStorageModels().Returns(Task.FromException<List<CloudStorageModel>>(new ArgumentException("fail")));
 
         // Execute + Assert
-        Assert.ThrowsAsync<ArgumentException>(() => this.testee.ExecuteTask(this.context));
+        await Assert.ThrowsAsync<ArgumentException>(() => this.testee.ExecuteTask(this.context));
     }
 
     /// <summary>
@@ -174,7 +175,7 @@ public class SyncStorageDataTests
             source: Arg.Any<string>(),
             disableAutoGrouping: Arg.Any<bool>())
             .Returns(Task.FromResult<List<NotificationDto>>([
-                new NotificationDto { Id = notificationId }
+                new NotificationDto { Id = notificationId },
             ]));
 
         // Execute
@@ -222,8 +223,9 @@ public class SyncStorageDataTests
     /// <summary>
     /// Tests ExecuteTask throws if GetStorageModel fails.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void ExecuteTask_SingleStorage_Throws_IfLogicThrows()
+    public async Task ExecuteTask_SingleStorage_Throws_IfLogicThrows()
     {
         // Setup
         var id = Guid.NewGuid();
@@ -231,7 +233,7 @@ public class SyncStorageDataTests
         this.logic.GetStorageModel(id).Returns(Task.FromException<CloudStorageModel?>(new ArgumentException("fail")));
 
         // Execute + Assert
-        Assert.ThrowsAsync<ArgumentException>(() => this.testee.ExecuteTask(this.context));
+        await Assert.ThrowsAsync<ArgumentException>(() => this.testee.ExecuteTask(this.context));
     }
 
     /// <summary>
@@ -337,9 +339,10 @@ public class SyncStorageDataTests
     /// <summary>
     /// Tests Kill does nothing if rcloneProcess is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Kill_DoesNothing_IfNoProcess() =>
-        Assert.DoesNotThrowAsync(this.testee.Kill);
+    public async Task Kill_DoesNothing_IfNoProcess() =>
+        await Assert.DoesNotThrowAsync(this.testee.Kill);
 
     /// <summary>
     /// Tests Kill logs error if Kill throws.
@@ -380,7 +383,7 @@ public class SyncStorageDataTests
         await scheduler.Received().ScheduleJob(
             Arg.Any<IJobDetail>(),
             Arg.Any<IReadOnlyCollection<ITrigger>>(),
-            true,
+            ScheduleJobOptions.Replacing,
             Arg.Any<CancellationToken>());
     }
 
@@ -408,7 +411,7 @@ public class SyncStorageDataTests
         await scheduler.Received().ScheduleJob(
             Arg.Any<IJobDetail>(),
             Arg.Any<IReadOnlyCollection<ITrigger>>(),
-            true,
+            ScheduleJobOptions.Replacing,
             Arg.Any<CancellationToken>());
     }
 }

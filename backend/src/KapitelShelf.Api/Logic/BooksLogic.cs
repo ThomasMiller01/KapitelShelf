@@ -98,7 +98,7 @@ public class BooksLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<PagedResult<BookDTO>> GetBooksAsync(int page, int pageSize, BookSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null)
+    public async Task<PagedResult<BookDTO>> GetBooksAsync(int page, int pageSize, BookSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null, IReadOnlyCollection<MissingMetadataDTO>? missing = null, BookMetadataFilterDTO? metadata = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
         context.ChangeTracker.LazyLoadingEnabled = false;
@@ -128,6 +128,8 @@ public class BooksLogic(
             .AsSingleQuery()
 
             .InLibrary(libraryUserId)
+            .FilterByMissingMetadata(missing)
+            .FilterByMetadata(metadata)
             .FilterBySearchtermQuery(filter)
             .SortBySearchtermQuery(filter);
 

@@ -76,7 +76,7 @@ namespace KapitelShelf.Api.Resources
         /// List of cloud storage types that support rclone bisync.
         /// </summary>
         public static readonly List<CloudTypeDTO> StoragesSupportRCloneBisync = [
-            CloudTypeDTO.OneDrive
+            CloudTypeDTO.OneDrive,
         ];
 
         /// <summary>
@@ -118,6 +118,11 @@ namespace KapitelShelf.Api.Resources
         /// Dynamic setting ai ollama model.
         /// </summary>
         public static readonly string DynamicSettingAiOllamaModel = "ai.ollama.model";
+
+        /// <summary>
+        /// Dynamic setting mcp enabled.
+        /// </summary>
+        public static readonly string DynamicSettingMcpEnabled = "mcp.enabled";
 
         /// <summary>
         /// List of dynamic settings that contain secrets and are only visible to administrators.

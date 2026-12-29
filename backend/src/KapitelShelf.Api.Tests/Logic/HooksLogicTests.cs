@@ -183,6 +183,6 @@ public class HooksLogicTests
         await this.testee.DispatchSessionStartAsync(userId);
 
         // Assert
-        Assert.That(callCount, Is.EqualTo(0));
+        Assert.That(callCount, Is.Zero);
     }
 }

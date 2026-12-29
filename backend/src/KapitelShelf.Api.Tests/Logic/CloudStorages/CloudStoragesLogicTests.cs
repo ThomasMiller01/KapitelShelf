@@ -56,11 +56,10 @@ public class CloudStoragesLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16.8")
             .WithDatabase("kapitelshelf")
             .WithUsername("kapitelshelf")
             .WithPassword("kapitelshelf")
-            .WithImage("postgres:16.8")
             .Build();
 
         await this.postgres.StartAsync();
@@ -105,6 +104,7 @@ public class CloudStoragesLogicTests
             },
         };
         this.schedulerFactory = Substitute.For<ISchedulerFactory>();
+        this.schedulerFactory.GetScheduler().Returns(Substitute.For<IScheduler>());
         this.processUtils = Substitute.For<IProcessUtils>();
         this.storage = Substitute.For<ICloudStorage>();
         this.logger = Substitute.For<ILogger<CloudStoragesLogic>>();
@@ -239,11 +239,12 @@ public class CloudStoragesLogicTests
     /// <summary>
     /// Tests Configure throws on null DTO.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Configure_ThrowsIfDtoNull()
+    public async Task Configure_ThrowsIfDtoNull()
     {
         // Execute and Assert
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await this.testee.Configure(CloudTypeDTO.OneDrive, null!));
     }
 
@@ -322,20 +323,22 @@ public class CloudStoragesLogicTests
     /// <summary>
     /// Tests ConfigureDirectory throws if directory is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void ConfigureDirectory_ThrowsIfNullDirectory()
+    public async Task ConfigureDirectory_ThrowsIfNullDirectory()
     {
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await this.testee.ConfigureDirectory(Guid.NewGuid(), null!));
     }
 
     /// <summary>
     /// Tests ConfigureDirectory throws if storage not found.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void ConfigureDirectory_ThrowsIfStorageNotFound()
+    public async Task ConfigureDirectory_ThrowsIfStorageNotFound()
     {
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await this.testee.ConfigureDirectory(Guid.NewGuid(), "directory"));
         Assert.That(ex!.Message, Is.EqualTo(StaticConstants.CloudStorageStorageNotFoundExceptionKey));
     }
@@ -444,7 +447,7 @@ public class CloudStoragesLogicTests
             .ThrowsAsync(new InvalidOperationException("directory not found"));
 
         // Execute
-        Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.ListCloudStorageDirectories(storage.Id, "/"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.ListCloudStorageDirectories(storage.Id, "/"));
 
         // Assert
         _ = this.notificationsLogic.Received(1).AddNotification(
@@ -674,9 +677,10 @@ public class CloudStoragesLogicTests
     /// <summary>
     /// Tests MarkStorageAsDownloaded does nothing if storage not found.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MarkStorageAsDownloaded_NoExceptionIfStorageNotFound() =>
-        Assert.DoesNotThrowAsync(async () => await this.testee.MarkStorageAsDownloaded(Guid.NewGuid()));
+    public async Task MarkStorageAsDownloaded_NoExceptionIfStorageNotFound() =>
+        await Assert.DoesNotThrowAsync(async () => await this.testee.MarkStorageAsDownloaded(Guid.NewGuid()));
 
     /// <summary>
     /// Tests for AddCloudFileImportFail and CloudFileImportFailed.
@@ -730,8 +734,9 @@ public class CloudStoragesLogicTests
     /// <summary>
     /// Tests AddCloudFileImportFail throws ArgumentNullException for null storage.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void AddCloudFileImportFail_ThrowsIfStorageNull()
+    public async Task AddCloudFileImportFail_ThrowsIfStorageNull()
     {
         var fileInfoDto = new FileInfoDTO
         {
@@ -741,15 +746,16 @@ public class CloudStoragesLogicTests
             Sha256 = "sha",
         };
 
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await this.testee.AddCloudFileImportFail(null!, fileInfoDto, "error"));
     }
 
     /// <summary>
     /// Tests AddCloudFileImportFail throws ArgumentNullException for null fileInfo.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void AddCloudFileImportFail_ThrowsIfFileInfoNull()
+    public async Task AddCloudFileImportFail_ThrowsIfFileInfoNull()
     {
         var storageDto = new CloudStorageDTO
         {
@@ -758,7 +764,7 @@ public class CloudStoragesLogicTests
             CloudOwnerEmail = "fail".Unique(),
         };
 
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await this.testee.AddCloudFileImportFail(storageDto, null!, "error"));
     }
 
@@ -821,20 +827,22 @@ public class CloudStoragesLogicTests
     /// <summary>
     /// Tests CloudFileImportFailed throws ArgumentNullException if storage is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void CloudFileImportFailed_ThrowsIfStorageNull()
+    public async Task CloudFileImportFailed_ThrowsIfStorageNull()
     {
         var file = BookParserHelper.BluePixelBytes.ToFile("TestFile");
 
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await this.testee.CloudFileImportFailed(null!, file));
     }
 
     /// <summary>
     /// Tests CloudFileImportFailed throws ArgumentNullException if file is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void CloudFileImportFailed_ThrowsIfFileNull()
+    public async Task CloudFileImportFailed_ThrowsIfFileNull()
     {
         var storageDto = new CloudStorageDTO
         {
@@ -843,21 +851,23 @@ public class CloudStoragesLogicTests
             CloudOwnerEmail = "fail4".Unique(),
         };
 
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await this.testee.CloudFileImportFailed(storageDto, null!));
     }
 
     /// <summary>
     /// Tests SyncStorage throws ArgumentNullException if storage is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void SyncStorage_ThrowsIfStorageNull() => Assert.ThrowsAsync<ArgumentNullException>(() => this.testee.SyncStorage(null!));
+    public async Task SyncStorage_ThrowsIfStorageNull() => await Assert.ThrowsAsync<ArgumentNullException>(() => this.testee.SyncStorage(null!));
 
     /// <summary>
     /// Tests SyncStorage throws ArgumentNullException if storage model is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void SyncStorage_ThrowsIfStorageModelNull()
+    public async Task SyncStorage_ThrowsIfStorageModelNull()
     {
         // Setup
         var storageDto = new CloudStorageDTO
@@ -866,7 +876,7 @@ public class CloudStoragesLogicTests
         };
 
         // Execute and Assert
-        Assert.ThrowsAsync<ArgumentNullException>(() => this.testee.SyncStorage(storageDto));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => this.testee.SyncStorage(storageDto));
     }
 
     /// <summary>
@@ -1069,8 +1079,9 @@ public class CloudStoragesLogicTests
     /// <summary>
     /// Tests SyncSingleStorageTask throws if storage is not found.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void SyncSingleStorageTask_ThrowsIfNotFound() => Assert.ThrowsAsync<InvalidOperationException>(async () => await this.testee.SyncSingleStorageTask(Guid.NewGuid()));
+    public async Task SyncSingleStorageTask_ThrowsIfNotFound() => await Assert.ThrowsAsync<InvalidOperationException>(async () => await this.testee.SyncSingleStorageTask(Guid.NewGuid()));
 
     /// <summary>
     /// Tests SyncSingleStorageTask schedules job for storage.
@@ -1098,7 +1109,7 @@ public class CloudStoragesLogicTests
         }
 
         var scheduler = Substitute.For<IScheduler>();
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(scheduler));
+        this.schedulerFactory.GetScheduler().Returns(scheduler);
 
         // Execute
         await this.testee.SyncSingleStorageTask(storageDto.Id);
@@ -1107,7 +1118,7 @@ public class CloudStoragesLogicTests
         await scheduler.Received().ScheduleJob(
             Arg.Any<IJobDetail>(),
             Arg.Any<IReadOnlyCollection<ITrigger>>(),
-            true,
+            ScheduleJobOptions.Replacing,
             Arg.Any<CancellationToken>());
     }
 
@@ -1224,8 +1235,9 @@ public class CloudStoragesLogicTests
     /// <summary>
     /// Tests ScanSingleStorageTask throws if storage is not found.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void ScanSingleStorageTask_ThrowsIfNotFound() => Assert.ThrowsAsync<InvalidOperationException>(async () => await this.testee.ScanSingleStorageTask(Guid.NewGuid()));
+    public async Task ScanSingleStorageTask_ThrowsIfNotFound() => await Assert.ThrowsAsync<InvalidOperationException>(async () => await this.testee.ScanSingleStorageTask(Guid.NewGuid()));
 
     /// <summary>
     /// Tests ScanSingleStorageTask schedules job for storage.
@@ -1253,7 +1265,7 @@ public class CloudStoragesLogicTests
         }
 
         var scheduler = Substitute.For<IScheduler>();
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(scheduler));
+        this.schedulerFactory.GetScheduler().Returns(scheduler);
 
         // Execute
         await this.testee.ScanSingleStorageTask(storageDto.Id);
@@ -1262,7 +1274,7 @@ public class CloudStoragesLogicTests
         await scheduler.Received().ScheduleJob(
             Arg.Any<IJobDetail>(),
             Arg.Any<IReadOnlyCollection<ITrigger>>(),
-            true,
+            ScheduleJobOptions.Replacing,
             Arg.Any<CancellationToken>());
     }
 
@@ -1309,7 +1321,7 @@ public class CloudStoragesLogicTests
             source: Arg.Any<string>(),
             disableAutoGrouping: Arg.Any<bool>())
             .Returns(Task.FromResult<List<NotificationDto>>([
-                new NotificationDto { Id = notificationId }
+                new NotificationDto { Id = notificationId },
             ]));
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))

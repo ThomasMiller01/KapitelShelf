@@ -87,7 +87,7 @@ public class TaskRuntimeDataStoreTests
         // assert
         var progress = store.GetProgress(jobKey);
         Assert.That(progress, Is.Not.Null);
-        Assert.That(progress, Is.EqualTo(0));
+        Assert.That(progress, Is.Zero);
     }
 
     /// <summary>
@@ -151,7 +151,7 @@ public class TaskRuntimeDataStoreTests
         // assert
         var progress = store.GetProgress(jobKey);
         Assert.That(progress, Is.Not.Null);
-        Assert.That(progress, Is.EqualTo(0));
+        Assert.That(progress, Is.Zero);
     }
 
     /// <summary>

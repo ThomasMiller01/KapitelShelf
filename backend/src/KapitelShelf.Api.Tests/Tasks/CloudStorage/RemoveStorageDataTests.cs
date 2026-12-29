@@ -146,8 +146,9 @@ public class RemoveStorageDataTests
     /// <summary>
     /// Tests Kill does nothing.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Kill_DoesNothing() => Assert.DoesNotThrowAsync(this.testee.Kill);
+    public async Task Kill_DoesNothing() => await Assert.DoesNotThrowAsync(this.testee.Kill);
 
     /// <summary>
     /// Tests Schedule creates and schedules the job.

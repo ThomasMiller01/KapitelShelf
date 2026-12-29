@@ -39,11 +39,10 @@ public class SeriesLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16")
             .WithDatabase("testdb")
             .WithUsername("testuser")
             .WithPassword("testpass")
-            .WithImage("postgres:16")
             .Build();
 
         await this.postgres.StartAsync();
@@ -763,7 +762,7 @@ public class SeriesLogicTests
         }
 
         // Execute, Assert
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () => await this.testee.UpdateSeriesAsync(id, seriesDto));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () => await this.testee.UpdateSeriesAsync(id, seriesDto));
         Assert.That(ex!.Message, Is.EqualTo(StaticConstants.DuplicateExceptionKey));
     }
 
@@ -1072,8 +1071,9 @@ public class SeriesLogicTests
     /// <summary>
     /// Tests MergeSeries throws if source series does not exist.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeSeries_ThrowsOnUnknownSource()
+    public async Task MergeSeries_ThrowsOnUnknownSource()
     {
         var unknownSource = Guid.NewGuid();
         var targetId = Guid.NewGuid();
@@ -1088,7 +1088,7 @@ public class SeriesLogicTests
             context.SaveChanges();
         }
 
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.MergeSeries(targetId, [unknownSource]));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.MergeSeries(targetId, [unknownSource]));
         Assert.That(ex!.Message, Does.Contain("Unknown source series id"));
     }
 
@@ -1271,8 +1271,9 @@ public class SeriesLogicTests
     /// <summary>
     /// Tests MergeSeries throws when target series does not exist.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeSeries_ThrowsOnUnknownTarget()
+    public async Task MergeSeries_ThrowsOnUnknownTarget()
     {
         // Setup
         var unknownTarget = Guid.NewGuid();
@@ -1290,7 +1291,7 @@ public class SeriesLogicTests
         }
 
         // Execute, Assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await this.testee.MergeSeries(unknownTarget, [sourceId]);
         });
@@ -1301,8 +1302,9 @@ public class SeriesLogicTests
     /// <summary>
     /// Tests MergeSeries throws when no source series ids exist.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeSeries_ThrowsOnUnknownSources()
+    public async Task MergeSeries_ThrowsOnUnknownSources()
     {
         // Setup
         var targetId = Guid.NewGuid();
@@ -1321,7 +1323,7 @@ public class SeriesLogicTests
         }
 
         // Execute, Assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await this.testee.MergeSeries(targetId, [unknownSource1, unknownSource2]);
         });

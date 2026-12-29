@@ -69,18 +69,19 @@ public class StorageBaseTests
             Assert.That(savedContent, Is.EqualTo(fileContent));
             Assert.That(result.FilePath, Is.EqualTo(filePath));
             Assert.That(result.FileSizeBytes, Is.EqualTo(file.Length));
-            Assert.That(result.MimeType, Is.Not.Null.Or.Empty);
-            Assert.That(result.Sha256, Is.Not.Null.Or.Empty);
+            Assert.That(result.MimeType, Is.Not.Null.And.Not.Empty);
+            Assert.That(result.Sha256, Is.Not.Null.And.Not.Empty);
         });
     }
 
     /// <summary>
     /// Tests save throws when file is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Save_ThrowsOnNullFile()
+    public async Task Save_ThrowsOnNullFile()
     {
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
         {
             await testee.Save("somefile.txt", null!);
         });

@@ -47,11 +47,10 @@ public class WatchlistLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16")
             .WithDatabase("testdb")
             .WithUsername("testuser")
             .WithPassword("testpass")
-            .WithImage("postgres:16")
             .Build();
 
         await this.postgres.StartAsync();
@@ -243,7 +242,7 @@ public class WatchlistLogicTests
             .Returns(Task.FromResult<SeriesDTO?>(this.mapper.SeriesModelToSeriesDto(seriesModel)));
 
         // Execute, Assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.AddToWatchlist(seriesId, userId));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.AddToWatchlist(seriesId, userId));
         Assert.That(ex!.Message, Does.Contain("already on the watchlist"));
     }
 
@@ -262,20 +261,20 @@ public class WatchlistLogicTests
             Id = seriesId,
             Name = "Series".Unique(),
             Books = [
-                    new BookModel
+                new BookModel
+                {
+                    Id = Guid.NewGuid(),
+                    Title = "Book".Unique(),
+                    Description = "Description",
+                    SeriesId = seriesId,
+                    SeriesNumber = 1,
+                    Location = new LocationModel
                     {
                         Id = Guid.NewGuid(),
-                        Title = "Book".Unique(),
-                        Description = "Description",
-                        SeriesId = seriesId,
-                        SeriesNumber = 1,
-                        Location = new LocationModel
-                        {
-                            Id = Guid.NewGuid(),
-                            Type = LocationType.Physical,
-                        },
+                        Type = LocationType.Physical,
                     },
-                ],
+                },
+            ],
         };
 
         using (var context = new KapitelShelfDBContext(this.dbOptions))
@@ -293,7 +292,7 @@ public class WatchlistLogicTests
             .Returns(Task.FromResult<SeriesDTO?>(this.mapper.SeriesModelToSeriesDto(seriesModel)));
 
         // Execute, Assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.AddToWatchlist(seriesId, userId));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.AddToWatchlist(seriesId, userId));
         Assert.That(ex!.Message, Does.Contain("does not support watchlists"));
     }
 

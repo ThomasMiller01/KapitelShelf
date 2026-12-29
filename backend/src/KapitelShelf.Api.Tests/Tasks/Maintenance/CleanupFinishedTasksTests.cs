@@ -8,7 +8,6 @@ using KapitelShelf.Api.Tasks.Maintenance;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Quartz;
-using Quartz.Impl.Matchers;
 
 namespace KapitelShelf.Api.Tests.Tasks.Maintenance;
 
@@ -49,6 +48,13 @@ public class CleanupFinishedTasksTests
     }
 
     /// <summary>
+    /// Cleans up the testing class.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [TearDown]
+    public async Task TearDown() => await this.scheduler.DisposeAsync();
+
+    /// <summary>
     /// Tests cleanup preserves durable jobs between one-shot triggers.
     /// </summary>
     /// <param name="durable">Whether the job survives without a trigger.</param>
@@ -65,11 +71,9 @@ public class CleanupFinishedTasksTests
         var trigger = Substitute.For<ITrigger>();
         trigger.Key.Returns(triggerKey);
 
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(this.scheduler));
-        this.scheduler.GetTriggerGroupNames().Returns(Task.FromResult((IReadOnlyCollection<string>)["Group1"]));
-        this.scheduler.GetJobKeys(Arg.Any<GroupMatcher<JobKey>>()).Returns(Task.FromResult((IReadOnlyCollection<JobKey>)[jobKey]));
-        this.scheduler.GetTriggersOfJob(jobKey).Returns(Task.FromResult((IReadOnlyCollection<ITrigger>)[trigger]));
-        this.scheduler.GetTriggerState(triggerKey).Returns(Task.FromResult(TriggerState.Complete));
+        this.schedulerFactory.GetScheduler().Returns(this.scheduler);
+        this.SetupJob(jobKey, trigger);
+        this.scheduler.GetTriggerState(triggerKey).Returns(TriggerState.Complete);
 
         // Execute
         await this.testee.ExecuteTask(this.context);
@@ -97,12 +101,10 @@ public class CleanupFinishedTasksTests
         trigger1.Key.Returns(triggerKey1);
         trigger2.Key.Returns(triggerKey2);
 
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(this.scheduler));
-        this.scheduler.GetTriggerGroupNames().Returns(Task.FromResult((IReadOnlyCollection<string>)["Group1"]));
-        this.scheduler.GetJobKeys(Arg.Any<GroupMatcher<JobKey>>()).Returns(Task.FromResult((IReadOnlyCollection<JobKey>)[jobKey]));
-        this.scheduler.GetTriggersOfJob(jobKey).Returns(Task.FromResult((IReadOnlyCollection<ITrigger>)[trigger1, trigger2]));
-        this.scheduler.GetTriggerState(triggerKey1).Returns(Task.FromResult(TriggerState.Error));
-        this.scheduler.GetTriggerState(triggerKey2).Returns(Task.FromResult(TriggerState.Normal));
+        this.schedulerFactory.GetScheduler().Returns(this.scheduler);
+        this.SetupJob(jobKey, trigger1, trigger2);
+        this.scheduler.GetTriggerState(triggerKey1).Returns(TriggerState.Error);
+        this.scheduler.GetTriggerState(triggerKey2).Returns(TriggerState.Normal);
 
         // Execute
         await this.testee.ExecuteTask(this.context);
@@ -127,11 +129,9 @@ public class CleanupFinishedTasksTests
         var trigger = Substitute.For<ITrigger>();
         trigger.Key.Returns(triggerKey);
 
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(this.scheduler));
-        this.scheduler.GetTriggerGroupNames().Returns(Task.FromResult((IReadOnlyCollection<string>)["Group1"]));
-        this.scheduler.GetJobKeys(Arg.Any<GroupMatcher<JobKey>>()).Returns(Task.FromResult((IReadOnlyCollection<JobKey>)[jobKey]));
-        this.scheduler.GetTriggersOfJob(jobKey).Returns(Task.FromResult((IReadOnlyCollection<ITrigger>)[trigger]));
-        this.scheduler.GetTriggerState(triggerKey).Returns(Task.FromResult(TriggerState.Normal));
+        this.schedulerFactory.GetScheduler().Returns(this.scheduler);
+        this.SetupJob(jobKey, trigger);
+        this.scheduler.GetTriggerState(triggerKey).Returns(TriggerState.Normal);
 
         // Execute
         await this.testee.ExecuteTask(this.context);
@@ -143,16 +143,17 @@ public class CleanupFinishedTasksTests
     /// <summary>
     /// Tests ExecuteTask handles when there are no jobs or groups.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void ExecuteTask_HandlesNoJobsOrGroups()
+    public async Task ExecuteTask_HandlesNoJobsOrGroups()
     {
         // Setup
         // - No groups/jobs
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(this.scheduler));
-        this.scheduler.GetTriggerGroupNames().Returns(Task.FromResult((IReadOnlyCollection<string>)[]));
+        this.schedulerFactory.GetScheduler().Returns(this.scheduler);
+        this.scheduler.QueryTriggerGroups(Arg.Any<TriggerGroupQuery>()).Returns(new PagedResult<TriggerGroup>([], false, null));
 
         // Execute and Assert
-        Assert.DoesNotThrowAsync(async () => await this.testee.ExecuteTask(this.context));
+        await Assert.DoesNotThrowAsync(async () => await this.testee.ExecuteTask(this.context));
     }
 
     /// <summary>
@@ -171,22 +172,28 @@ public class CleanupFinishedTasksTests
     {
         // Setup
         var scheduler = Substitute.For<IScheduler>();
-        var called = false;
-        scheduler.ScheduleJob(Arg.Any<IJobDetail>(), Arg.Any<IReadOnlyCollection<ITrigger>>(), true)
-            .Returns(callInfo =>
-            {
-                called = true;
-                return Task.CompletedTask;
-            });
 
         // Execute
         var key = await CleanupFinishedTasks.Schedule(scheduler);
 
         // Assert
-        Assert.Multiple(() =>
-        {
-            Assert.That(key, Is.Not.Null.And.Not.Empty);
-            Assert.That(called, Is.True);
-        });
+        Assert.That(key, Is.Not.Null.And.Not.Empty);
+        await scheduler.Received(1).ScheduleJob(
+            Arg.Any<IJobDetail>(),
+            Arg.Any<IReadOnlyCollection<ITrigger>>(),
+            ScheduleJobOptions.Replacing,
+            Arg.Any<CancellationToken>());
+    }
+
+    private void SetupJob(JobKey jobKey, params ITrigger[] triggers)
+    {
+        var headers = triggers
+            .Select(x => new TriggerHeader(x.Key, jobKey, "trigger", string.Empty, TriggerState.Normal, DateTimeOffset.UtcNow, null, null, null, null, 0, null, null, 0))
+            .ToList();
+
+        this.scheduler.QueryTriggerGroups(Arg.Any<TriggerGroupQuery>()).Returns(new PagedResult<TriggerGroup>([new TriggerGroup(jobKey.Group, false)], false, null));
+        this.scheduler.QueryJobs(Arg.Any<JobQuery>()).Returns(new PagedResult<JobHeader>([new JobHeader(jobKey, string.Empty, "job", false, false, false, false)], false, null));
+        this.scheduler.QueryTriggers(Arg.Any<TriggerQuery>()).Returns(new PagedResult<TriggerHeader>(headers, false, null));
+        this.scheduler.GetTriggers(Arg.Any<IReadOnlyCollection<TriggerKey>>()).Returns(triggers.ToList());
     }
 }

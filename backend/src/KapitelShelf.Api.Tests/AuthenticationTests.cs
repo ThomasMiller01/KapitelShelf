@@ -79,7 +79,7 @@ public class AuthenticationTests
     [SetUp]
     public async Task SetUp()
     {
-        this.postgres = new PostgreSqlBuilder().WithImage("postgres:16.8").WithDatabase("kapitelshelf").Build();
+        this.postgres = new PostgreSqlBuilder("postgres:16.8").WithDatabase("kapitelshelf").Build();
         await this.postgres.StartAsync();
         var options = new DbContextOptionsBuilder<KapitelShelfDBContext>()
             .UseNpgsql(this.postgres.GetConnectionString(), sql => sql.MigrationsAssembly("KapitelShelf.Data.Migrations"))
@@ -204,7 +204,7 @@ public class AuthenticationTests
         await database.Roles.ExecuteDeleteAsync();
 
         var accounts = scope.ServiceProvider.GetRequiredService<IAccountsLogic>();
-        Assert.ThrowsAsync<InvalidOperationException>(() => accounts.CreateAdminAsync("admin", Password, SetupCode));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => accounts.CreateAdminAsync("admin", Password, SetupCode));
 
         Assert.That(await database.Users.AnyAsync(), Is.False);
     }

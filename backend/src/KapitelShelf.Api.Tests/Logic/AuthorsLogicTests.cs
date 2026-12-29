@@ -35,11 +35,10 @@ public class AuthorsLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16.8")
             .WithDatabase("kapitelshelf")
             .WithUsername("kapitelshelf")
             .WithPassword("kapitelshelf")
-            .WithImage("postgres:16.8")
             .Build();
 
         await this.postgres.StartAsync();
@@ -396,7 +395,7 @@ public class AuthorsLogicTests
         };
 
         // execute
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await this.testee.UpdateAuthorAsync(toUpdateId, dto);
         });
@@ -701,8 +700,9 @@ public class AuthorsLogicTests
     /// <summary>
     /// Tests MergeAuthors throws if target author does not exist.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeAuthors_ThrowsOnUnknownTarget()
+    public async Task MergeAuthors_ThrowsOnUnknownTarget()
     {
         // setup
         var seriesId = Guid.NewGuid();
@@ -741,7 +741,7 @@ public class AuthorsLogicTests
         }
 
         // execute, assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await this.testee.MergeAuthors(unknownTarget, [sourceId]);
         });
@@ -752,8 +752,9 @@ public class AuthorsLogicTests
     /// <summary>
     /// Tests MergeAuthors throws if no source authors exist.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeAuthors_ThrowsOnUnknownSources()
+    public async Task MergeAuthors_ThrowsOnUnknownSources()
     {
         // setup
         var targetId = Guid.NewGuid();
@@ -773,7 +774,7 @@ public class AuthorsLogicTests
         }
 
         // execute, assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await this.testee.MergeAuthors(targetId, [unknownSource]);
         });

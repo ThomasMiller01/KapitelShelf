@@ -24,7 +24,7 @@ public class AddProfileLibrariesTests
     public async Task Migration_AssignsSeriesAndStoragesToAllProfiles()
     {
         // Setup
-        await using var postgres = new PostgreSqlBuilder().WithImage("postgres:16.8").Build();
+        await using var postgres = new PostgreSqlBuilder("postgres:16.8").Build();
         await postgres.StartAsync();
         var options = new DbContextOptionsBuilder<KapitelShelfDBContext>()
             .UseNpgsql(postgres.GetConnectionString(), x => x.MigrationsAssembly("KapitelShelf.Data.Migrations"))

@@ -94,10 +94,11 @@ public class TextParserTests
     /// <summary>
     /// Tests Parse throws on null file.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Parse_ThrowsOnNullFile()
+    public async Task Parse_ThrowsOnNullFile()
     {
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await this.testee.Parse(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(async () => await this.testee.Parse(null!));
     }
 
     /// <summary>

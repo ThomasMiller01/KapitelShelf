@@ -21,6 +21,7 @@ It supports both digital books (EPUB, PDF, etc.) and physical collections, with 
 - User Profiles that sync settings across devices
 - User accounts and external login (Keycloak, Authentik, etc.)
 - AI features like automatic metadata generation
+- MCP support to connect AI assistants like Claude Code and Codex to your library
 - Available on Web and Android
 - OPDS support for eReaders _(planned)_
 

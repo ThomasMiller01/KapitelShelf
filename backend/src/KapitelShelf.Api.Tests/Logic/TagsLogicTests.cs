@@ -35,11 +35,10 @@ public class TagsLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16.8")
             .WithDatabase("kapitelshelf")
             .WithUsername("kapitelshelf")
             .WithPassword("kapitelshelf")
-            .WithImage("postgres:16.8")
             .Build();
 
         await this.postgres.StartAsync();
@@ -378,7 +377,7 @@ public class TagsLogicTests
         };
 
         // execute
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await this.testee.UpdateTagAsync(toUpdateId, dto);
         });
@@ -576,8 +575,9 @@ public class TagsLogicTests
     /// <summary>
     /// Tests MergeTags throws if target tag does not exist.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeTags_ThrowsOnUnknownTarget()
+    public async Task MergeTags_ThrowsOnUnknownTarget()
     {
         // setup
         var seriesId = Guid.NewGuid();
@@ -622,7 +622,7 @@ public class TagsLogicTests
         }
 
         // execute, assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await this.testee.MergeTags(unknownTarget, [sourceTagId]);
         });
@@ -633,8 +633,9 @@ public class TagsLogicTests
     /// <summary>
     /// Tests MergeTags throws if no source tag relations exist for the provided source ids.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void MergeTags_ThrowsOnUnknownSources()
+    public async Task MergeTags_ThrowsOnUnknownSources()
     {
         // setup
         var targetTagId = Guid.NewGuid();
@@ -653,7 +654,7 @@ public class TagsLogicTests
         }
 
         // execute, assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await this.testee.MergeTags(targetTagId, [unknownSource]);
         });

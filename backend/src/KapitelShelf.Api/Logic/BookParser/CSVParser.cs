@@ -4,7 +4,6 @@
 
 using System.Globalization;
 using CsvHelper;
-using CsvHelper.Configuration;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.BookParser;
 using KapitelShelf.Api.DTOs.Category;
@@ -17,14 +16,13 @@ namespace KapitelShelf.Api.Logic.BookParser;
 /// <summary>
 /// Import books from .csv files.
 /// </summary>
-public class CSVParser : BookParserBase
+public partial class CSVParser : BookParserBase
 {
-    private static readonly CsvConfiguration CSVConfig = new(CultureInfo.InvariantCulture)
+    // missing fields and bad data are ignored by default
+    private static readonly CsvReaderOptions CSVOptions = new()
     {
-        HasHeaderRecord = true,
-        MissingFieldFound = null, // Ignore missing fields
-        BadDataFound = null, // Ignore bad data
-        TrimOptions = TrimOptions.Trim, // Trim whitespace from fields
+        Separator = ',',
+        TrimWhitespace = true, // Trim whitespace from fields
     };
 
     /// <inheritdoc/>
@@ -48,7 +46,7 @@ public class CSVParser : BookParserBase
         ms.Position = 0;
 
         using var reader = new StreamReader(ms);
-        using var csv = new CsvReader(reader, CSVConfig);
+        using var csv = CsvReader.Create(reader, CSVOptions);
 
         var results = new List<BookParsingResult>();
         await foreach (var record in csv.GetRecordsAsync<CsvBookRow>())
@@ -152,7 +150,8 @@ public class CSVParser : BookParserBase
     /// <summary>
     /// Maps the CSV row to the expected fields.
     /// </summary>
-    private sealed class CsvBookRow
+    [CsvRecord]
+    internal sealed partial class CsvBookRow
     {
         public string? Title { get; set; }
         public string? Description { get; set; }

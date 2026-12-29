@@ -236,7 +236,7 @@ public class MapperCloudStoragesTests
         Assert.That(result, Is.Not.Null);
         Assert.Multiple(() =>
         {
-            Assert.That(result.ModifiedTime, Is.EqualTo(default(DateTime)));
+            Assert.That(result.ModifiedTime, Is.Default);
         });
     }
 }

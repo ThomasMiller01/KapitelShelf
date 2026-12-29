@@ -150,7 +150,7 @@ internal static partial class EPUBPageNumber
         var texts = (document.DocumentNode.SelectSingleNode("//body") ?? document.DocumentNode)
             .Descendants()
             .OfType<HtmlTextNode>()
-            .Where(x => !IgnoredTextElements.Contains(x.ParentNode.Name))
+            .Where(x => !IgnoredTextElements.Contains(x.ParentNode!.Name))
             .Select(x => x.Text);
 
         // line breaks and indentation of the html are not visible in the book

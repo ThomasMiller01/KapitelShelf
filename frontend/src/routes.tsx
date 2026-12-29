@@ -27,6 +27,7 @@ import { AccountsPage } from "./pages/settings/AccountsPage";
 import { CloudStorageDetailPage } from "./pages/settings/CloudStorageDetailPage";
 import { CloudStoragesPage } from "./pages/settings/CloudStoragesPage";
 import { ManageLibraryPage } from "./pages/settings/ManageLibrary";
+import { McpPage } from "./pages/settings/McpPage";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { TasksPage } from "./pages/settings/TasksPage";
 import { ShelfDetailPage } from "./pages/shelves/ShelfDetailPage";
@@ -125,6 +126,7 @@ const AppRoutes = (): ReactElement | null => {
                     ),
                   },
                   { path: "about", element: <AboutPage /> },
+                  { path: "mcp", element: <McpPage /> },
                   {
                     path: "tasks",
                     element: <TasksPage />,

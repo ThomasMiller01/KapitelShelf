@@ -20,8 +20,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Quartz;
+using Quartz.Extensibility;
 using Quartz.Impl;
-using Quartz.Spi;
 using Testcontainers.PostgreSql;
 
 namespace KapitelShelf.Api.Tests.Tasks.Watchlist;
@@ -47,7 +47,7 @@ public class UpdateWatchlistsTests
     [OneTimeSetUp]
     public async Task StartDatabase()
     {
-        this.postgres = new PostgreSqlBuilder().WithImage("postgres:16").Build();
+        this.postgres = new PostgreSqlBuilder("postgres:16").Build();
         await this.postgres.StartAsync();
 
         var options = new DbContextOptionsBuilder<KapitelShelfDBContext>()
@@ -196,7 +196,8 @@ public class UpdateWatchlistsTests
         var scraper = FakeProvider("Provider");
         this.scrapers.GetScraper(LocationTypeDTO.Kindle).Returns(scraper);
 
-        var scheduler = await new StdSchedulerFactory().GetScheduler();
+        await using var factory = QuartzSchedulerBuilder.Create().Build();
+        var scheduler = await factory.GetScheduler();
         try
         {
             await UpdateWatchlists.Schedule(scheduler);
@@ -204,7 +205,7 @@ public class UpdateWatchlistsTests
 
             var triggers = await scheduler.GetTriggersOfJob(UpdateWatchlists.Key);
             var single = triggers.Single(t => !t.Key.Equals(UpdateWatchlists.AutomaticTrigger));
-            new Quartz.Simpl.PropertySettingJobFactory().SetObjectProperties(this.job, single.JobDataMap);
+            new PropertySettingJobFactory().SetObjectProperties(this.job, single.JobDataMap);
             await this.Run(single);
             await scraper.Received(1).Scrape("ROOTBOOK00", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
             await scraper.DidNotReceive().Scrape("ROOTBOOK01", Arg.Any<string?>(), Arg.Any<IEnumerable<string>>(), Arg.Any<int>(), Arg.Any<Action<int>>(), Arg.Any<CancellationToken>());
@@ -227,12 +228,12 @@ public class UpdateWatchlistsTests
     public async Task AutomaticTrigger_SchedulesNextCheckAfterExecution()
     {
         await this.settings.SetAsync(StaticConstants.DynamicSettingWatchlistAutomaticUpdates, false);
-        var scheduler = await new StdSchedulerFactory().GetScheduler();
+        var jobFactory = Substitute.For<IJobFactory>();
+        jobFactory.CreateJob(Arg.Any<TriggerFiredBundle>(), Arg.Any<IScheduler>(), Arg.Any<CancellationToken>()).Returns(new JobScope(this.job));
+        await using var factory = QuartzSchedulerBuilder.Create(q => q.UseJobFactory(jobFactory)).Build();
+        var scheduler = await factory.GetScheduler();
         try
         {
-            var factory = Substitute.For<IJobFactory>();
-            factory.NewJob(Arg.Any<TriggerFiredBundle>(), scheduler).Returns(this.job);
-            scheduler.JobFactory = factory;
             var listener = new WaitForTaskListener(UpdateWatchlists.Key.ToString());
             scheduler.ListenerManager.AddJobListener(listener);
             await UpdateWatchlists.Schedule(scheduler);
@@ -247,7 +248,7 @@ public class UpdateWatchlistsTests
             {
                 Assert.That(this.runtime.GetFinishedTasks(), Is.Empty);
                 Assert.That(next.Key, Is.EqualTo(UpdateWatchlists.AutomaticTrigger));
-                Assert.That(next.GetNextFireTimeUtc(), Is.InRange(now.AddMinutes(15), DateTimeOffset.UtcNow.AddMinutes(45)));
+                Assert.That(next.NextFireTimeUtc, Is.InRange(now.AddMinutes(15), DateTimeOffset.UtcNow.AddMinutes(45)));
                 Assert.That(((ISimpleTrigger)next).RepeatCount, Is.Zero);
             });
         }
@@ -276,7 +277,7 @@ public class UpdateWatchlistsTests
     [Test]
     public async Task ManualRequests_ShareOneQuartzTrigger()
     {
-        var factory = new StdSchedulerFactory();
+        await using var factory = QuartzSchedulerBuilder.Create().Build();
         var scheduler = await factory.GetScheduler();
         try
         {
@@ -357,15 +358,14 @@ public class UpdateWatchlistsTests
         var factory = Substitute.For<ISchedulerFactory>();
         var scheduler = Substitute.For<IScheduler>();
         factory.GetScheduler().Returns(scheduler);
-        var active = Substitute.For<IJobExecutionContext>();
         var key = manual ? UpdateWatchlists.ManualTrigger : UpdateWatchlists.AutomaticTrigger;
-        active.Trigger.Returns(TriggerBuilder.Create().WithIdentity(key).Build());
-        scheduler.GetCurrentlyExecutingJobs().Returns(new[] { active });
+        var active = new FireInstance("run", key, UpdateWatchlists.Key, "node", FireInstanceState.Executing, DateTimeOffset.UtcNow, null, null);
+        scheduler.QueryFireInstances(Arg.Any<FireInstanceQuery>()).Returns(new PagedResult<FireInstance>([active], false, null));
         var controller = new WatchlistController(NullLogger<WatchlistController>.Instance, this.logic, factory);
 
         await controller.Refresh(CancellationToken.None);
 
-        await scheduler.Received(manual ? 0 : 1).ScheduleJob(Arg.Any<ITrigger>(), CancellationToken.None);
+        await scheduler.Received(manual ? 0 : 1).ScheduleJob(Arg.Any<ITrigger>(), Arg.Any<ScheduleJobOptions>(), Arg.Any<CancellationToken>());
     }
 
     /// <summary>Blank or missing fields never clear previously fetched values.</summary>

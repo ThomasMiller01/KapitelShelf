@@ -94,7 +94,7 @@ public class MapperTagsTests
 
         // assert
         Assert.That(dto, Is.Not.Null);
-        Assert.That(dto.TotalBooks, Is.EqualTo(0));
+        Assert.That(dto.TotalBooks, Is.Zero);
     }
 
     /// <summary>

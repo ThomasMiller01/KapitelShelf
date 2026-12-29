@@ -28,7 +28,6 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
-using Quartz.Impl.AdoJobStore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -112,6 +111,9 @@ builder.Services.AddDbContextFactory<KapitelShelfDBContext>(options => options.U
 // authentication and authorization
 builder.Services.AddKapitelShelfAuthentication(settings, builder.Environment);
 
+// mcp server
+builder.Services.AddKapitelShelfMcp(settings);
+
 // mapper
 builder.Services.AddSingleton<Mapper>();
 
@@ -132,6 +134,7 @@ builder.Services.AddSingleton<IHooksLogic, HooksLogic>();
 builder.Services.AddSingleton<IAuthorsLogic, AuthorsLogic>();
 builder.Services.AddSingleton<ICategoriesLogic, CategoriesLogic>();
 builder.Services.AddSingleton<ITagsLogic, TagsLogic>();
+builder.Services.AddSingleton<IAccessTokensLogic, AccessTokensLogic>();
 builder.Services.AddSingleton<IAiManager, AiManager>();
 builder.Services.AddSingleton<TranslationLogic>();
 
@@ -147,16 +150,14 @@ builder.Services.AddSingleton<IDynamicSettingsManager, DynamicSettingsManager>()
 builder.Services.AddScoped<IAccountsLogic, AccountsLogic>();
 
 // background tasks using Quartz.NET
-builder.Services.Configure<QuartzOptions>(builder.Configuration.GetSection("Quartz"));
-builder.Services.AddQuartz(q =>
+builder.Services.AddQuartz(builder.Configuration.GetSection("Quartz"), q =>
 {
-    q.MaxBatchSize = 10;
+    q.ConfigureScheduler(options => options.MaxBatchSize = 10);
 
     q.UsePersistentStore(c =>
     {
         c.UsePostgres(postgresOptions =>
         {
-            postgresOptions.UseDriverDelegate<PostgreSQLDelegate>();
             postgresOptions.ConnectionString = $"{databaseConnection};SearchPath=quartz";
         });
     });
@@ -222,8 +223,11 @@ app.UseAppCookies();
 app.UseAuthentication();
 app.UseCsrfProtection();
 app.UseAuthorization();
+app.UseRateLimiter();
+app.UseMcpSetting();
 
 app.MapControllers();
+app.MapKapitelShelfMcp();
 
 // healthchecks, called by the container orchestration without a login
 app.MapHealthChecks("/health/live", new HealthCheckOptions

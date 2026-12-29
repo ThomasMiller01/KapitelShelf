@@ -36,11 +36,12 @@ public class EPUBParserTests
     /// <summary>
     /// Tests Parse throws ArgumentNullException when the file is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Parse_ThrowsIfFileIsNull()
+    public async Task Parse_ThrowsIfFileIsNull()
     {
         // Execute & Assert
-        Assert.ThrowsAsync<ArgumentNullException>(() => testee.Parse(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => testee.Parse(null!));
     }
 
     /// <summary>
@@ -193,8 +194,7 @@ public class EPUBParserTests
         {
             new(
                 name: "calibre:timestamp",
-                content: date.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
-            ),
+                content: date.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)),
         };
         var metadata = new EpubMetadata(
             dates: [],
@@ -296,7 +296,7 @@ public class EPUBParserTests
         {
             var coverMetadata = new EpubContentFileRefMetadata("cover.png", EpubContentType.IMAGE_PNG, "image/png");
             var contentLoader = new ContentLoaderMock(BookParserHelper.CoverBytes);
-            cover = new EpubLocalByteContentFileRef(coverMetadata, string.Empty, contentLoader);
+            cover = new EpubLocalByteContentFileRef(coverMetadata, string.Empty, null, contentLoader);
         }
 
         var content = new EpubContentRef(cover: cover);

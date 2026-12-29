@@ -29,7 +29,7 @@ public class BookParserManagerTests
     {
         this.testee = new BookParserManager(
         [
-            typeof(MockParser)
+            typeof(MockParser),
         ],
         []);
     }
@@ -98,41 +98,44 @@ public class BookParserManagerTests
     /// <summary>
     /// Tests Parse throws if file is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Parse_ThrowsIfFileIsNull()
+    public async Task Parse_ThrowsIfFileIsNull()
     {
         // Assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.Parse(null!));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.Parse(null!));
         Assert.That(ex!.Message, Does.Contain("File must be set"));
     }
 
     /// <summary>
     /// Tests Parse throws if extension is unsupported.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Parse_ThrowsIfExtensionUnsupported()
+    public async Task Parse_ThrowsIfExtensionUnsupported()
     {
         // Setup
         var formFile = Substitute.For<IFormFile>();
         formFile.FileName.Returns("test.unsupported");
 
         // Assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.Parse(formFile));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.Parse(formFile));
         Assert.That(ex!.Message, Does.Contain("Unsupported file extension"));
     }
 
     /// <summary>
     /// Tests Parse throws if filename has no extension.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Parse_ThrowsIfFileHasNoExtension()
+    public async Task Parse_ThrowsIfFileHasNoExtension()
     {
         // Setup
         var formFile = Substitute.For<IFormFile>();
         formFile.FileName.Returns("test");
 
         // Assert
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.Parse(formFile));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await this.testee.Parse(formFile));
         Assert.That(ex!.Message, Does.Contain("File name must have an extension"));
     }
 
@@ -147,7 +150,7 @@ public class BookParserManagerTests
         this.testee = new BookParserManager(
         [
             typeof(MockParser),
-            typeof(AnotherMockParser)
+            typeof(AnotherMockParser),
         ],
         []);
 
@@ -174,7 +177,7 @@ public class BookParserManagerTests
         this.testee = new BookParserManager(
         [
             typeof(MockParser),
-            typeof(AnotherMockParser)
+            typeof(AnotherMockParser),
         ],
         []);
 

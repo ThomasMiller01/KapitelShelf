@@ -125,7 +125,8 @@ public static class SearchQueryExtensions
                     .ThenBy(x => x.BookModel!.UpdatedAt),
 
             (BookSortByDTO.Pages, SortDirectionDTO.Desc) =>
-                query.OrderByDescending(x => x.BookModel!.PageNumber)
+                query.OrderBy(x => x.BookModel!.PageNumber == null) // books without pages always at the bottom
+                    .ThenByDescending(x => x.BookModel!.PageNumber)
                     .ThenByDescending(x => x.BookModel!.UpdatedAt),
 
             // Release
@@ -134,7 +135,8 @@ public static class SearchQueryExtensions
                     .ThenBy(x => x.BookModel!.UpdatedAt),
 
             (BookSortByDTO.Release, SortDirectionDTO.Desc) =>
-                query.OrderByDescending(x => x.BookModel!.ReleaseDate)
+                query.OrderBy(x => x.BookModel!.ReleaseDate == null) // books without release date always at the bottom
+                    .ThenByDescending(x => x.BookModel!.ReleaseDate)
                     .ThenByDescending(x => x.BookModel!.UpdatedAt),
 
             // Rating
@@ -164,6 +166,66 @@ public static class SearchQueryExtensions
             _ => query.OrderBy(x => x.Title)
                     .ThenBy(x => x.BookModel!.UpdatedAt),
         };
+    }
+
+    /// <summary>
+    /// Only keep books that are missing at least one of the given metadata.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="missing">The metadata, or null or empty for all books.</param>
+    /// <returns>The filtered query.</returns>
+    public static IQueryable<BookSearchView> FilterByMissingMetadata(this IQueryable<BookSearchView> query, IReadOnlyCollection<MissingMetadataDTO>? missing)
+    {
+        if (missing is null || missing.Count == 0)
+        {
+            return query;
+        }
+
+        var category = missing.Contains(MissingMetadataDTO.Category);
+        var tag = missing.Contains(MissingMetadataDTO.Tag);
+        var author = missing.Contains(MissingMetadataDTO.Author);
+        var description = missing.Contains(MissingMetadataDTO.Description);
+        var cover = missing.Contains(MissingMetadataDTO.Cover);
+        var releaseDate = missing.Contains(MissingMetadataDTO.ReleaseDate);
+        var pageNumber = missing.Contains(MissingMetadataDTO.PageNumber);
+
+        return query.Where(x =>
+            (category && !x.BookModel!.Categories.Any()) ||
+            (tag && !x.BookModel!.Tags.Any()) ||
+            (author && !x.BookModel!.Authors.Any()) ||
+            (description && x.Description.Trim() == string.Empty) ||
+            (cover && x.BookModel!.Cover == null) ||
+            (releaseDate && x.BookModel!.ReleaseDate == null) ||
+            (pageNumber && x.BookModel!.PageNumber == null));
+    }
+
+    /// <summary>
+    /// Filter books by the exact names of their metadata.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="metadata">The metadata.</param>
+    /// <returns>The filtered query.</returns>
+    public static IQueryable<BookSearchView> FilterByMetadata(this IQueryable<BookSearchView> query, BookMetadataFilterDTO? metadata)
+    {
+        if (metadata?.Author is not null)
+        {
+            var author = EscapeLike(metadata.Author);
+            query = query.Where(x => x.BookModel!.Authors.Any(a => EF.Functions.ILike((a.Author.FirstName + " " + a.Author.LastName).Trim(), author, @"\")));
+        }
+
+        if (metadata?.Category is not null)
+        {
+            var category = EscapeLike(metadata.Category);
+            query = query.Where(x => x.BookModel!.Categories.Any(c => EF.Functions.ILike(c.Category.Name, category, @"\")));
+        }
+
+        if (metadata?.Tag is not null)
+        {
+            var tag = EscapeLike(metadata.Tag);
+            query = query.Where(x => x.BookModel!.Tags.Any(t => EF.Functions.ILike(t.Tag.Name, tag, @"\")));
+        }
+
+        return query;
     }
 
     /// <summary>
@@ -369,4 +431,6 @@ public static class SearchQueryExtensions
                 // trigram fuzzy match
                 ((float)PgTrgmExtensions.Similarity(x.Name, name) * 0.3f));
     }
+
+    private static string EscapeLike(string value) => value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

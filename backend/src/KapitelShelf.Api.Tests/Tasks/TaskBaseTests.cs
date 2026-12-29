@@ -73,8 +73,8 @@ public class TaskBaseTests
         var factory = Substitute.For<ISchedulerFactory>();
         var scheduler = Substitute.For<IScheduler>();
         factory.GetScheduler().Returns(scheduler);
-        scheduler.GetJobGroupNames().Returns(Array.Empty<string>());
-        scheduler.GetCurrentlyExecutingJobs().Returns(Array.Empty<IJobExecutionContext>());
+        scheduler.QueryJobGroups(Arg.Any<JobGroupQuery>()).Returns(new PagedResult<JobGroup>([], false, null));
+        scheduler.QueryFireInstances(Arg.Any<FireInstanceQuery>()).Returns(Runs());
         var logic = new TasksLogic(Testhelper.CreateMapper(), factory, store);
         this.context.Trigger.Returns(TriggerBuilder.Create().StartNow().Build());
 
@@ -96,22 +96,24 @@ public class TaskBaseTests
     /// <summary>
     /// Tests Execute handles OperationCanceledException and logs warning.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Execute_HandlesOperationCanceledException()
+    public async Task Execute_HandlesOperationCanceledException()
     {
         // Setup
         this.testee.OnExecuteTask = _ => throw new OperationCanceledException();
 
         // Execute and Assert
-        Assert.DoesNotThrowAsync(async () => await this.testee.Execute(this.context));
+        await Assert.DoesNotThrowAsync(async () => await this.testee.Execute(this.context));
         this.dataStore.Received().ClearData("TestGroup.UnitTestJob");
     }
 
     /// <summary>
     /// Tests Execute handles generic exception and logs error.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Execute_HandlesGenericException()
+    public async Task Execute_HandlesGenericException()
     {
         // Setup
 #pragma warning disable CA2201 // Do not raise reserved exception types
@@ -119,7 +121,7 @@ public class TaskBaseTests
 #pragma warning restore CA2201 // Do not raise reserved exception types
 
         // Execute and Assert
-        Assert.DoesNotThrowAsync(async () => await this.testee.Execute(this.context));
+        await Assert.DoesNotThrowAsync(async () => await this.testee.Execute(this.context));
         this.logger.Received().LogError(Arg.Any<Exception>(), "Error during task execution");
         _ = this.notificationsLogic.Received(1).AddNotification(
             "TaskExecuteFailed",
@@ -134,14 +136,15 @@ public class TaskBaseTests
     /// <summary>
     /// Tests Execute rethrows JobExecutionException.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Execute_RethrowsJobExecutionException()
+    public async Task Execute_RethrowsJobExecutionException()
     {
         // Setup
         this.testee.OnExecuteTask = _ => throw new JobExecutionException();
 
         // Execute and Assert
-        Assert.ThrowsAsync<JobExecutionException>(async () => await this.testee.Execute(this.context));
+        await Assert.ThrowsAsync<JobExecutionException>(async () => await this.testee.Execute(this.context));
     }
 
     /// <summary>
@@ -187,29 +190,32 @@ public class TaskBaseTests
     /// <summary>
     /// Tests Kill completes without error.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Kill_DoesNothing() => Assert.DoesNotThrowAsync(this.testee.Kill);
+    public async Task Kill_DoesNothing() => await Assert.DoesNotThrowAsync(this.testee.Kill);
 
     /// <summary>
     /// Tests PreScheduleSteps and PostScheduleSteps do not throw if options are null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void PreAndPostScheduleSteps_DoNotThrowIfOptionsNull()
+    public async Task PreAndPostScheduleSteps_DoNotThrowIfOptionsNull()
     {
         // Setup
         var scheduler = Substitute.For<IScheduler>();
         var job = Substitute.For<IJobDetail>();
 
         // Execute and Assert
-        Assert.DoesNotThrowAsync(async () => await TaskBase.PreScheduleSteps(scheduler, job, null));
-        Assert.DoesNotThrowAsync(async () => await TaskBase.PostScheduleSteps(scheduler, job, null));
+        await Assert.DoesNotThrowAsync(async () => await TaskBase.PreScheduleSteps(scheduler, job, null));
+        await Assert.DoesNotThrowAsync(async () => await TaskBase.PostScheduleSteps(scheduler, job, null));
     }
 
     /// <summary>
     /// Tests InterruptAndWait completes if job is not running (already finished).
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void InterruptAndWait_JobNotRunning_CompletesImmediately()
+    public async Task InterruptAndWait_JobNotRunning_CompletesImmediately()
     {
         // Setup
         var scheduler = Substitute.For<IScheduler>();
@@ -217,18 +223,19 @@ public class TaskBaseTests
         var jobKey = new JobKey("JobA", "GroupA");
         job.Key.Returns(jobKey);
 
-        scheduler.Interrupt(jobKey).Returns(Task.FromResult(false));
-        scheduler.GetCurrentlyExecutingJobs().Returns(Task.FromResult<IReadOnlyCollection<IJobExecutionContext>>([]));
+        scheduler.Interrupt(jobKey).Returns(false);
+        scheduler.QueryFireInstances(Arg.Any<FireInstanceQuery>()).Returns(Runs());
 
         // Execute & Assert
-        Assert.DoesNotThrowAsync(async () => await TaskBase.InterruptAndWait(scheduler, job, 2));
+        await Assert.DoesNotThrowAsync(async () => await TaskBase.InterruptAndWait(scheduler, job, 2));
     }
 
     /// <summary>
     /// Tests InterruptAndWait waits for job to finish within timeout.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void InterruptAndWait_JobRunning_FinishesWithinTimeout()
+    public async Task InterruptAndWait_JobRunning_FinishesWithinTimeout()
     {
         // Setup
         var scheduler = Substitute.For<IScheduler>();
@@ -236,18 +243,12 @@ public class TaskBaseTests
         var jobKey = new JobKey("JobB", "GroupB");
         job.Key.Returns(jobKey);
 
-        var context = Substitute.For<IJobExecutionContext>();
-        context.JobDetail.Returns(job);
-
         // first call: running, second call: finished
-        scheduler.Interrupt(jobKey).Returns(Task.FromResult(false));
-        scheduler.GetCurrentlyExecutingJobs()
-            .Returns(
-                Task.FromResult<IReadOnlyCollection<IJobExecutionContext>>([context]),
-                Task.FromResult<IReadOnlyCollection<IJobExecutionContext>>([]));
+        scheduler.Interrupt(jobKey).Returns(false);
+        scheduler.QueryFireInstances(Arg.Any<FireInstanceQuery>()).Returns(Runs(jobKey), Runs());
 
         // Execute & Assert
-        Assert.DoesNotThrowAsync(async () => await TaskBase.InterruptAndWait(scheduler, job, 2));
+        await Assert.DoesNotThrowAsync(async () => await TaskBase.InterruptAndWait(scheduler, job, 2));
     }
 
     /// <summary>
@@ -263,30 +264,41 @@ public class TaskBaseTests
         var jobKey = new JobKey("JobC", "GroupC");
         job.Key.Returns(jobKey);
 
-        var taskBase = Substitute.For<TaskBase>(
+        var taskBase = Substitute.ForPartsOf<TaskBase>(
             Substitute.For<ITaskRuntimeDataStore>(),
             Substitute.For<ILogger<TaskBase>>(),
             Substitute.For<INotificationsLogic>());
         var context = Substitute.For<IJobExecutionContext>();
         context.JobDetail.Returns(job);
         context.JobInstance.Returns(taskBase);
+        context.FireInstanceId.Returns(jobKey.ToString());
+
+        // the task runs until the end of the test
+        var finish = new TaskCompletionSource();
+        taskBase.ExecuteTask(context).Returns(finish.Task);
+        var execution = taskBase.Execute(context);
 
         // job never finishes
-        scheduler.Interrupt(jobKey).Returns(Task.FromResult(false));
-        scheduler.GetCurrentlyExecutingJobs().Returns(Task.FromResult<IReadOnlyCollection<IJobExecutionContext>>([context]));
+        scheduler.Interrupt(jobKey).Returns(false);
+        scheduler.QueryFireInstances(Arg.Any<FireInstanceQuery>()).Returns(Runs(jobKey));
 
         // Run InterruptAndWait with a very short timeout so it triggers Kill
-        Assert.DoesNotThrowAsync(async () => await TaskBase.InterruptAndWait(scheduler, job, 1));
+        await Assert.DoesNotThrowAsync(async () => await TaskBase.InterruptAndWait(scheduler, job, 1));
 
         // Assert Kill was called
         await taskBase.Received().Kill();
+
+        finish.SetResult();
+        await execution;
+        Assert.That(TaskBase.GetRunningContext(context.FireInstanceId), Is.Null);
     }
 
     /// <summary>
-    /// Tests InterruptAndWait does not throw or call Kill if JobInstance is not TaskBase.
+    /// Tests InterruptAndWait does not throw if the job does not run in this process.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void InterruptAndWait_JobDoesNotFinish_NoKillIfNotTaskBase()
+    public async Task InterruptAndWait_JobDoesNotFinish_NoKillIfNotInThisProcess()
     {
         // Setup
         var scheduler = Substitute.For<IScheduler>();
@@ -294,31 +306,32 @@ public class TaskBaseTests
         var jobKey = new JobKey("JobD", "GroupD");
         job.Key.Returns(jobKey);
 
-        var dummyJob = Substitute.For<IJob>();
-        var context = Substitute.For<IJobExecutionContext>();
-        context.JobDetail.Returns(job);
-        context.JobInstance.Returns(dummyJob);
-
-        scheduler.Interrupt(jobKey).Returns(Task.FromResult(false));
-        scheduler.GetCurrentlyExecutingJobs().Returns(Task.FromResult<IReadOnlyCollection<IJobExecutionContext>>([context]));
+        scheduler.Interrupt(jobKey).Returns(false);
+        scheduler.QueryFireInstances(Arg.Any<FireInstanceQuery>()).Returns(Runs(jobKey));
 
         // Run InterruptAndWait with a short timeout
-        Assert.DoesNotThrowAsync(async () => await TaskBase.InterruptAndWait(scheduler, job, 1));
+        await Assert.DoesNotThrowAsync(async () => await TaskBase.InterruptAndWait(scheduler, job, 1));
     }
 
     /// <summary>
     /// Tests InterruptAndWait throws ArgumentNullException if scheduler or job is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void InterruptAndWait_ThrowsIfNullArgs()
+    public async Task InterruptAndWait_ThrowsIfNullArgs()
     {
         // Assert
         var job = Substitute.For<IJobDetail>();
-        Assert.ThrowsAsync<NullReferenceException>(async () => await TaskBase.InterruptAndWait(null!, job, 1));
+        await Assert.ThrowsAsync<NullReferenceException>(async () => await TaskBase.InterruptAndWait(null!, job, 1));
 
         var scheduler = Substitute.For<IScheduler>();
-        Assert.ThrowsAsync<NullReferenceException>(async () => await TaskBase.InterruptAndWait(scheduler, null!, 1));
+        await Assert.ThrowsAsync<NullReferenceException>(async () => await TaskBase.InterruptAndWait(scheduler, null!, 1));
     }
+
+    private static PagedResult<FireInstance> Runs(params JobKey[] jobKeys) => new(
+        jobKeys.Select(x => new FireInstance(x.ToString(), new TriggerKey(x.Name, x.Group), x, "node", FireInstanceState.Executing, DateTimeOffset.UtcNow, null, null)).ToList(),
+        false,
+        null);
 
     /// <summary>
     /// Dummy TaskBase implementation.

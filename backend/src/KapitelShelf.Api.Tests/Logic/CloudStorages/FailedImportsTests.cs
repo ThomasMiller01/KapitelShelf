@@ -51,11 +51,10 @@ public class FailedImportsTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16.8")
             .WithDatabase("kapitelshelf")
             .WithUsername("kapitelshelf")
             .WithPassword("kapitelshelf")
-            .WithImage("postgres:16.8")
             .Build();
 
         await this.postgres.StartAsync();
@@ -116,6 +115,7 @@ public class FailedImportsTests
 
         this.notificationsLogic = Substitute.For<INotificationsLogic>();
         this.schedulerFactory = Substitute.For<ISchedulerFactory>();
+        this.schedulerFactory.GetScheduler().Returns(Substitute.For<IScheduler>());
 
         this.testee = new CloudStoragesLogic(
             dbContextFactory,
@@ -516,7 +516,7 @@ public class FailedImportsTests
         await this.AddFailedImport("other.epub");
         await this.testee.IgnoreFailedImports(this.storage.Id, [id]);
         var scheduler = Substitute.For<IScheduler>();
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(scheduler));
+        this.schedulerFactory.GetScheduler().Returns(scheduler);
 
         // Execute
         var ignoredBefore = await this.testee.GetFailedImports(this.storage.Id, 1, 15, ignored: true);
@@ -544,7 +544,7 @@ public class FailedImportsTests
         // Setup
         var id = Guid.NewGuid();
         var scheduler = Substitute.For<IScheduler>();
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(scheduler));
+        this.schedulerFactory.GetScheduler().Returns(scheduler);
 
         // Execute
         await this.testee.RetryFailedImportsTask(this.storage.Id, [id]);
@@ -553,8 +553,9 @@ public class FailedImportsTests
         await scheduler.Received(1).ScheduleJob(
             Arg.Is<IJobDetail>(x => x.JobDataMap.GetString("FailedImportIds") == id.ToString()),
             Arg.Any<ITrigger>(),
+            Arg.Any<ScheduleJobOptions>(),
             Arg.Any<CancellationToken>());
-        Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.RetryFailedImportsTask(Guid.NewGuid(), [id]));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.RetryFailedImportsTask(Guid.NewGuid(), [id]));
     }
 
     /// <summary>
@@ -657,7 +658,7 @@ public class FailedImportsTests
         // Setup
         await this.AddFailedImport("a.epub");
         var scheduler = Substitute.For<IScheduler>();
-        this.schedulerFactory.GetScheduler().Returns(Task.FromResult(scheduler));
+        this.schedulerFactory.GetScheduler().Returns(scheduler);
 
         // Execute
         await this.testee.DeleteCloudStorage(this.storage.Id);

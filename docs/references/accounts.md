@@ -80,6 +80,10 @@ You stay logged in, but are logged out on all other devices.
 
 If you log in with an external provider, change your password there instead. If you forgot your password, ask an administrator to [reset it](#reset-a-password). Are you the only administrator? See [Recover Administrator Access](#recover-administrator-access).
 
+## Access Tokens
+
+Access tokens connect AI assistants to your library. You create and revoke them under **Settings** > **Advanced** > **MCP**. See [Connect an AI Assistant](./mcp.md#2-create-an-access-token).
+
 ## Manage Accounts
 
 Administrators manage all accounts under **Settings** > **Accounts**.

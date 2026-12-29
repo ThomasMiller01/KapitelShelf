@@ -122,8 +122,9 @@ public class OpenLibraryScraperTests
     /// <summary>
     /// Tests that Scrape throws an exception on HTTP failure (e.g., 500).
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Scrape_Throws_OnHttpFailure()
+    public async Task Scrape_Throws_OnHttpFailure()
     {
         // Setup
         var mockHttp = new MockHttpMessageHandler();
@@ -134,7 +135,7 @@ public class OpenLibraryScraperTests
         var scraper = new OpenLibraryScraper(mockHttp.ToHttpClient());
 
         // Execute and Assert
-        Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await scraper.Scrape(Title));
     }
 
     /// <summary>

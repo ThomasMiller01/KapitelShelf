@@ -37,11 +37,10 @@ public class NotificationsLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16.8")
             .WithDatabase("kapitelshelf")
             .WithUsername("kapitelshelf")
             .WithPassword("kapitelshelf")
-            .WithImage("postgres:16.8")
             .Build();
 
         await this.postgres.StartAsync();
@@ -810,7 +809,7 @@ public class NotificationsLogicTests
 
         _ = await this.testee.MarkAsReadAsync(parent[0].Id, userId);
         var stats = await this.testee.GetStatsAsync(userId);
-        Assert.That(stats.UnreadCount, Is.EqualTo(0));
+        Assert.That(stats.UnreadCount, Is.Zero);
     }
 
     /// <summary>
@@ -856,7 +855,7 @@ public class NotificationsLogicTests
         var otherNotification = await this.testee.GetByIdAsync(other[0].Id, otherUserId);
         Assert.Multiple(() =>
         {
-            Assert.That(stats.UnreadCount, Is.EqualTo(0));
+            Assert.That(stats.UnreadCount, Is.Zero);
             Assert.That(otherNotification!.IsRead, Is.False);
         });
     }
@@ -909,7 +908,7 @@ public class NotificationsLogicTests
         using (var context = new KapitelShelfDBContext(this.dbOptions))
         {
             var expiredCount = await context.Notifications.AsNoTracking().Where(x => x.Expires <= DateTime.UtcNow).CountAsync();
-            Assert.That(expiredCount, Is.EqualTo(0));
+            Assert.That(expiredCount, Is.Zero);
         }
     }
 

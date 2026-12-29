@@ -41,11 +41,12 @@ public class DocParserTests
     /// <summary>
     /// Tests that Parse throws ArgumentNullException when file is null.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void Parse_ThrowsArgumentNullException_IfFileNull()
+    public async Task Parse_ThrowsArgumentNullException_IfFileNull()
     {
         // Execute and Assert
-        Assert.ThrowsAsync<ArgumentNullException>(() => this.testee.Parse(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => this.testee.Parse(null!));
     }
 
     /// <summary>

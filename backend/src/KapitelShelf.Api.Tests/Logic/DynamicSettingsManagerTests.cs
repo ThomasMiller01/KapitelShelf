@@ -34,11 +34,10 @@ public class DynamicSettingsManagerTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16.8")
             .WithDatabase("kapitelshelf")
             .WithUsername("kapitelshelf")
             .WithPassword("kapitelshelf")
-            .WithImage("postgres:16.8")
             .Build();
 
         await this.postgres.StartAsync();
@@ -164,14 +163,15 @@ public class DynamicSettingsManagerTests
     /// <summary>
     /// Tests <see cref="DynamicSettingsManager.GetAsync{T}"/> throws if setting not found.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void GetAsync_Throws_WhenNotFound()
+    public async Task GetAsync_Throws_WhenNotFound()
     {
         // Setup
         var key = "not-found".Unique();
 
         // Execute / Assert
-        Assert.ThrowsAsync<KeyNotFoundException>(() => this.testee.GetAsync<bool>(key));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => this.testee.GetAsync<bool>(key));
     }
 
     /// <summary>
@@ -313,14 +313,15 @@ public class DynamicSettingsManagerTests
     /// <summary>
     /// Tests <see cref="DynamicSettingsManager.SetAsync{T}"/> throws when setting does not exist.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void SetAsync_Throws_WhenNotFound()
+    public async Task SetAsync_Throws_WhenNotFound()
     {
         // Setup
         var key = "missing".Unique();
 
         // Execute / Assert
-        Assert.ThrowsAsync<KeyNotFoundException>(() => this.testee.SetAsync(key, true));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => this.testee.SetAsync(key, true));
     }
 
     /// <summary>
@@ -345,7 +346,7 @@ public class DynamicSettingsManagerTests
         }
 
         // Execute / Assert
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.SetAsync(key, "not-bool"));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.SetAsync(key, "not-bool"));
         Assert.That(ex!.Message, Is.EqualTo(StaticConstants.InvalidSettingValueType));
     }
 
@@ -371,7 +372,7 @@ public class DynamicSettingsManagerTests
         }
 
         // Execute / Assert
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.SetAsync<string?>(key, null));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.SetAsync<string?>(key, null));
         Assert.That(ex!.Message, Is.EqualTo(StaticConstants.InvalidSettingValueType));
     }
 
@@ -397,7 +398,7 @@ public class DynamicSettingsManagerTests
         }
 
         // Execute
-        _ = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.SetAsync(key, "not-bool"));
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.SetAsync(key, "not-bool"));
 
         // Assert
         using var assertContext = await this.dbContextFactory.CreateDbContextAsync();

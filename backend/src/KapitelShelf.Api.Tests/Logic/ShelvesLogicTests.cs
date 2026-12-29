@@ -39,11 +39,10 @@ public class ShelvesLogicTests
     [OneTimeSetUp]
     public async Task GlobalSetup()
     {
-        this.postgres = new PostgreSqlBuilder()
+        this.postgres = new PostgreSqlBuilder("postgres:16.8")
             .WithDatabase("kapitelshelf")
             .WithUsername("kapitelshelf")
             .WithPassword("kapitelshelf")
-            .WithImage("postgres:16.8")
             .Build();
 
         await this.postgres.StartAsync();
@@ -106,13 +105,14 @@ public class ShelvesLogicTests
     /// <summary>
     /// Tests CreateShelfAsync validates the owner and name.
     /// </summary>
+    /// <returns>A task.</returns>
     [Test]
-    public void CreateShelfAsync_ValidatesInput()
+    public async Task CreateShelfAsync_ValidatesInput()
     {
         Assert.Multiple(async () =>
         {
             Assert.That(await this.testee.CreateShelfAsync(Guid.NewGuid(), new CreateOrUpdateShelfDTO { Name = "Shelf" }), Is.Null);
-            Assert.ThrowsAsync<ArgumentException>(() => this.testee.CreateShelfAsync(this.owner, new CreateOrUpdateShelfDTO { Name = " " }));
+            await Assert.ThrowsAsync<ArgumentException>(() => this.testee.CreateShelfAsync(this.owner, new CreateOrUpdateShelfDTO { Name = " " }));
         });
     }
 
@@ -126,8 +126,8 @@ public class ShelvesLogicTests
         await this.CreateShelfAsync("Read next");
         var other = await this.CreateShelfAsync("Other");
 
-        var createException = Assert.ThrowsAsync<InvalidOperationException>(() => this.CreateShelfAsync("read NEXT"));
-        var updateException = Assert.ThrowsAsync<InvalidOperationException>(
+        var createException = await Assert.ThrowsAsync<InvalidOperationException>(() => this.CreateShelfAsync("read NEXT"));
+        var updateException = await Assert.ThrowsAsync<InvalidOperationException>(
             () => this.testee.UpdateShelfAsync(other, this.owner, new CreateOrUpdateShelfDTO { Name = "Read next" }));
 
         Assert.Multiple(async () =>
@@ -237,10 +237,10 @@ public class ShelvesLogicTests
             Assert.That(await this.testee.RemoveSeriesAsync(shelfId, this.member, seriesIds[1]), Is.True);
             Assert.That(await this.GetSeriesIdsAsync(shelfId), Is.EqualTo(new[] { seriesIds[0] }));
 
-            Assert.ThrowsAsync<UnauthorizedAccessException>(() => this.testee.UpdateShelfAsync(shelfId, this.member, new CreateOrUpdateShelfDTO { Name = "New" }));
-            Assert.ThrowsAsync<UnauthorizedAccessException>(() => this.testee.DeleteShelfAsync(shelfId, this.member));
-            Assert.ThrowsAsync<UnauthorizedAccessException>(() => this.testee.AddMemberAsync(shelfId, this.member, this.stranger));
-            Assert.ThrowsAsync<UnauthorizedAccessException>(() => this.testee.RemoveMemberAsync(shelfId, this.member, this.stranger));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => this.testee.UpdateShelfAsync(shelfId, this.member, new CreateOrUpdateShelfDTO { Name = "New" }));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => this.testee.DeleteShelfAsync(shelfId, this.member));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => this.testee.AddMemberAsync(shelfId, this.member, this.stranger));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => this.testee.RemoveMemberAsync(shelfId, this.member, this.stranger));
         });
     }
 
