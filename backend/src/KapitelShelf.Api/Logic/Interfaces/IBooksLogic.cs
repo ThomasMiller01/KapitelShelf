@@ -30,8 +30,9 @@ public interface IBooksLogic
     /// <param name="sortDir">Sort the books in this direction.</param>
     /// <param name="filter">Filter the books.</param>
     /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
+    /// <param name="missing">Only include books that are missing at least one of these, or null for all books.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains a list of <see cref="BookDTO"/>.</returns>
-    Task<PagedResult<BookDTO>> GetBooksAsync(int page, int pageSize, BookSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null);
+    Task<PagedResult<BookDTO>> GetBooksAsync(int page, int pageSize, BookSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null, IReadOnlyCollection<MissingMetadataDTO>? missing = null);
 
     /// <summary>
     /// Retrieves a book by its id.

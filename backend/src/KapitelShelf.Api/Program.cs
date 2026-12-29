@@ -18,6 +18,7 @@ using KapitelShelf.Api.Logic.MetadataScraper;
 using KapitelShelf.Api.Logic.Storage;
 using KapitelShelf.Api.Logic.WatchlistScraper;
 using KapitelShelf.Api.Mappings;
+using KapitelShelf.Api.Mcp;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Api.Settings;
 using KapitelShelf.Api.Tasks;
@@ -112,6 +113,9 @@ builder.Services.AddDbContextFactory<KapitelShelfDBContext>(options => options.U
 // authentication and authorization
 builder.Services.AddKapitelShelfAuthentication(settings, builder.Environment);
 
+// mcp server
+builder.Services.AddKapitelShelfMcp();
+
 // mapper
 builder.Services.AddSingleton<Mapper>();
 
@@ -132,6 +136,7 @@ builder.Services.AddSingleton<IHooksLogic, HooksLogic>();
 builder.Services.AddSingleton<IAuthorsLogic, AuthorsLogic>();
 builder.Services.AddSingleton<ICategoriesLogic, CategoriesLogic>();
 builder.Services.AddSingleton<ITagsLogic, TagsLogic>();
+builder.Services.AddSingleton<IAccessTokensLogic, AccessTokensLogic>();
 builder.Services.AddSingleton<IAiManager, AiManager>();
 builder.Services.AddSingleton<TranslationLogic>();
 
@@ -222,8 +227,10 @@ app.UseAppCookies();
 app.UseAuthentication();
 app.UseCsrfProtection();
 app.UseAuthorization();
+app.UseMcpSetting();
 
 app.MapControllers();
+app.MapKapitelShelfMcp();
 
 // healthchecks, called by the container orchestration without a login
 app.MapHealthChecks("/health/live", new HealthCheckOptions

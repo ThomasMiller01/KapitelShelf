@@ -2,7 +2,7 @@
 
 KapitelShelf can import books directly from your cloud storage providers.
 
-Open **Settings** and select **Cloud Storages**.
+Open **Settings** > **Advanced** > **Cloud Storages**.
 
 ## Configure a New Cloud Provider
 

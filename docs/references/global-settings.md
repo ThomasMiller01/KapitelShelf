@@ -48,3 +48,11 @@ See the [AI Quickstart](../ai.md) for the setup.
 | ----------------- | ----------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
 | Ollama Server URL | `http://host.docker.internal:11434` | Specify the URL of the Ollama server.                     | The server must be reachable from the KapitelShelf API. |
 | Model             | `gemma2:9b`                         | The AI model used in Ollama for KapitelShelf AI features. |                                                             |
+
+## MCP Server
+
+This setting is under **Settings** > **Advanced** > **MCP**.
+
+| Setting           | Default | Description                                                                                             |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| Enable MCP server | `false` | Let users connect AI assistants to their library. See [Connect an AI Assistant](./mcp.md). |

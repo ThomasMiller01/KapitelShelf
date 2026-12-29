@@ -6,6 +6,7 @@ using AppAny.Quartz.EntityFrameworkCore.Migrations;
 using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
 using KapitelShelf.Data.Extensions;
 using KapitelShelf.Data.Models;
+using KapitelShelf.Data.Models.AccessTokens;
 using KapitelShelf.Data.Models.CloudStorage;
 using KapitelShelf.Data.Models.Internal;
 using KapitelShelf.Data.Models.Notifications;
@@ -171,6 +172,11 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
     public DbSet<ShelfMemberModel> ShelfMembers => Set<ShelfMemberModel>();
 
     /// <summary>
+    /// Gets the access tokens table.
+    /// </summary>
+    public DbSet<AccessTokenModel> AccessTokens => Set<AccessTokenModel>();
+
+    /// <summary>
     /// On model creating.
     /// </summary>
     /// <param name="builder">The model builder.</param>
@@ -189,6 +195,22 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
             .HasData(
                 new { Id = new Guid("902aacb8-3868-45e8-9466-606ac6d5aa9a"), Name = AccountRoles.Admin, NormalizedName = "ADMIN" },
                 new { Id = new Guid("c2762329-313c-46c7-bbe7-977be52fa95d"), Name = AccountRoles.User, NormalizedName = "USER" });
+
+        builder.Entity<AccessTokenModel>()
+            .HasIndex(x => new { x.TokenHash })
+            .IsUnique();
+
+        builder.Entity<AccessTokenModel>()
+            .HasOne(x => x.Account)
+            .WithMany()
+            .HasForeignKey(x => x.AccountId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AccessTokenModel>()
+            .HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Books
         builder.Entity<BookModel>()

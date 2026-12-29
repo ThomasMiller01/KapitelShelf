@@ -167,6 +167,37 @@ public static class SearchQueryExtensions
     }
 
     /// <summary>
+    /// Only keep books that are missing at least one of the given metadata.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="missing">The metadata, or null or empty for all books.</param>
+    /// <returns>The filtered query.</returns>
+    public static IQueryable<BookSearchView> FilterByMissingMetadata(this IQueryable<BookSearchView> query, IReadOnlyCollection<MissingMetadataDTO>? missing)
+    {
+        if (missing is null || missing.Count == 0)
+        {
+            return query;
+        }
+
+        var category = missing.Contains(MissingMetadataDTO.Category);
+        var tag = missing.Contains(MissingMetadataDTO.Tag);
+        var author = missing.Contains(MissingMetadataDTO.Author);
+        var description = missing.Contains(MissingMetadataDTO.Description);
+        var cover = missing.Contains(MissingMetadataDTO.Cover);
+        var releaseDate = missing.Contains(MissingMetadataDTO.ReleaseDate);
+        var pageNumber = missing.Contains(MissingMetadataDTO.PageNumber);
+
+        return query.Where(x =>
+            (category && !x.BookModel!.Categories.Any()) ||
+            (tag && !x.BookModel!.Tags.Any()) ||
+            (author && !x.BookModel!.Authors.Any()) ||
+            (description && x.Description.Trim() == string.Empty) ||
+            (cover && x.BookModel!.Cover == null) ||
+            (releaseDate && x.BookModel!.ReleaseDate == null) ||
+            (pageNumber && x.BookModel!.PageNumber == null));
+    }
+
+    /// <summary>
     /// Filter by series name query.
     /// </summary>
     /// <param name="query">The query.</param>

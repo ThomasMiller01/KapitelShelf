@@ -467,6 +467,44 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.ToTable("qrtz_triggers", "quartz");
                 });
 
+            modelBuilder.Entity("KapitelShelf.Data.Models.AccessTokens.AccessTokenModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AccessTokens");
+                });
+
             modelBuilder.Entity("KapitelShelf.Data.Models.AuthorModel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1552,6 +1590,25 @@ namespace KapitelShelf.Data.Migrations.Migrations
                         .IsRequired();
 
                     b.Navigation("JobDetail");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.AccessTokens.AccessTokenModel", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KapitelShelf.Data.Models.User.UserModel", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("KapitelShelf.Data.Models.BookAuthorModel", b =>

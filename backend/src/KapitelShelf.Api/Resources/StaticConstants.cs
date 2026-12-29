@@ -120,6 +120,11 @@ namespace KapitelShelf.Api.Resources
         public static readonly string DynamicSettingAiOllamaModel = "ai.ollama.model";
 
         /// <summary>
+        /// Dynamic setting mcp enabled.
+        /// </summary>
+        public static readonly string DynamicSettingMcpEnabled = "mcp.enabled";
+
+        /// <summary>
         /// List of dynamic settings that contain secrets and are only visible to administrators.
         /// </summary>
         public static readonly List<string> SecretDynamicSettings = [
