@@ -22,6 +22,7 @@ import { Link } from "react-router-dom";
 import type { ShelfDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
 import { IsShelfShared } from "../utils/ShelfUtils";
+import { PinShelfButton } from "./PinShelfButton";
 import { ShelfBackdrop, ShelfCovers } from "./ShelfCovers";
 import { ShelfPeople } from "./ShelfProfileAvatar";
 
@@ -137,6 +138,7 @@ export const ShelfHeader = ({
                 Share
               </Button>
             )}
+            <PinShelfButton shelf={shelf} />
             <OptionsMenu isOwner={isOwner} onAction={onAction} />
           </Stack>
         </Stack>

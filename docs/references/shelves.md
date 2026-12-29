@@ -2,7 +2,7 @@
 
 Group the series of your library however you like, for example into "LitRPG", "Read next" or "Family favorites". Keep a shelf to yourself, or share it with other profiles and fill it together.
 
-Open your shelves with **Library -> Shelves** in the sidebar.
+Open your shelves with **All shelves** in the sidebar, or with **Shelves** if the sidebar is collapsed or you have not pinned a shelf yet. On a phone, tap **Shelves** at the bottom.
 
 ![Shelves Overview](../.attachments/references/shelves/shelves_overview.png)
 
@@ -35,6 +35,17 @@ The series page shows which of your own and shared shelves the series is on.
 1. Open the shelf and click **Organize**.
 2. Drag a series to its new position. On touchscreens, press and hold it first. To remove a series from the shelf, click its **X**.
 3. Click **Done** when you are done. Every change is saved right away.
+
+## Pin a Shelf
+
+Pin the shelves you use most to open them with one click.
+
+1. Open **Shelves** and click the **pin** on a shelf. You also find it at the top of an open shelf.
+2. The shelf now appears in the sidebar and under **Pinned Shelves** on the home page. On a phone, you find it on the home page.
+
+Click the pin again to remove it. Shelves appear in the order you pinned them.
+
+> ℹ️ Pins belong to your profile. Pinning a shared shelf does not pin it for the other members.
 
 ## Share a Shelf
 

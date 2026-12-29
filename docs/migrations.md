@@ -8,7 +8,7 @@ This guide shows you how to update KapitelShelf to a newer version without losin
 2. [Create a backup](#create-a-backup).
 3. [Update](#update).
 
-You see your current version at the bottom of the sidebar.
+You see your current version under **Settings** > **About**. Up to v0.5.3, it is at the bottom of the sidebar.
 
 ## Create a Backup
 

@@ -5,6 +5,7 @@ import type { ShelfDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { ActionWrapper } from "../../../shared/components/layout/ItemCard/ItemCardLayout";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import { IsShelfOwner, IsShelfShared } from "../utils/ShelfUtils";
+import { PinShelfButton } from "./PinShelfButton";
 import { ShelfBackdrop, ShelfCovers } from "./ShelfCovers";
 import { ShelfPeople } from "./ShelfProfileAvatar";
 
@@ -24,6 +25,7 @@ export const ShelfCard = ({ shelf }: ShelfCardProps): ReactElement => {
     <Card
       elevation={0}
       sx={{
+        position: "relative",
         height: "100%",
         borderRadius: "16px",
         border: "1px solid",
@@ -80,6 +82,16 @@ export const ShelfCard = ({ shelf }: ShelfCardProps): ReactElement => {
           {isShared && <ShelfPeople shelf={shelf} />}
         </Stack>
       </ActionWrapper>
+      {/* not inside the link of the card */}
+      <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+        <PinShelfButton
+          shelf={shelf}
+          sx={{
+            bgcolor: "background.paper",
+            "&:hover": { bgcolor: "background.default" },
+          }}
+        />
+      </Box>
     </Card>
   );
 };

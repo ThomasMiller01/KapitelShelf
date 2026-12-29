@@ -23,6 +23,15 @@ import {
 import FancyText from "../FancyText";
 
 export const DRAWER_WIDTH = 280;
+const COLLAPSED_DRAWER_WIDTH = 88;
+
+const GetDrawerWidth = (open: boolean, collapsible: boolean): number => {
+  if (open) {
+    return DRAWER_WIDTH;
+  }
+
+  return collapsible ? COLLAPSED_DRAWER_WIDTH : 0;
+};
 
 const DrawerHeader = styled("div")(({ theme }) => ({
   display: "flex",
@@ -43,6 +52,8 @@ export interface ResponsiveDrawerProps {
   actionIcon?: ReactNode;
   disableMobileTopInset?: boolean;
   mobileOverride?: boolean;
+  // stay visible as a narrow bar instead of hiding when closed, not on mobile
+  collapsible?: boolean;
 }
 
 export const ResponsiveDrawer = ({
@@ -56,12 +67,20 @@ export const ResponsiveDrawer = ({
   actionIcon,
   disableMobileTopInset = false,
   mobileOverride,
+  collapsible = false,
 }: ResponsiveDrawerProps): ReactElement => {
   const { isMobile: detectedIsMobile } = useMobile();
   const isMobile = mobileOverride ?? detectedIsMobile;
+
+  const canCollapse = collapsible && !isMobile;
+  const isCollapsed = canCollapse && !open;
+  const width = canCollapse ? GetDrawerWidth(open, true) : DRAWER_WIDTH;
+  const collapseLabel = isCollapsed ? "Expand sidebar" : "Collapse sidebar";
+
+  const desktopVariant = canCollapse ? "permanent" : "persistent";
   return (
     <Drawer
-      variant={isMobile ? "temporary" : "persistent"}
+      variant={isMobile ? "temporary" : desktopVariant}
       anchor="left"
       open={open}
       onClose={isMobile ? onClose : undefined}
@@ -71,10 +90,20 @@ export const ResponsiveDrawer = ({
         },
       }}
       sx={{
-        width: DRAWER_WIDTH,
+        width,
         flexShrink: 0,
+        ...(canCollapse && {
+          "&, & .MuiDrawer-paper": {
+            overflowX: "hidden",
+            transition: (theme) =>
+              theme.transitions.create("width", {
+                easing: theme.transitions.easing.sharp,
+                duration: theme.transitions.duration.leavingScreen,
+              }),
+          },
+        }),
         "& .MuiDrawer-paper": {
-          width: DRAWER_WIDTH,
+          width,
           boxSizing: "border-box",
           paddingTop:
             IsMobileApp() && !disableMobileTopInset ? MOBILE_APP_TOP_INSET : 0,
@@ -84,10 +113,10 @@ export const ResponsiveDrawer = ({
     >
       <DrawerHeader
         sx={{
-          justifyContent: "space-between",
+          justifyContent: isCollapsed ? "center" : "space-between",
         }}
       >
-        {(logo || name) && (
+        {!isCollapsed && (logo || name) && (
           <Stack direction="row" spacing={1} alignItems="center">
             {logo && (
               <Box
@@ -120,8 +149,11 @@ export const ResponsiveDrawer = ({
           </Button>
         )}
         {!isMobile && (
-          <IconButton onClick={onClose}>
-            <ChevronLeftIcon />
+          <IconButton
+            onClick={onClose}
+            aria-label={canCollapse ? collapseLabel : undefined}
+          >
+            {isCollapsed ? <MenuIcon /> : <ChevronLeftIcon />}
           </IconButton>
         )}
       </DrawerHeader>
@@ -138,6 +170,8 @@ interface TopAppBarProps {
   children: ReactNode;
   disableMobileTopInset?: boolean;
   mobileOverride?: boolean;
+  // the drawer is collapsible and has its own button to open it
+  collapsible?: boolean;
 }
 
 export const ResponsiveDrawerAppBar = ({
@@ -146,17 +180,19 @@ export const ResponsiveDrawerAppBar = ({
   children,
   disableMobileTopInset = false,
   mobileOverride,
+  collapsible = false,
 }: TopAppBarProps): ReactElement => {
   const { isMobile: detectedIsMobile } = useMobile();
   const isMobile = mobileOverride ?? detectedIsMobile;
+  const drawerWidth = isMobile ? 0 : GetDrawerWidth(open, collapsible);
 
   return (
     <AppBar
       position="fixed"
       sx={{
         zIndex: (theme) => theme.zIndex.drawer + (isMobile ? 0 : 1), // keep AppBar above Sidebar (removes elevation of Sidebar next to AppBar)
-        width: open && !isMobile ? `calc(100% - ${DRAWER_WIDTH}px)` : "100%",
-        ml: open && !isMobile ? `${DRAWER_WIDTH}px` : 0,
+        width: `calc(100% - ${drawerWidth}px)`,
+        ml: `${drawerWidth}px`,
         bgcolor: "background.paper",
         paddingTop:
           IsMobileApp() && !disableMobileTopInset ? MOBILE_APP_TOP_INSET : 0,
@@ -169,17 +205,19 @@ export const ResponsiveDrawerAppBar = ({
       }}
     >
       <Toolbar>
-        <IconButton
-          edge="start"
-          onClick={toggle}
-          sx={{ mr: 2, ...(open && !isMobile && { display: "none" }) }}
-        >
-          <MenuIcon
-            sx={(theme) => ({
-              color: theme.palette.text.primary,
-            })}
-          />
-        </IconButton>
+        {!collapsible && (
+          <IconButton
+            edge="start"
+            onClick={toggle}
+            sx={{ mr: 2, ...(open && !isMobile && { display: "none" }) }}
+          >
+            <MenuIcon
+              sx={(theme) => ({
+                color: theme.palette.text.primary,
+              })}
+            />
+          </IconButton>
+        )}
         {children}
       </Toolbar>
     </AppBar>

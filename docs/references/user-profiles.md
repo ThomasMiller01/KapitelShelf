@@ -31,7 +31,7 @@ User profiles store personal settings, ratings, notes, and reading progress. Cre
 
 ## Profile Settings
 
-Settings such as the state of the sidebar belong to your profile. KapitelShelf saves them on your server, so they are the same on all your devices.
+Settings such as the state of the sidebar and your [pinned shelves](./shelves.md#pin-a-shelf) belong to your profile. KapitelShelf saves them on your server, so they are the same on all your devices.
 
 If the server cannot be reached, for example because you are offline, KapitelShelf uses the settings last saved on your device.
 

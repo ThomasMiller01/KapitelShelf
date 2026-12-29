@@ -4,10 +4,8 @@ Manage a potentially large number of books in your library through dedicated tab
 
 ## Access the Management Interface
 
-1. Click **Settings** in the sidebar.
+1. Click **Settings** in the sidebar, or at the bottom of the screen on a phone.
 2. Select **Manage Library**.
-
-   ![Manage Library Navigation](../.attachments/references/library-management/manage_library_menu.png)
 
 The Manage Library page displays tabs for each manageable item: **Series**, **Books**, **Authors**, **Categories** and **Tags**.
 

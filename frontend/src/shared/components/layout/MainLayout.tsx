@@ -1,5 +1,4 @@
 import { Box, Toolbar } from "@mui/material";
-import { styled } from "@mui/material/styles";
 import type { ReactElement } from "react";
 import { Outlet } from "react-router-dom";
 
@@ -11,21 +10,11 @@ import {
   MOBILE_APP_TOP_INSET,
 } from "../../utils/MobileUtils";
 import { AppBar } from "../AppBar";
-import { DRAWER_WIDTH } from "../base/ResponsiveDrawer";
-import { Sidebar } from "../Sidebar";
-
-const Main = styled("main", {
-  shouldForwardProp: (prop) => prop !== "open" && prop !== "isMobile",
-})<{ open: boolean; isMobile: boolean }>(({ theme, open, isMobile }) => ({
-  flexGrow: 1,
-  minWidth: 0,
-  transition: theme.transitions.create("margin", {
-    easing: theme.transitions.easing.sharp,
-    duration: theme.transitions.duration.leavingScreen,
-  }),
-  marginLeft: isMobile ? 0 : `-${DRAWER_WIDTH}px`,
-  ...(open && !isMobile && { marginLeft: 0 }),
-}));
+import {
+  BOTTOM_NAVIGATION_HEIGHT,
+  BottomNavigation,
+} from "../navigation/BottomNavigation";
+import { Sidebar } from "../navigation/Sidebar";
 
 interface MainLayoutProps {
   minimal?: boolean;
@@ -49,12 +38,23 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
 
   return (
     <MainLayoutWrapper disableMobileTopInset={disableMobileTopInset}>
-      <Sidebar open={open} onClose={toggleDrawer} />
+      {isMobile ? (
+        <BottomNavigation />
+      ) : (
+        <Sidebar open={open} onClose={toggleDrawer} />
+      )}
       <AppBar open={open} toggle={toggleDrawer} />
-      <Main open={open} isMobile={isMobile}>
+      <Box
+        component="main"
+        sx={{
+          flexGrow: 1,
+          minWidth: 0,
+          pb: isMobile ? `${BOTTOM_NAVIGATION_HEIGHT}px` : 0,
+        }}
+      >
         <Toolbar />
         <Outlet />
-      </Main>
+      </Box>
     </MainLayoutWrapper>
   );
 };

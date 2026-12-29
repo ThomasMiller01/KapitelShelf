@@ -26,7 +26,7 @@ Once a volume has been released, clicking on the series will open a menu. From t
 
    ![Add series to watchlist](../.attachments/references/watchlist/add_to_watchlist_button.png)
 
-3. Access the watchlist via the profile menu in the top-right corner.
+3. Access the watchlist via the profile menu in the top-right corner. On larger screens, you also find it in the sidebar.
 
    ![Go to watchlist](../.attachments/references/watchlist/go_to_watchlist.png)
 

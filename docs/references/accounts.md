@@ -82,7 +82,7 @@ If you log in with an external provider, change your password there instead. If 
 
 ## Manage Accounts
 
-Administrators manage all accounts under **Settings** > **Accounts** in the sidebar.
+Administrators manage all accounts under **Settings** > **Accounts**.
 
 Accounts with a KapitelShelf password are listed first, followed by one list for each external provider.
 

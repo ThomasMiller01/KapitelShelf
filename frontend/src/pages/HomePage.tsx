@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 
 import { LastReadBooksList, LastVisitedBooksList } from "../features/book";
 import { WelcomeScreen, useWelcomeScreen } from "../features/home";
+import { PinnedShelvesList } from "../features/shelves";
 import { NextWatchlistReleases } from "../features/watchlist";
 
 const HomePage = (): ReactElement => {
@@ -25,6 +26,7 @@ const HomePage = (): ReactElement => {
     <Box sx={{ margin: "10px" }}>
       <LastReadBooksList />
       <NextWatchlistReleases />
+      <PinnedShelvesList />
       <LastVisitedBooksList />
     </Box>
   );

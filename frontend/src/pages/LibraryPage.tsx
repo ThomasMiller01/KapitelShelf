@@ -5,6 +5,7 @@ import { Box } from "@mui/material";
 import { NavLink } from "react-router-dom";
 import { SeriesList } from "../features/series";
 import { FloatingButtonWithTooltip } from "../shared/components/base/FloatingButtonWithTooltip";
+import { BOTTOM_NAVIGATION_HEIGHT } from "../shared/components/navigation/BottomNavigation";
 import { useMobile } from "../shared/hooks/useMobile";
 import { IsMobileApp } from "../shared/utils/MobileUtils";
 
@@ -21,7 +22,10 @@ const LibraryPage = (): ReactElement => {
         sx={{
           position: "fixed",
           right: 24,
-          bottom: 24 + (IsMobileApp() ? 10 : 0),
+          bottom:
+            24 +
+            (IsMobileApp() ? 10 : 0) +
+            (isMobile ? BOTTOM_NAVIGATION_HEIGHT : 0),
           zIndex: (theme) => theme.zIndex.modal + 1,
         }}
       >

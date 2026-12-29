@@ -41,6 +41,7 @@ export const ShelfBackdrop = ({ shelf }: ShelfProps): ReactElement => {
 
 interface ShelfCoversProps extends ShelfProps {
   height: number;
+  maxCovers?: number;
 }
 
 /**
@@ -49,8 +50,9 @@ interface ShelfCoversProps extends ShelfProps {
 export const ShelfCovers = ({
   shelf,
   height,
+  maxCovers,
 }: ShelfCoversProps): ReactElement => {
-  const covers = shelf.coverBooks ?? [];
+  const covers = (shelf.coverBooks ?? []).slice(0, maxCovers);
 
   if (covers.length === 0) {
     return (
@@ -77,7 +79,7 @@ export const ShelfCovers = ({
             height,
             aspectRatio: "2 / 3",
             objectFit: "cover",
-            borderRadius: "6px",
+            borderRadius: height < 60 ? "3px" : "6px",
             boxShadow: "0 6px 16px rgba(0, 0, 0, 0.35)",
             position: "relative",
             // the first cover is on top

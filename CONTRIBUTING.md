@@ -8,7 +8,7 @@ By participating in this project you agree to uphold the [Contributor Covenant C
 
 ## Ways to Contribute
 
-- **Report bugs** using the [issue tracker](https://github.com/ThomasMiller01/KapitelShelf/issues). Include reproduction steps, logs, screenshots, and environment details when possible.
+- **Report bugs** using the [issue tracker](https://github.com/ThomasMiller01/KapitelShelf/issues). Include your KapitelShelf version (see **Settings** > **About**), reproduction steps, logs, screenshots, and environment details when possible.
 - **Suggest enhancements** by opening a feature request issue. Describe the motivation, proposed solution, and alternatives considered.
 - **Submit code or documentation** improvements through pull requests (PRs). See the workflow below.
 - **Triage issues** by reproducing reports, confirming fixes, or labelling tickets.
