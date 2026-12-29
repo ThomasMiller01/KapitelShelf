@@ -51,7 +51,7 @@ frontend:
     repository: thomasmiller01/kapitelshelf-frontend
     # -- Docker image tag
     # @section -- Frontend Values
-    tag: "0.5.3"
+    tag: "0.6.0"
     # -- Docker [imagePullPolicy](https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images)
     # @section -- Frontend Values
     pullPolicy: IfNotPresent
@@ -106,7 +106,7 @@ api:
     repository: thomasmiller01/kapitelshelf-api
     # -- Docker image tag
     # @section -- Api Values
-    tag: "0.5.3"
+    tag: "0.6.0"
     # -- Docker [imagePullPolicy](https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images)
     # @section -- Api Values
     pullPolicy: IfNotPresent
@@ -282,7 +282,7 @@ wiktapi:
     repository: thomasmiller01/kapitelshelf-wiktapi
     # -- WiktApi server image tag
     # @section -- WiktApi Values
-    tag: "0.5.3"
+    tag: "0.6.0"
     # -- Docker image pull policy
     # @section -- WiktApi Values
     pullPolicy: IfNotPresent
@@ -293,7 +293,7 @@ wiktapi:
     repository: thomasmiller01/kapitelshelf-wiktapi-init
     # -- WiktApi importer image tag
     # @section -- WiktApi Values
-    tag: "0.5.3"
+    tag: "0.6.0"
     # -- Docker image pull policy for the importer
     # @section -- WiktApi Values
     pullPolicy: IfNotPresent

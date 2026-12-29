@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.6.0](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.5.3...v0.6.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* [Frontend, Backend] Support multiple authors per book (#474)
+* [Frontend, Backend, Helm] Implement Authentication and Authorization (#468)
+
+### Features
+
+* [Frontend, Backend, Helm] Implement Authentication and Authorization ([#468](https://github.com/ThomasMiller01/KapitelShelf/issues/468)) ([d0cba17](https://github.com/ThomasMiller01/KapitelShelf/commit/d0cba175a87cb5e00241b171cbfdd1cb416f5c78)), closes [#456](https://github.com/ThomasMiller01/KapitelShelf/issues/456) [#462](https://github.com/ThomasMiller01/KapitelShelf/issues/462) [#463](https://github.com/ThomasMiller01/KapitelShelf/issues/463) [#465](https://github.com/ThomasMiller01/KapitelShelf/issues/465) [#466](https://github.com/ThomasMiller01/KapitelShelf/issues/466) [#467](https://github.com/ThomasMiller01/KapitelShelf/issues/467)
+* [Frontend, Backend] add a cloudstorage detail page ([#475](https://github.com/ThomasMiller01/KapitelShelf/issues/475)) ([5de3a88](https://github.com/ThomasMiller01/KapitelShelf/commit/5de3a8861061128a2fd253c73135f2fb8139ff9b))
+* [Frontend, Backend] add new profile image "Sierra" to the "Chicks" category ([#460](https://github.com/ThomasMiller01/KapitelShelf/issues/460)) ([d07452e](https://github.com/ThomasMiller01/KapitelShelf/commit/d07452e2765d4149dfb1664b8635e10dc3e949aa))
+* [Frontend, Backend] add shelves to let users organize their series into shelves ([#479](https://github.com/ThomasMiller01/KapitelShelf/issues/479)) ([cb9068d](https://github.com/ThomasMiller01/KapitelShelf/commit/cb9068d72a12bc86bd883fd8c30a7db4beadbe36))
+* [Frontend, Backend] get page number from epubs ([#476](https://github.com/ThomasMiller01/KapitelShelf/issues/476)) ([109e064](https://github.com/ThomasMiller01/KapitelShelf/commit/109e064a4831bcd393a1cb77125a27f15d427265))
+* [Frontend, Backend] give each profile its own library + improved UI ([#480](https://github.com/ThomasMiller01/KapitelShelf/issues/480)) ([842e4a9](https://github.com/ThomasMiller01/KapitelShelf/commit/842e4a96ca8231d7bd4f7c6405354bad7a588bdb))
+* [Frontend, Backend] improve watchlist usability ([#455](https://github.com/ThomasMiller01/KapitelShelf/issues/455)) ([d4594e0](https://github.com/ThomasMiller01/KapitelShelf/commit/d4594e076d1ea2a274951f3105329ba42d86c758))
+* [Frontend, Backend] Support multiple authors per book ([#474](https://github.com/ThomasMiller01/KapitelShelf/issues/474)) ([0a96b18](https://github.com/ThomasMiller01/KapitelShelf/commit/0a96b1854ab27d6318359ef1fa9706642914197c))
+* [Frontend] let series be shown as multiple books stacked behind instead of single book ([#453](https://github.com/ThomasMiller01/KapitelShelf/issues/453)) ([6605610](https://github.com/ThomasMiller01/KapitelShelf/commit/6605610b80c30926d906d9a4d4a2c469f0cd48fc))
+
+
+### Bug Fixes
+
+* [Backend] update Amazon watchlist scraper to only fetch volumes after the latest owned volume ([#461](https://github.com/ThomasMiller01/KapitelShelf/issues/461)) ([6b1db51](https://github.com/ThomasMiller01/KapitelShelf/commit/6b1db51c00a59d8bb32764a10e870563696c966b))
+* [Frontend, Backend] add google api key to settings to allow google books api metadata scraping ([#478](https://github.com/ThomasMiller01/KapitelShelf/issues/478)) ([432d796](https://github.com/ThomasMiller01/KapitelShelf/commit/432d796ae748f1f58535296484477e5f4bcc76d2))
+* [Frontend, Backend] amazon watchlist failed to detect more than the first 20 volumes of a series ([#454](https://github.com/ThomasMiller01/KapitelShelf/issues/454)) ([83868f1](https://github.com/ThomasMiller01/KapitelShelf/commit/83868f125cc9f8e3251ce35df7ceae99618642f4))
+
 ## [0.5.3](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.5.2...v0.5.3) (2026-12-20)
 
 
