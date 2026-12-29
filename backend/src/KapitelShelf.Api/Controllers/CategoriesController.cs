@@ -31,6 +31,7 @@ public class CategoriesController(ILogger<CategoriesController> logger, ICategor
     /// <param name="sortBy">Sort the categories by this field.</param>
     /// <param name="sortDir">Sort the categories in this direction.</param>
     /// <param name="filter">Filter the categories.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet]
     public async Task<ActionResult<PagedResult<CategoryDTO>>> GetCategories(
@@ -38,11 +39,12 @@ public class CategoriesController(ILogger<CategoriesController> logger, ICategor
         [FromQuery] int pageSize = 24,
         [FromQuery] CategorySortByDTO sortBy = CategorySortByDTO.Default,
         [FromQuery] SortDirectionDTO sortDir = SortDirectionDTO.Desc,
-        [FromQuery] string? filter = null)
+        [FromQuery] string? filter = null,
+        [FromQuery] Guid? libraryUserId = null)
     {
         try
         {
-            var series = await this.logic.GetCategoriesAsync(page, pageSize, sortBy, sortDir, filter);
+            var series = await this.logic.GetCategoriesAsync(page, pageSize, sortBy, sortDir, filter, libraryUserId);
             return Ok(series);
         }
         catch (Exception ex)

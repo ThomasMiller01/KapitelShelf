@@ -40,6 +40,14 @@ public interface ICloudStoragesLogic
     Task ConfigureDirectory(Guid storageId, string directory);
 
     /// <summary>
+    /// Set the profiles whose libraries receive the books of a storage. Only affects books that are imported afterwards.
+    /// </summary>
+    /// <param name="storageId">The storage id.</param>
+    /// <param name="userIds">The profile ids, at least one.</param>
+    /// <returns>A task.</returns>
+    Task SetProfiles(Guid storageId, List<Guid> userIds);
+
+    /// <summary>
     /// Get the cloud configuration.
     /// </summary>
     /// <param name="cloudType">The cloud type.</param>

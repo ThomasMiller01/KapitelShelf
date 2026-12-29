@@ -1,6 +1,6 @@
 # User Profiles
 
-User profiles store personal settings, ratings, notes, and reading progress. Create one for each person that is reading, so that everyone keeps their own.
+User profiles have their own library and store personal settings, ratings, notes, and reading progress. Create one for each person that is reading, so that everyone keeps their own.
 
 > ℹ️ Profiles are not protected. Everyone who can [log in](./accounts.md) can select every profile.
 
@@ -28,6 +28,12 @@ User profiles store personal settings, ratings, notes, and reading progress. Cre
 3. You will return to the selection screen described above.
 
    ![Switch to another user profile](../.attachments/references/user-profiles/switch_user_profile.png)
+
+## Library
+
+Every profile has its own [library](./library-and-search.md#your-library) with the series of the books it created or imported. A new profile starts with an empty library. You can still view the library of another profile or all books at any time.
+
+If you delete a profile, its library, settings, ratings and reading progress are deleted. Its books are kept and remain available under **All books**.
 
 ## Profile Settings
 

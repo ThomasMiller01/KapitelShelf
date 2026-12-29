@@ -1,6 +1,5 @@
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
-import LogoutIcon from "@mui/icons-material/Logout";
 import PeopleIcon from "@mui/icons-material/People";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
 import {
@@ -17,11 +16,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 import FancyText from "../../../shared/components/FancyText";
-import { useLogout } from "../../auth";
 import { NotificationsBadge } from "../../notifications/components/NotificationsBadge";
 import { NotificationsIcon } from "../../notifications/components/NotificationsIcon";
 import { TasksMenuItem } from "../../tasks/components/TasksMenuItem";
-import { useAuth } from "../../../shared/hooks/useAuth";
+import { useWatchesSeries } from "../../watchlist";
 import { useMobile } from "../../../shared/hooks/useMobile";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import { ApplyModeToMobile } from "../../../shared/utils/MobileUtils";
@@ -33,9 +31,8 @@ import { ProfileImageTypeToSrc } from "../utils/UserProfileUtils";
 
 export const ProfileMenu = (): ReactElement => {
   const { profile, clearProfile } = useUserProfile();
-  const { account } = useAuth();
-  const { mutate: logout } = useLogout();
   const { isMobile } = useMobile();
+  const watchesSeries = useWatchesSeries();
 
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -111,14 +108,16 @@ export const ProfileMenu = (): ReactElement => {
         <Divider />
 
         {/* Watchlist */}
-        <MenuItem component={Link} to="/watchlist" sx={{ my: "6px" }}>
-          <ListItemIcon>
-            <TrackChangesIcon fontSize="small" />
-          </ListItemIcon>
-          My Watchlist
-        </MenuItem>
+        {watchesSeries && (
+          <MenuItem component={Link} to="/watchlist" sx={{ my: "6px" }}>
+            <ListItemIcon>
+              <TrackChangesIcon fontSize="small" />
+            </ListItemIcon>
+            My Watchlist
+          </MenuItem>
+        )}
 
-        <Divider />
+        {watchesSeries && <Divider />}
 
         {/* Notifications */}
         <MenuItem component={Link} to="/notifications" sx={{ my: "6px" }}>
@@ -162,16 +161,6 @@ export const ProfileMenu = (): ReactElement => {
           </ListItemIcon>
           Switch Profile
         </MenuItem>
-
-        {/* Logout */}
-        {account && (
-          <MenuItem onClick={() => logout()} sx={{ my: "6px" }}>
-            <ListItemIcon>
-              <LogoutIcon fontSize="small" />
-            </ListItemIcon>
-            Log out
-          </MenuItem>
-        )}
       </Menu>
     </React.Fragment>
   );

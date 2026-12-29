@@ -13,4 +13,9 @@ public class OAuthStateInfoDTO
     /// Gets or sets the url to redirect to after the OAuth flow finished.
     /// </summary>
     public string RedirectUrl { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the id of the user that adds the storage.
+    /// </summary>
+    public Guid? UserId { get; set; }
 }

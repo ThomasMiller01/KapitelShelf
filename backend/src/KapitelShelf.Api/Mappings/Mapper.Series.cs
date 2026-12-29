@@ -89,6 +89,7 @@ public sealed partial class Mapper
     [MapperIgnoreTarget(nameof(SeriesModel.CreatedAt))]
     [MapperIgnoreTarget(nameof(SeriesModel.UpdatedAt))]
     [MapperIgnoreTarget(nameof(SeriesModel.Books))]
+    [MapperIgnoreTarget(nameof(SeriesModel.Libraries))]
     public partial SeriesModel CreateSeriesDtoToSeriesModel(CreateSeriesDTO dto);
 
     /// <summary>
@@ -102,5 +103,6 @@ public sealed partial class Mapper
     [MapperIgnoreSource(nameof(SeriesDTO.LastVolume))]
     [MapperIgnoreSource(nameof(SeriesDTO.TotalBooks))]
     [MapperIgnoreSource(nameof(SeriesDTO.CalculatedRating))]
+    [MapperIgnoreSource(nameof(SeriesDTO.Libraries))]
     public partial CreateSeriesDTO SeriesDtoToCreateSeriesDto(SeriesDTO dto);
 }

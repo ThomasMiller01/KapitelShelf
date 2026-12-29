@@ -2,6 +2,8 @@
 
 KapitelShelf supports manual entry, file imports, metadata enrichment and removal workflows so you can maintain an organised library.
 
+The series of a new book is added to the [library](./library-and-search.md#your-library) of your current profile.
+
 ## Add a Book Manually
 
 1. Click the **`+`** button on the top right.
@@ -15,6 +17,8 @@ KapitelShelf supports manual entry, file imports, metadata enrichment and remova
 3. Fill out the book details such as title and description.
 4. _Optional:_ Import metadata as described in [Import Metadata for a Book](./metadata.md#import-metadata-for-a-book).
 5. Click **Create Book** to save the entry.
+
+If a book with this title already exists, KapitelShelf shows it. You can add the series of the existing book to your library, or go back to the form and change the title.
 
 ## Import from a File
 
@@ -30,6 +34,16 @@ KapitelShelf supports manual entry, file imports, metadata enrichment and remova
 
 > If an imported book includes a local file, the book detail page can show **Read**. For supported in-app formats, reader settings, and reading limitations, see [Book Reader](./book-reader.md).
 
+## Import a Book That Already Exists
+
+KapitelShelf stores every book only once. If you import a book that already exists, for example because another profile imported it, the series of the existing book is added to your library and a message names the book. This applies to files, CSV files, ASINs and [watchlist](./watchlist.md) results.
+
+- A book already exists if it has the same title or location, or contains the same file.
+- The existing book is not changed. Only if it has no file yet, the imported file is added to it.
+- If the authors differ, nothing is imported and you see an error. The same applies if several existing books match.
+
+> ⚠️ If no author is known, the title alone decides. Check the book named in the message, as it could be another book with the same title.
+
 ## Bulk Import from CSV
 
 KapitelShelf can ingest a full library from a CSV file, creating a book for each row.
@@ -37,7 +51,7 @@ KapitelShelf can ingest a full library from a CSV file, creating a book for each
 1. Open the **Import Book** dialog as described above.
 2. Select your prepared `.csv` file.
 3. KapitelShelf processes each row and creates the matching books.
-4. A summary lists the books created and any errors encountered.
+4. A summary shows how many books were created or already existed, and any errors. The titles are listed in your [notifications](./notifications.md).
 
 > ℹ️ Rows missing required properties (e.g. the Title) are skipped.
 
@@ -103,6 +117,8 @@ Click the "Generate Tags & Categories" button, which will add the generated tags
 
 ## Delete a Book
 
+Deleting a book deletes it for everyone. To only remove its series from your own library, see [Your Library](./library-and-search.md#your-library).
+
 > ℹ️ Deleting a **book** also removes associated files such as covers or attachments.
 >
 > ⚠️ Deleting a **series** removes the series and **all books** inside it.
@@ -111,7 +127,7 @@ On the book detail page, click the **Delete** (trash) icon.
 
 ![Delete Button](../.attachments/references/book-management/delete/delete_button.png)
 
-Confirm the action via the red **Delete** button in the dialog.
+The dialog shows which other profiles have the series of the book in their library. Confirm the action via the red **Delete** button.
 
 ![Delete Dialog](../.attachments/references/book-management/delete/delete_dialog.png)
 

@@ -14,6 +14,8 @@ interface useTagsListQueryProps {
   pageSize?: number;
   sorting?: SortingModel;
   filter?: string | null;
+  // undefined shows all books
+  libraryUserId?: string;
 }
 
 export const useTagsListQuery = ({
@@ -21,11 +23,12 @@ export const useTagsListQuery = ({
   pageSize = DEFAULT_PAGE_SIZE,
   sorting,
   filter,
+  libraryUserId,
 }: useTagsListQueryProps) => {
   const { clients } = useApi();
 
   return useQuery({
-    queryKey: ["tags", page, pageSize, sorting, filter],
+    queryKey: ["tags", page, pageSize, sorting, filter, libraryUserId],
     queryFn: async () => {
       const sortBy = ToTagsSortByDTO(sorting?.field);
       const sortDir = ToSortDirectionDTO(sorting?.sort);
@@ -36,6 +39,7 @@ export const useTagsListQuery = ({
         sortBy,
         sortDir,
         filter ?? undefined,
+        libraryUserId,
       );
       return data;
     },

@@ -7,6 +7,7 @@ using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.Location;
 using KapitelShelf.Api.DTOs.Reader;
 using KapitelShelf.Api.DTOs.User;
+using KapitelShelf.Api.Logic.Exceptions;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.Storage;
 using KapitelShelf.Api.Resources;
@@ -81,6 +82,7 @@ public class BooksController(
     /// <param name="sortBy">Sort the books by this field.</param>
     /// <param name="sortDir">Sort the books in this direction.</param>
     /// <param name="filter">Filter the books.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet("paginated")]
     public async Task<ActionResult<PagedResult<BookDTO>>> GetBooks(
@@ -88,11 +90,12 @@ public class BooksController(
         [FromQuery] int pageSize = 24,
         [FromQuery] BookSortByDTO sortBy = BookSortByDTO.Default,
         [FromQuery] SortDirectionDTO sortDir = SortDirectionDTO.Desc,
-        [FromQuery] string? filter = null)
+        [FromQuery] string? filter = null,
+        [FromQuery] Guid? libraryUserId = null)
     {
         try
         {
-            var books = await this.logic.GetBooksAsync(page, pageSize, sortBy, sortDir, filter);
+            var books = await this.logic.GetBooksAsync(page, pageSize, sortBy, sortDir, filter, libraryUserId);
             return Ok(books);
         }
         catch (Exception ex)
@@ -106,19 +109,20 @@ public class BooksController(
     /// Create a new book.
     /// </summary>
     /// <param name="createBookDto">The create book dto.</param>
+    /// <param name="userId">The profile whose library receives the book.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpPost]
-    public async Task<ActionResult<BookDTO>> CreateBook(CreateBookDTO createBookDto)
+    public async Task<ActionResult<BookDTO>> CreateBook(CreateBookDTO createBookDto, [FromQuery] Guid? userId = null)
     {
         try
         {
-            var book = await this.logic.CreateBookAsync(createBookDto);
+            var book = await this.logic.CreateBookAsync(createBookDto, userId: userId);
 
             return CreatedAtAction(nameof(CreateBook), book);
         }
-        catch (InvalidOperationException ex) when (ex.Message == StaticConstants.DuplicateExceptionKey)
+        catch (DuplicateBookException ex)
         {
-            return Conflict(new { error = "A book with this title (or location) already exists." });
+            return Conflict(new { error = "A book with this title (or location) already exists.", existingBooks = ex.ExistingBooks });
         }
         catch (Exception ex)
         {
@@ -153,16 +157,18 @@ public class BooksController(
     /// <param name="searchterm">The search term.</param>
     /// <param name="page">The page number.</param>
     /// <param name="pageSize">The page size.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet("search")]
     public async Task<ActionResult<PagedResult<BookDTO>>> GetSearchResult(
         [FromQuery] string searchterm,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 24)
+        [FromQuery] int pageSize = 24,
+        [FromQuery] Guid? libraryUserId = null)
     {
         try
         {
-            var result = await this.logic.Search(searchterm, page, pageSize);
+            var result = await this.logic.Search(searchterm, page, pageSize, libraryUserId);
             return Ok(result);
         }
         catch (Exception ex)
@@ -176,13 +182,14 @@ public class BooksController(
     /// Search suggestions with a search term.
     /// </summary>
     /// <param name="searchterm">The search term.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet("search/suggestions")]
-    public async Task<ActionResult<List<BookDTO>>> GetSearchSuggestions([FromQuery] string searchterm)
+    public async Task<ActionResult<List<BookDTO>>> GetSearchSuggestions([FromQuery] string searchterm, [FromQuery] Guid? libraryUserId = null)
     {
         try
         {
-            var result = await this.logic.Search(searchterm, page: 1, pageSize: StaticConstants.MaxSearchSuggestions);
+            var result = await this.logic.Search(searchterm, page: 1, pageSize: StaticConstants.MaxSearchSuggestions, libraryUserId);
             return Ok(result.Items);
         }
         catch (Exception ex)
@@ -218,13 +225,14 @@ public class BooksController(
     /// Import a new book from its asin.
     /// </summary>
     /// <param name="asin">The asin of the book to import.</param>
+    /// <param name="userId">The profile whose library receives the book.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpPost("import/asin")]
-    public async Task<ActionResult<ImportResultDTO>> ImportBookFromAsin(string asin)
+    public async Task<ActionResult<ImportResultDTO>> ImportBookFromAsin(string asin, Guid? userId = null)
     {
         try
         {
-            var importResult = await this.logic.ImportBookFromAsinAsync(asin);
+            var importResult = await this.logic.ImportBookFromAsinAsync(asin, userId);
             if (importResult is null)
             {
                 return NotFound();

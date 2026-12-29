@@ -530,7 +530,7 @@ public class WatchlistLogicTests
     public async Task AddResultToLibrary_ReturnsNull_WhenResultNotFound()
     {
         // Execute
-        var result = await this.testee.AddResultToLibrary(Guid.NewGuid());
+        var (result, _) = await this.testee.AddResultToLibrary(Guid.NewGuid());
 
         // Assert
         Assert.That(result, Is.Null);
@@ -591,7 +591,7 @@ public class WatchlistLogicTests
             .Returns(Task.FromResult(savedFile));
 
         // Execute
-        var result = await this.testee.AddResultToLibrary(resultId);
+        var (result, _) = await this.testee.AddResultToLibrary(resultId);
 
         // Assert
         Assert.That(result, Is.Not.Null);
@@ -647,7 +647,7 @@ public class WatchlistLogicTests
             .Returns(Task.FromResult<BookDTO?>(null));
 
         // Execute
-        var result = await this.testee.AddResultToLibrary(resultId);
+        var (result, _) = await this.testee.AddResultToLibrary(resultId);
 
         // Assert
         Assert.That(result, Is.Null);
@@ -697,7 +697,7 @@ public class WatchlistLogicTests
             }));
 
         // Execute
-        var result = await this.testee.AddResultToLibrary(resultId);
+        var (result, _) = await this.testee.AddResultToLibrary(resultId);
 
         // Assert
         Assert.That(result, Is.Not.Null);

@@ -15,8 +15,9 @@ public interface IOneDriveLogic
     /// Get the url for the OAuth flow of OneDrive.
     /// </summary>
     /// <param name="redirectUrl">The url to redirect to after the OAuth flow finished.</param>
+    /// <param name="userId">The profile that adds the storage. Its library receives the books of a new storage.</param>
     /// <returns>The OAuth url.</returns>
-    Task<string> GetOAuthUrl(string redirectUrl);
+    Task<string> GetOAuthUrl(string redirectUrl, Guid? userId = null);
 
     /// <summary>
     /// Gets the OAuth token from the OAuth code.
@@ -29,6 +30,7 @@ public interface IOneDriveLogic
     /// Generate the rclone config.
     /// </summary>
     /// <param name="tokens">The OAuth tokens.</param>
+    /// <param name="userId">The profile that adds the storage. Its library receives the books of a new storage.</param>
     /// <returns>A task.</returns>
-    Task GenerateRCloneConfig(OAuthTokensDTO tokens);
+    Task GenerateRCloneConfig(OAuthTokensDTO tokens, Guid? userId = null);
 }

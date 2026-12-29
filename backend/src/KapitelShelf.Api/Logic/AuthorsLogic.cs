@@ -29,13 +29,16 @@ public class AuthorsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFact
 #pragma warning restore IDE0052 // Remove unread private members
 
     /// <inheritdoc/>
-    public async Task<PagedResult<AuthorDTO>> GetAuthorsAsync(int page, int pageSize, AuthorSortByDTO sortBy, SortDirectionDTO sortDir, string? filter)
+    public async Task<PagedResult<AuthorDTO>> GetAuthorsAsync(int page, int pageSize, AuthorSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
         var query = context.Authors
             .AsNoTracking()
-            .Include(x => x.Books)
+
+            // only include the books in the library
+            .Include(x => x.Books.Where(b => libraryUserId == null || b.Book.Series!.Libraries.Any(l => l.UserId == libraryUserId)))
+            .InLibrary(libraryUserId)
 
             // apply filter if it is set
             .FilterByAuthorQuery(filter)
@@ -45,7 +48,7 @@ public class AuthorsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFact
         // or if a specific sorting is requested
         if (filter is null || sortBy != AuthorSortByDTO.Default)
         {
-            query = query.ApplySorting(sortBy, sortDir);
+            query = query.ApplySorting(sortBy, sortDir, libraryUserId);
         }
 
         var items = await query

@@ -66,7 +66,7 @@ export const ViewProfilePage = (): ReactElement => {
         onCancel={() => setDeleteOpen(false)}
         onConfirm={onDelete}
         title="Confirm to delete this profile"
-        description="Are you sure you want to delete this profile? This action cannot be undone and all data is lost."
+        description="Are you sure you want to delete this profile? Its library, settings, ratings and progress are lost, but its books are kept. This action cannot be undone."
       />
     </Box>
   );

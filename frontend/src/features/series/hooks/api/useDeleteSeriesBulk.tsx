@@ -17,7 +17,9 @@ export const useDeleteSeriesBulk = () => {
         showSuccess: true,
       },
     },
-    onSuccess: async () =>
-      queryClient.invalidateQueries({ queryKey: ["series"] }),
+    onSuccess: async () => {
+      void queryClient.invalidateQueries({ queryKey: ["watchlist"] });
+      await queryClient.invalidateQueries({ queryKey: ["series"] });
+    },
   });
 };

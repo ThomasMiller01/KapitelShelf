@@ -43,7 +43,7 @@ The toolbar and timeline stay visible on desktop. On mobile, tap the reading pag
 
 ## Table of Contents
 
-Open the sidebar from the reader toolbar to see the book's contents. Expand a heading to see its nested entries, or choose an entry to jump there. Use **Back to Library** in the sidebar to return to the book's detail page.
+Open the sidebar from the reader toolbar to see the book's contents. Expand a heading to see its nested entries, or choose an entry to jump there. Use **Back** in the sidebar to return to the previous page.
 
 ![Table of Contents](../.attachments/references/book-reader/Sidebar_TableOfContents.png)
 

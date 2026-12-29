@@ -15,6 +15,7 @@ import type { ReactElement, ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { ShelfCovers, usePinnedShelves } from "../../../features/shelves";
+import { useWatchesSeries } from "../../../features/watchlist";
 import { ResponsiveDrawer } from "../base/ResponsiveDrawer";
 import {
   CompactNavigationItems,
@@ -22,6 +23,7 @@ import {
   NavigationItems,
   SettingsItem,
   SHELVES_URL,
+  WatchlistItem,
 } from "./NavigationItems";
 
 interface SidebarProps {
@@ -34,7 +36,10 @@ interface SidebarProps {
  */
 export const Sidebar = ({ open, onClose }: SidebarProps): ReactElement => {
   const { pathname } = useLocation();
-  const items = open ? NavigationItems : CompactNavigationItems;
+  const watchesSeries = useWatchesSeries();
+  const items = (open ? NavigationItems : CompactNavigationItems).filter(
+    (x) => x !== WatchlistItem || watchesSeries,
+  );
 
   return (
     <ResponsiveDrawer

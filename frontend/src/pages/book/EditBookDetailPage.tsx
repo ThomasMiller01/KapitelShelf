@@ -2,7 +2,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import EditIcon from "@mui/icons-material/Edit";
 import { Box, Button, Chip, styled } from "@mui/material";
 import { type ReactElement } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import {
   EditableBookDetails,
@@ -11,10 +11,12 @@ import {
   useUploadCover,
   useUploadFile,
 } from "../../features/book";
+import { useLibraryView } from "../../features/library";
 import type { BookDTO } from "../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
 import ItemAppBar from "../../shared/components/base/ItemAppBar";
+import { useGoBack } from "../../shared/hooks/useGoBack";
 import { useMobile } from "../../shared/hooks/useMobile";
 
 const EditingBadge = styled(Chip, {
@@ -28,7 +30,9 @@ const EditBookDetailPage = (): ReactElement => {
     bookId: string;
   }>();
   const { isMobile } = useMobile();
-  const navigate = useNavigate();
+  const { withView } = useLibraryView();
+  const bookUrl = withView(`/library/books/${bookId}`);
+  const goBack = useGoBack(bookUrl);
 
   const { data: book, isLoading, isError, refetch } = useBookById(bookId);
   const { mutateAsync: updateBook } = useUpdateBook();
@@ -70,15 +74,14 @@ const EditBookDetailPage = (): ReactElement => {
       }
     }
 
-    navigate(`/library/books/${bookId}`);
+    goBack();
   };
 
   return (
     <Box>
       <ItemAppBar
         title={`${book?.title}`}
-        backTooltip="Go back to book"
-        backUrl={`/library/books/${book.id}`}
+        fallbackUrl={bookUrl}
         addons={[
           <EditingBadge
             key="editing"
@@ -88,8 +91,7 @@ const EditBookDetailPage = (): ReactElement => {
         ]}
         actions={[
           <Button
-            component={Link}
-            to={`/library/books/${book.id}`}
+            onClick={goBack}
             key="cancel"
             startIcon={<CloseIcon />}
             variant="contained"

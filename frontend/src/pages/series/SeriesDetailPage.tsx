@@ -1,12 +1,15 @@
 import AddLinkIcon from "@mui/icons-material/AddLink";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
+import LibraryAddIcon from "@mui/icons-material/LibraryAdd";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import PlaylistAddIcon from "@mui/icons-material/PlaylistAdd";
+import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import {
   Box,
+  Divider,
   ListItemIcon,
   ListItemText,
   Menu,
@@ -16,6 +19,11 @@ import {
 import React, { type ReactElement, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import {
+  RemoveFromLibraryDialog,
+  useLibraryView,
+  useUpdateLibrarySeries,
+} from "../../features/library";
 import {
   MergeSeriesDialog,
   SeriesBooksList,
@@ -38,10 +46,13 @@ import { IconButtonWithTooltip } from "../../shared/components/base/IconButtonWi
 import ItemAppBar from "../../shared/components/base/ItemAppBar";
 import { useMobile } from "../../shared/hooks/useMobile";
 import { useNotification } from "../../shared/hooks/useNotification";
+import { useUserProfile } from "../../shared/hooks/useUserProfile";
 
 const SeriesDetailPage = (): ReactElement => {
   const { seriesId } = useParams<{ seriesId: string }>();
   const { isMobile } = useMobile();
+  const { profile } = useUserProfile();
+  const { withView } = useLibraryView();
 
   const navigate = useNavigate();
   const { triggerNavigate } = useNotification();
@@ -62,14 +73,28 @@ const SeriesDetailPage = (): ReactElement => {
   const { mutateAsync: removeSeriesFromWatchlist } =
     useRemoveSeriesFromWatchlist(seriesId);
 
+  const { mutate: updateLibrary, isPending: isUpdatingLibrary } =
+    useUpdateLibrarySeries();
+  const inLibrary =
+    series?.libraries?.some((x) => x.id === profile?.id) ?? false;
+
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const onUpdateLibrary = (add: boolean): void => {
+    setRemoveOpen(false);
+    updateLibrary({ seriesIds: [series?.id ?? ""], inLibrary: add });
+  };
+
   const [deleteOpen, setDeleteOpen] = useState(false);
   const onDelete = async (): Promise<void> => {
     setDeleteOpen(false);
 
     await deleteSeries();
 
-    navigate("/library");
+    // the previous page could be a deleted book
+    navigate(withView("/library"), { replace: true });
   };
+
+  const editUrl = withView(`/library/series/${seriesId}/edit`);
 
   const [shelvesOpen, setShelvesOpen] = useState(false);
 
@@ -78,7 +103,7 @@ const SeriesDetailPage = (): ReactElement => {
     setMergeSeriesOpen(false);
 
     mergeSeries(series.id).then((_) =>
-      navigate(`/library/series/${series.id}`),
+      navigate(withView(`/library/series/${series.id}`), { replace: true }),
     );
   };
 
@@ -94,8 +119,7 @@ const SeriesDetailPage = (): ReactElement => {
     <Box>
       <ItemAppBar
         title={series?.name}
-        backTooltip="Go to library"
-        backUrl="/library"
+        fallbackUrl={withView("/library")}
         addons={[
           series?.rating ? (
             <Rating
@@ -122,6 +146,17 @@ const SeriesDetailPage = (): ReactElement => {
           ),
         ]}
         actions={[
+          !inLibrary && (
+            <IconButtonWithTooltip
+              key="library"
+              tooltip="Add to my library"
+              aria-label="Add to my library"
+              disabled={isUpdatingLibrary}
+              onClick={() => onUpdateLibrary(true)}
+            >
+              <LibraryAddIcon />
+            </IconButtonWithTooltip>
+          ),
           SeriesSupportsWatchlist(series) ? (
             <IconButtonWithTooltip
               tooltip={`${isOnWatchlist ? "Remove" : "Add"} series ${
@@ -146,17 +181,26 @@ const SeriesDetailPage = (): ReactElement => {
           >
             <PlaylistAddIcon />
           </IconButtonWithTooltip>,
-          <IconButtonWithTooltip
-            tooltip="Edit series"
-            component={Link}
-            to={`/library/series/${series?.id}/edit`}
-            key="edit"
-          >
-            <EditIcon />
-          </IconButtonWithTooltip>,
+          // on small screens in the options, because there is not enough space
+          isMobile ? (
+            <React.Fragment key="no-edit" />
+          ) : (
+            <IconButtonWithTooltip
+              tooltip="Edit series"
+              component={Link}
+              to={editUrl}
+              key="edit"
+            >
+              <EditIcon />
+            </IconButtonWithTooltip>
+          ),
           <OptionsMenu
             key="options"
+            onEditSeriesClick={isMobile ? () => navigate(editUrl) : undefined}
             onMergeSeriesClick={() => setMergeSeriesOpen(true)}
+            onRemoveSeriesClick={
+              inLibrary ? () => setRemoveOpen(true) : undefined
+            }
             onDeleteSeriesClick={() => setDeleteOpen(true)}
           />,
         ]}
@@ -168,7 +212,13 @@ const SeriesDetailPage = (): ReactElement => {
         onCancel={() => setDeleteOpen(false)}
         onConfirm={onDelete}
         title="Confirm to delete this series"
-        description="Are you sure you want to delete this series? This action cannot be undone."
+        description="Are you sure you want to delete this series? All its books are deleted for everyone, also from the libraries of other profiles. This action cannot be undone."
+      />
+      <RemoveFromLibraryDialog
+        open={removeOpen}
+        subject={`"${series?.name}"`}
+        onCancel={() => setRemoveOpen(false)}
+        onConfirm={() => onUpdateLibrary(false)}
       />
       {shelvesOpen && series && (
         <AddToShelfDialog
@@ -187,12 +237,17 @@ const SeriesDetailPage = (): ReactElement => {
 };
 
 interface OptionsMenuProps {
+  onEditSeriesClick?: () => void;
   onMergeSeriesClick: () => void;
+  // only if the series is in the library
+  onRemoveSeriesClick?: () => void;
   onDeleteSeriesClick: () => void;
 }
 
 const OptionsMenu = ({
+  onEditSeriesClick,
   onMergeSeriesClick,
+  onRemoveSeriesClick,
   onDeleteSeriesClick,
 }: OptionsMenuProps): ReactElement => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -210,6 +265,16 @@ const OptionsMenu = ({
         <MoreVertIcon />
       </IconButtonWithTooltip>
       <Menu anchorEl={anchorEl} open={open} onClose={handleClose}>
+        {onEditSeriesClick && (
+          <OptionMenuItem
+            text="Edit series"
+            icon={<EditIcon />}
+            onClick={() => {
+              onEditSeriesClick();
+              handleClose();
+            }}
+          />
+        )}
         <OptionMenuItem
           text="Merge with Series"
           icon={<AddLinkIcon />}
@@ -218,6 +283,17 @@ const OptionsMenu = ({
             handleClose();
           }}
         />
+        {onRemoveSeriesClick && (
+          <OptionMenuItem
+            text="Remove from my library"
+            icon={<RemoveCircleOutlineIcon />}
+            onClick={() => {
+              onRemoveSeriesClick();
+              handleClose();
+            }}
+          />
+        )}
+        <Divider />
         <OptionMenuItem
           text="Delete series"
           icon={<DeleteIcon />}

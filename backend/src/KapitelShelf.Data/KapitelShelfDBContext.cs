@@ -96,6 +96,11 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
     public DbSet<VisitedBooksModel> VisitedBooks => Set<VisitedBooksModel>();
 
     /// <summary>
+    /// Gets the library series table.
+    /// </summary>
+    public DbSet<LibrarySeriesModel> LibrarySeries => Set<LibrarySeriesModel>();
+
+    /// <summary>
     /// Gets the reading books table.
     /// </summary>
     public DbSet<ReadingBooksModel> ReadingBooks => Set<ReadingBooksModel>();
@@ -109,6 +114,16 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
     /// Gets the visited books table.
     /// </summary>
     public DbSet<CloudStorageModel> CloudStorages => Set<CloudStorageModel>();
+
+    /// <summary>
+    /// Gets the cloud storage profiles table.
+    /// </summary>
+    public DbSet<CloudStorageProfileModel> CloudStorageProfiles => Set<CloudStorageProfileModel>();
+
+    /// <summary>
+    /// Gets the cloud storage series table.
+    /// </summary>
+    public DbSet<CloudStorageSeriesModel> CloudStorageSeries => Set<CloudStorageSeriesModel>();
 
     /// <summary>
     /// Gets the failed cloud file imports table.
@@ -294,6 +309,22 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
             .HasForeignKey(x => x.BookId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Library Series
+        builder.Entity<LibrarySeriesModel>()
+            .HasKey(x => new { x.UserId, x.SeriesId });
+
+        builder.Entity<LibrarySeriesModel>()
+            .HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<LibrarySeriesModel>()
+            .HasOne(x => x.Series)
+            .WithMany(x => x.Libraries)
+            .HasForeignKey(x => x.SeriesId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // Reading Books
         builder.Entity<ReadingBooksModel>()
             .HasIndex(x => new { x.BookId, x.UserId })
@@ -314,6 +345,36 @@ public class KapitelShelfDBContext(DbContextOptions<KapitelShelfDBContext> optio
         builder.Entity<CloudStorageModel>()
             .HasIndex(x => new { x.Type, x.CloudOwnerEmail })
             .IsUnique();
+
+        builder.Entity<CloudStorageProfileModel>()
+            .HasKey(x => new { x.StorageId, x.UserId });
+
+        builder.Entity<CloudStorageProfileModel>()
+            .HasOne(x => x.Storage)
+            .WithMany()
+            .HasForeignKey(x => x.StorageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CloudStorageProfileModel>()
+            .HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CloudStorageSeriesModel>()
+            .HasKey(x => new { x.StorageId, x.SeriesId });
+
+        builder.Entity<CloudStorageSeriesModel>()
+            .HasOne(x => x.Storage)
+            .WithMany()
+            .HasForeignKey(x => x.StorageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CloudStorageSeriesModel>()
+            .HasOne(x => x.Series)
+            .WithMany()
+            .HasForeignKey(x => x.SeriesId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Locations
         builder.Entity<LocationModel>()

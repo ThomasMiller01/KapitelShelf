@@ -63,7 +63,8 @@ export const useItemsTableParams = ({
     nextSorting,
     nextFilter,
   }: setItemsTableParamsProps) => {
-    setParams((prev) => {
+    // don't add every filter to the history, so that going back leaves the page
+    const update = (prev: URLSearchParams): URLSearchParams => {
       const next = new URLSearchParams(prev);
 
       // pagination
@@ -95,7 +96,8 @@ export const useItemsTableParams = ({
       }
 
       return next;
-    });
+    };
+    setParams(update, { replace: true });
   };
 
   return {

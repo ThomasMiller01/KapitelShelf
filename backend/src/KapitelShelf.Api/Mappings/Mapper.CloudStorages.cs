@@ -30,6 +30,7 @@ public sealed partial class Mapper
     /// <returns>The cloudstorage dto.</returns>
     [MapperIgnoreSource(nameof(CloudStorageModel.RCloneConfig))]
     [MapperIgnoreTarget(nameof(CloudStorageDTO.FailedImportsCount))]
+    [MapperIgnoreTarget(nameof(CloudStorageDTO.Profiles))]
     public partial CloudStorageDTO CloudStorageModelToCloudStorageDto(CloudStorageModel model);
 
     /// <summary>
@@ -39,6 +40,7 @@ public sealed partial class Mapper
     /// <returns></returns>
     [MapperIgnoreTarget(nameof(CloudStorageModel.RCloneConfig))]
     [MapperIgnoreSource(nameof(CloudStorageDTO.FailedImportsCount))]
+    [MapperIgnoreSource(nameof(CloudStorageDTO.Profiles))]
     public partial CloudStorageModel CloudStorageDtoToCloudStorageModel(CloudStorageDTO dto);
 
     /// <summary>

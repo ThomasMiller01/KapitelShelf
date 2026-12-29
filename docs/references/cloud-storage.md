@@ -32,6 +32,20 @@ After authentication, choose the directory KapitelShelf should synchronise.
 
 ![Configure Directory](../.attachments/references/cloud-storage/configure_directory.png)
 
+## Choose Whose Libraries Receive the Books
+
+New series from a cloud storage are added to the [libraries](./library-and-search.md#your-library) of one or more profiles. By default, this is the profile that adds the storage.
+
+1. Open the cloud storage.
+2. Click the pencil next to **Adds books to**.
+3. Select at least one profile and click **Save**.
+
+- New volumes appear automatically in all libraries that contain their series.
+- The change only affects series that are new to the storage afterwards.
+- If you remove a series from your library, the storage does not add it again, also not if it gets new volumes.
+- If a book already exists with exactly the same file, its series is also added to these libraries.
+- If all selected profiles are deleted, the storage still imports books, but they only appear under **All books**. The storage page then shows a warning.
+
 ## Initial Download
 
 Once the directory is set, KapitelShelf launches a [task](./tasks.md) to download the cloud contents for the first time.
@@ -68,13 +82,13 @@ Click a cloud storage to open its detail page. It shows the provider, owner, dir
 
 If the file of a book is from a cloud storage, its book page shows the provider below the tags, for example **OneDrive**. Click it to open the storage.
 
-- Books that are already in your library get this link with the next scan, if the storage contains exactly the same file.
+- Books that already exist get this link with the next scan, if the storage contains exactly the same file.
 - If several storages contain the same file, the book stays linked to the first one.
 - The link is removed if you upload a different file for the book or delete the storage. The book itself is kept.
 
 ## Resolve Failed Imports
 
-After each sync, KapitelShelf scans the storage for new books. Files that could not be imported are listed on the detail page, newest first. This includes files whose book is already in your library with a different file. The number of failed imports is also shown on the Cloud Storages page.
+After each sync, KapitelShelf scans the storage for new books. Files that could not be imported are listed on the detail page, newest first. This includes files whose book already exists with a different file. The series of such a book is only added to the libraries once you resolve the failed import. The number of failed imports is also shown on the Cloud Storages page.
 
 If a file fails during a scan, you also get a notification. Open it and click **View Details** to go to the detail page.
 
@@ -89,13 +103,13 @@ To resolve failed imports, select one or several files and choose an action:
 | **Import as New Book** | Adds the file as a separate book, even if the book already exists.                                                                      |
 | **Ignore**             | Hides files you don't want to import, such as duplicates. They stay in your cloud storage, and scans skip them unless they are changed. |
 
-**Replace File** and **Import as New Book** are only available if the book is already in your library. **Replace File** also needs exactly one matching book that has a file or a different author. If you select several files, the action must fit all of them.
+**Replace File** and **Import as New Book** are only available if the book already exists. **Replace File** also needs exactly one matching book that has a file or a different author. If you select several files, the action must fit all of them.
 
 To bring ignored files back, turn on **Show ignored**, select them and click **Retry**.
 
 If your cloud storage contains a book in several formats, for example as EPUB and PDF, only one of them is used. The others are ignored automatically, if they are in the same folder and have the same file name. To use another format, turn on **Show ignored**, select the file and click **Replace File**.
 
-A book is already in your library if it has the same title, regardless of upper and lower case.
+A book already exists if it has the same title, regardless of upper and lower case.
 
 - If the existing book has no file yet, the file is added to it automatically, unless the authors differ.
 - If the authors differ, the error shows both. Use **Replace File** if it is the same book, for example because the author is spelled differently, or **Import as New Book** if it is another book.

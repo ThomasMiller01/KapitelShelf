@@ -35,7 +35,7 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
     private readonly IBooksLogic booksLogic = booksLogic;
 
     /// <inheritdoc/>
-    public async Task<PagedResult<SeriesDTO>> GetSeriesAsync(int page, int pageSize, SeriesSortByDTO sortBy, SortDirectionDTO sortDir, string? filter)
+    public async Task<PagedResult<SeriesDTO>> GetSeriesAsync(int page, int pageSize, SeriesSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
         context.ChangeTracker.LazyLoadingEnabled = false;
@@ -52,6 +52,8 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
                 .ThenInclude(b => b.UserMetadata)
                     .ThenInclude(x => x.User)
             .AsSingleQuery()
+
+            .InLibrary(libraryUserId)
 
             // apply filter if it is set
             .FilterBySeriesNameQuery(filter)
@@ -109,7 +111,32 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
             return null;
         }
 
+        series.Libraries = await context.LibrarySeries
+            .AsNoTracking()
+            .Where(x => x.SeriesId == seriesId)
+            .OrderBy(x => x.User.Username)
+            .Select(x => this.mapper.UserModelToUserDto(x.User))
+            .ToListAsync();
+
         return series;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> AddToLibraryAsync(Guid seriesId, Guid userId)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        return await context.AddSeriesToLibraryAsync(seriesId, userId);
+    }
+
+    /// <inheritdoc/>
+    public async Task RemoveFromLibraryAsync(Guid seriesId, Guid userId)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        await context.LibrarySeries
+            .Where(x => x.SeriesId == seriesId && x.UserId == userId)
+            .ExecuteDeleteAsync();
     }
 
     /// <inheritdoc/>
@@ -372,6 +399,7 @@ public class SeriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFacto
         }
 
         await context.SaveChangesAsync();
+        await context.InheritLibrariesAsync(sourceSeries.Select(x => x.Id).ToList(), targetSeriesId);
 
         // delete source series
         await this.DeleteSeriesAsync(sourceSeries.Select(x => x.Id).ToList());

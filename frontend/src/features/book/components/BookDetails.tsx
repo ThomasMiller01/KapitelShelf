@@ -26,6 +26,7 @@ import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import { AuthorNames } from "../../authors/utils/AuthorUtils";
 import { CloudStorageIcon } from "../../cloudstorage/components/CloudStorageIcon";
 import { CloudTypeToString } from "../../cloudstorage/utils/CloudStorageUtils";
+import { useLibraryView } from "../../library/hooks/useLibraryView";
 import LocationDetails from "../../location/components/LocationDetails";
 import { useCoverImage } from "../hooks/useCoverImage";
 import { EditableUserBookMetadata } from "./EditableUserBookMetadata";
@@ -57,6 +58,7 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
   const { isMobile } = useMobile();
   const { coverImage, onLoadingError } = useCoverImage({ initial: book });
   const { profile } = useUserProfile();
+  const { withView } = useLibraryView();
   const authorNames = AuthorNames(book.authors);
   const cloudStorageId = book.location?.cloudStorageId;
   const cloudStorageType = book.location?.cloudStorageType ?? undefined;
@@ -130,7 +132,13 @@ const BookDetails = ({ book }: BookDetailsProps): ReactElement => {
               </MetadataGridItem>
             )}
             <MetadataGridItem icon={<CollectionsBookmarkIcon />}>
-              {book.series?.name} #{book.seriesNumber}
+              <Link
+                component={NavLink}
+                to={withView(`/library/series/${book.series?.id}`)}
+                color="inherit"
+              >
+                {book.series?.name} #{book.seriesNumber}
+              </Link>
             </MetadataGridItem>
           </Grid>
 

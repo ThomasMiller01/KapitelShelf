@@ -44,4 +44,9 @@ public class ImportBookDTO
     /// Gets or sets the book title.
     /// </summary>
     public string Title { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the book already existed and was only added to the library.
+    /// </summary>
+    public bool AlreadyExisted { get; set; }
 }

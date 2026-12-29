@@ -31,6 +31,7 @@ public class AuthorsController(ILogger<AuthorsController> logger, IAuthorsLogic 
     /// <param name="sortBy">Sort the authors by this field.</param>
     /// <param name="sortDir">Sort the authors in this direction.</param>
     /// <param name="filter">Filter the authors.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet]
     public async Task<ActionResult<PagedResult<AuthorDTO>>> GetAuthors(
@@ -38,11 +39,12 @@ public class AuthorsController(ILogger<AuthorsController> logger, IAuthorsLogic 
         [FromQuery] int pageSize = 24,
         [FromQuery] AuthorSortByDTO sortBy = AuthorSortByDTO.Default,
         [FromQuery] SortDirectionDTO sortDir = SortDirectionDTO.Desc,
-        [FromQuery] string? filter = null)
+        [FromQuery] string? filter = null,
+        [FromQuery] Guid? libraryUserId = null)
     {
         try
         {
-            var series = await this.logic.GetAuthorsAsync(page, pageSize, sortBy, sortDir, filter);
+            var series = await this.logic.GetAuthorsAsync(page, pageSize, sortBy, sortDir, filter, libraryUserId);
             return Ok(series);
         }
         catch (Exception ex)

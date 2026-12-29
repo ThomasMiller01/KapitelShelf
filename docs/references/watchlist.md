@@ -15,7 +15,9 @@ From the watchlist you can open series pages, inspect all upcoming volumes and r
 
 ![Watchlist Page](../.attachments/references/watchlist/watchlist_page.png)
 
-Once a volume has been released, clicking on the series will open a menu. From there, you can either visit the external store page (as before) or directly add the released volume to your library in KapitelShelf.
+Once a volume has been released, clicking on the series will open a menu. From there, you can either visit the external store page (as before) or directly add the released volume to your [library](./library-and-search.md#your-library) in KapitelShelf.
+
+> ℹ️ The released volume then disappears from the watchlists of all profiles. It appears in all libraries that contain the series.
 
 ![Released Volume Menu](../.attachments/references/watchlist/released_book_menu.png)
 
@@ -26,7 +28,7 @@ Once a volume has been released, clicking on the series will open a menu. From t
 
    ![Add series to watchlist](../.attachments/references/watchlist/add_to_watchlist_button.png)
 
-3. Access the watchlist via the profile menu in the top-right corner. On larger screens, you also find it in the sidebar.
+3. Access the watchlist via the profile menu in the top-right corner. On larger screens, you also find it in the sidebar. Both entries appear once your profile has added its first series, and disappear when no series is left.
 
    ![Go to watchlist](../.attachments/references/watchlist/go_to_watchlist.png)
 

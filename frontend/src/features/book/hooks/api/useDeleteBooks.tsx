@@ -17,7 +17,10 @@ export const useDeleteBooks = () => {
         showSuccess: true,
       },
     },
-    onSuccess: async () =>
-      await queryClient.invalidateQueries({ queryKey: ["books"] }),
+    onSuccess: async () => {
+      // a series is deleted with its last book, also from the watchlist
+      void queryClient.invalidateQueries({ queryKey: ["watchlist"] });
+      await queryClient.invalidateQueries({ queryKey: ["books"] });
+    },
   });
 };

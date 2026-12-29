@@ -1,4 +1,6 @@
 import AddLinkIcon from "@mui/icons-material/AddLink";
+import LibraryAddIcon from "@mui/icons-material/LibraryAdd";
+import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
 import { Rating } from "@mui/material";
 import { GridColDef } from "@mui/x-data-grid";
 import { useState } from "react";
@@ -12,6 +14,12 @@ import {
 } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
 import { FormatTime } from "../../../shared/utils/TimeUtils";
+import {
+  MY_LIBRARY,
+  RemoveFromLibraryDialog,
+  useLibraryView,
+  useUpdateLibrarySeries,
+} from "../../library";
 import { useDeleteSeriesBulk } from "../hooks/api/useDeleteSeriesBulk";
 import { useMergeSeriesBulk } from "../hooks/api/useMergeSeriesBulk";
 import { useSeriesListSimpleQuery } from "../hooks/api/useSeriesListSimpleQuery";
@@ -85,17 +93,22 @@ export const ManageSeriesList = () => {
     useItemsTableParams({
       defaultPageSize: 15,
     });
+  const { view, libraryUserId } = useLibraryView();
 
   const { data, isLoading, isError, refetch } = useSeriesListSimpleQuery({
     page,
     pageSize,
     sorting,
     filter,
+    libraryUserId,
   });
 
   const { mutate: deleteSeries } = useDeleteSeriesBulk();
   const { mutate: mergeSeries } = useMergeSeriesBulk();
   const { mutate: updateSeries } = useUpdateSeries();
+  const { mutate: updateLibrary } = useUpdateLibrarySeries();
+
+  const [removeSeriesIds, setRemoveSeriesIds] = useState<string[]>([]);
 
   const [mergeTargetSeries, setMergeTargetSeries] = useState<
     SeriesDTO | undefined
@@ -141,7 +154,22 @@ export const ManageSeriesList = () => {
         setItemsTableParams={setItemsTableParams}
         // actions
         deleteAction={deleteSeries}
+        deleteDescription="Are you sure you want to delete the selected series and all their books? They are deleted for everyone, also from the libraries of other profiles. This action cannot be undone."
         additionalActions={[
+          view === MY_LIBRARY
+            ? {
+                label: "Remove from my library",
+                action: setRemoveSeriesIds,
+                icon: <RemoveCircleOutlineIcon />,
+                disabled: (selected) => selected.length === 0,
+              }
+            : {
+                label: "Add to my library",
+                action: (seriesIds) =>
+                  updateLibrary({ seriesIds, inLibrary: true }),
+                icon: <LibraryAddIcon />,
+                disabled: (selected) => selected.length === 0,
+              },
           {
             label: "Merge Series",
             action: mergeSeriesOpen,
@@ -163,6 +191,15 @@ export const ManageSeriesList = () => {
             lastVolume: null,
             totalBooks: null,
           });
+        }}
+      />
+      <RemoveFromLibraryDialog
+        open={removeSeriesIds.length > 0}
+        subject={`${removeSeriesIds.length} series`}
+        onCancel={() => setRemoveSeriesIds([])}
+        onConfirm={() => {
+          updateLibrary({ seriesIds: removeSeriesIds, inLibrary: false });
+          setRemoveSeriesIds([]);
         }}
       />
       <ConfirmDialog

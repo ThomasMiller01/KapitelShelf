@@ -15,9 +15,9 @@ export const useUpdateSetting = (setting: UserSettingDTO | undefined) => {
       await clients.settings.settingsSettingIdPut(setting.id, value);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["settings-list"] });
+      void queryClient.invalidateQueries({ queryKey: ["settings-list"] });
       // the available sources depend on the settings
-      queryClient.invalidateQueries({ queryKey: ["metadata-sources"] });
+      void queryClient.invalidateQueries({ queryKey: ["metadata-sources"] });
     },
   });
 };

@@ -14,6 +14,8 @@ interface useCategoriesListQueryProps {
   pageSize?: number;
   sorting?: SortingModel;
   filter?: string | null;
+  // undefined shows all books
+  libraryUserId?: string;
 }
 
 export const useCategoriesListQuery = ({
@@ -21,11 +23,12 @@ export const useCategoriesListQuery = ({
   pageSize = DEFAULT_PAGE_SIZE,
   sorting,
   filter,
+  libraryUserId,
 }: useCategoriesListQueryProps) => {
   const { clients } = useApi();
 
   return useQuery({
-    queryKey: ["categories", page, pageSize, sorting, filter],
+    queryKey: ["categories", page, pageSize, sorting, filter, libraryUserId],
     queryFn: async () => {
       const sortBy = ToCategoriesSortByDTO(sorting?.field);
       const sortDir = ToSortDirectionDTO(sorting?.sort);
@@ -36,6 +39,7 @@ export const useCategoriesListQuery = ({
         sortBy,
         sortDir,
         filter ?? undefined,
+        libraryUserId,
       );
       return data;
     },

@@ -302,4 +302,33 @@ public class CloudStorageController(ILogger<CloudStorageController> logger, IClo
             return StatusCode(500, new { error = "An unexpected error occurred." });
         }
     }
+
+    /// <summary>
+    /// Set the profiles whose libraries receive the books of a cloud storage.
+    /// </summary>
+    /// <param name="storageId">The cloud storage id.</param>
+    /// <param name="userIds">The profile ids, at least one.</param>
+    /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
+    [HttpPut("storages/{storageId}/profiles")]
+    public async Task<IActionResult> SetProfiles(Guid storageId, List<Guid> userIds)
+    {
+        try
+        {
+            await this.logic.SetProfiles(storageId, userIds);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex) when (ex.Message == StaticConstants.CloudStorageStorageNotFoundExceptionKey)
+        {
+            return NotFound(new { error = "The storage was not found." });
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Error setting the profiles of storage '{StorageId}'", storageId);
+            return StatusCode(500, new { error = "An unexpected error occurred." });
+        }
+    }
 }

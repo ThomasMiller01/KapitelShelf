@@ -5,7 +5,7 @@ import type { Chapter } from "../utils/Document";
 import TableOfContents from "./TableOfContents";
 
 interface SidebarProps {
-  returnUrl: string;
+  goBack: () => void;
   chapters: Chapter[];
   isCompactLayout: boolean;
   sidebarOpen: boolean;
@@ -14,7 +14,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  returnUrl,
+  goBack,
   chapters,
   isCompactLayout,
   sidebarOpen,
@@ -30,8 +30,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <ResponsiveDrawer
       open={sidebarOpen}
       onClose={closeSidebar}
-      actionLink={returnUrl}
-      actionText="Back to Library"
+      onAction={goBack}
+      actionText="Back"
       actionIcon={<ArrowBackIcon />}
       mobileOverride={isCompactLayout}
     >

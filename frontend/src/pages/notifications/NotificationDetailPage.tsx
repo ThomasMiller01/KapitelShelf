@@ -56,7 +56,7 @@ const NotificationDetailPage = (): ReactElement => {
 
   return (
     <Box>
-      <ItemAppBar backTooltip="Go to notifications" backUrl="/notifications" />
+      <ItemAppBar fallbackUrl="/notifications" />
       <NotificationDetails notification={notification} />
     </Box>
   );

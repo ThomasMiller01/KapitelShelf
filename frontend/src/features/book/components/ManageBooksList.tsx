@@ -23,6 +23,7 @@ import {
   ParseAuthorName,
   ShortenAuthorNames,
 } from "../../authors/utils/AuthorUtils";
+import { useLibraryView } from "../../library";
 import { LocationTypeToString } from "../../location/utils/LocationUtils";
 import { useBooksList } from "../hooks/api/useBooksList";
 import { useDeleteBooks } from "../hooks/api/useDeleteBooks";
@@ -291,12 +292,14 @@ export const ManageBooksList = () => {
     useItemsTableParams({
       defaultPageSize: 15,
     });
+  const { libraryUserId } = useLibraryView();
 
   const { data, isLoading, isError, refetch } = useBooksList({
     page,
     pageSize,
     sorting,
     filter,
+    libraryUserId,
   });
 
   const { mutate: deleteBooks } = useDeleteBooks();
@@ -328,7 +331,7 @@ export const ManageBooksList = () => {
       setItemsTableParams={setItemsTableParams}
       // actions
       deleteAction={deleteBooks}
-      // editing
+      deleteDescription="Are you sure you want to delete the selected books? They are deleted for everyone, also from the libraries of other profiles. This action cannot be undone."
       // editing
       onRowEdit={(updatedBook, originalBook) => {
         const updatedJson = JSON.stringify(normalizeBook(updatedBook));

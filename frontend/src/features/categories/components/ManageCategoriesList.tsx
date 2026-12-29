@@ -7,6 +7,7 @@ import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { ManageItemsTable } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
+import { useLibraryView } from "../../library";
 import { useCategoriesListQuery } from "../hooks/api/useCategoriesListQuery";
 import { useDeleteCategoriesBulk } from "../hooks/api/useDeleteCategoriesBulk";
 import { useMergeCategoriesBulk } from "../hooks/api/useMergeCategoriesBulk";
@@ -39,12 +40,14 @@ export const ManageCategoriesList = () => {
     useItemsTableParams({
       defaultPageSize: 15,
     });
+  const { libraryUserId } = useLibraryView();
 
   const { data, isLoading, isError, refetch } = useCategoriesListQuery({
     page,
     pageSize,
     sorting,
     filter,
+    libraryUserId,
   });
 
   const { mutate: deleteCategories } = useDeleteCategoriesBulk();
@@ -96,6 +99,7 @@ export const ManageCategoriesList = () => {
         setItemsTableParams={setItemsTableParams}
         // actions
         deleteAction={deleteCategories}
+        deleteDescription="Are you sure you want to delete the selected categories? They are removed from the books of all profiles. The books are kept. This action cannot be undone."
         additionalActions={[
           {
             label: "Merge Categories",

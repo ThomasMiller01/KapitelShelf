@@ -31,6 +31,7 @@ public class TagsController(ILogger<TagsController> logger, ITagsLogic logic) : 
     /// <param name="sortBy">Sort the tags by this field.</param>
     /// <param name="sortDir">Sort the tags in this direction.</param>
     /// <param name="filter">Filter the tags.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet]
     public async Task<ActionResult<PagedResult<TagDTO>>> GetTags(
@@ -38,11 +39,12 @@ public class TagsController(ILogger<TagsController> logger, ITagsLogic logic) : 
         [FromQuery] int pageSize = 24,
         [FromQuery] TagSortByDTO sortBy = TagSortByDTO.Default,
         [FromQuery] SortDirectionDTO sortDir = SortDirectionDTO.Desc,
-        [FromQuery] string? filter = null)
+        [FromQuery] string? filter = null,
+        [FromQuery] Guid? libraryUserId = null)
     {
         try
         {
-            var series = await this.logic.GetTagsAsync(page, pageSize, sortBy, sortDir, filter);
+            var series = await this.logic.GetTagsAsync(page, pageSize, sortBy, sortDir, filter, libraryUserId);
             return Ok(series);
         }
         catch (Exception ex)

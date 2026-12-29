@@ -1,6 +1,7 @@
 export { default as BookDetails } from "./components/BookDetails";
 export { default as EditableBookDetails } from "./components/EditableBookDetails";
 export * from "./components/EditableUserBookMetadata";
+export * from "./components/ExistingBookDialog";
 export { default as LastReadBooksList } from "./components/LastReadBooksList";
 export { default as LastVisitedBooksList } from "./components/LastVisitedBooksList";
 export * from "./components/ManageBooksList";

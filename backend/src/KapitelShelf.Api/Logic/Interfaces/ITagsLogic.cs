@@ -20,8 +20,9 @@ public interface ITagsLogic
     /// <param name="sortBy">Sort the tags by this field.</param>
     /// <param name="sortDir">Sort the tags in this direction.</param>
     /// <param name="filter">Filter the tags.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
-    Task<PagedResult<TagDTO>> GetTagsAsync(int page, int pageSize, TagSortByDTO sortBy, SortDirectionDTO sortDir, string? filter);
+    Task<PagedResult<TagDTO>> GetTagsAsync(int page, int pageSize, TagSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null);
 
     /// <summary>
     /// Delete tags in bulk.

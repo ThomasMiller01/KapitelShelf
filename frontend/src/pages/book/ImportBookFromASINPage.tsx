@@ -47,7 +47,9 @@ const ImportBookFromASINPage = (): ReactElement => {
 
     if (importResult.importedBooks && importResult.importedBooks.length > 0) {
       triggerNavigate({
-        operation: "Imported the following book",
+        operation: importResult.importedBooks[0].alreadyExisted
+          ? "Already existed, added to your library"
+          : "Imported the following book",
         itemName: importResult.importedBooks[0].title ?? "",
         url: `/library/books/${importResult.importedBooks[0].id}`,
       });

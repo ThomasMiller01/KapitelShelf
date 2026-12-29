@@ -7,6 +7,7 @@ import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { ManageItemsTable } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
+import { useLibraryView } from "../../library";
 import { useDeleteTagsBulk } from "../hooks/api/useDeleteTagsBulk";
 import { useMergeTagsBulk } from "../hooks/api/useMergeTagsBulk";
 import { useTagsListQuery } from "../hooks/api/useTagsListQuery";
@@ -39,12 +40,14 @@ export const ManageTagsList = () => {
     useItemsTableParams({
       defaultPageSize: 15,
     });
+  const { libraryUserId } = useLibraryView();
 
   const { data, isLoading, isError, refetch } = useTagsListQuery({
     page,
     pageSize,
     sorting,
     filter,
+    libraryUserId,
   });
 
   const { mutate: deleteTags } = useDeleteTagsBulk();
@@ -93,6 +96,7 @@ export const ManageTagsList = () => {
         setItemsTableParams={setItemsTableParams}
         // actions
         deleteAction={deleteTags}
+        deleteDescription="Are you sure you want to delete the selected tags? They are removed from the books of all profiles. The books are kept. This action cannot be undone."
         additionalActions={[
           {
             label: "Merge Tags",

@@ -45,7 +45,7 @@ export const CloudStorageDetailPage = (): ReactElement => {
       cloudstorage={cloudstorage}
       startOAuthFlow={startOAuthFlow}
       update={refetch}
-      onDeleted={() => navigate(CLOUD_STORAGES_URL)}
+      onDeleted={() => navigate(CLOUD_STORAGES_URL, { replace: true })}
     />
   );
 };

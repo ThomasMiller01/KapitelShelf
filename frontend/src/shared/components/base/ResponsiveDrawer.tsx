@@ -13,7 +13,6 @@ import {
 import { styled } from "@mui/material/styles";
 import type { ReactElement, ReactNode } from "react";
 
-import { NavLink } from "react-router-dom";
 import { useMobile } from "../../hooks/useMobile";
 import {
   IsMobileApp,
@@ -47,7 +46,7 @@ export interface ResponsiveDrawerProps {
   children: ReactNode;
   name?: string;
   logo?: string;
-  actionLink?: string;
+  onAction?: () => void;
   actionText?: string;
   actionIcon?: ReactNode;
   disableMobileTopInset?: boolean;
@@ -62,7 +61,7 @@ export const ResponsiveDrawer = ({
   children,
   name,
   logo,
-  actionLink,
+  onAction,
   actionText,
   actionIcon,
   disableMobileTopInset = false,
@@ -136,10 +135,9 @@ export const ResponsiveDrawer = ({
             )}
           </Stack>
         )}
-        {actionLink && actionText && (
+        {onAction && actionText && (
           <Button
-            component={NavLink}
-            to={actionLink}
+            onClick={onAction}
             size="small"
             variant="text"
             startIcon={actionIcon}

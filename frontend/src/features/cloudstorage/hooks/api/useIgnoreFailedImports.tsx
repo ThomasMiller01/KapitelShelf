@@ -21,12 +21,14 @@ export const useIgnoreFailedImports = (storageId: string) => {
       },
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["cloudstorage-failed-imports", storageId],
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ["cloudstorage-by-id", storageId],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["cloudstorage-failed-imports", storageId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["cloudstorage-by-id", storageId],
+        }),
+      ]);
     },
   });
 };

@@ -14,9 +14,14 @@ export const useAddResultToLibrary = () => {
         return;
       }
 
-      const { data } =
-        await clients.watchlist.watchlistResultResultIdLibraryPut(book.id);
-      return data;
+      const { data, status } =
+        await clients.watchlist.watchlistResultResultIdLibraryPut(
+          book.id,
+          profile?.id,
+        );
+
+      // new books return 201 (Created)
+      return { book: data, alreadyExisted: status === 200 };
     },
     meta: {
       notify: {
@@ -27,7 +32,7 @@ export const useAddResultToLibrary = () => {
       },
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["watchlist", profile?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["watchlist", profile?.id] });
     },
   });
 };

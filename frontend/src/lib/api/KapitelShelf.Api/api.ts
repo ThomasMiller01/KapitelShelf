@@ -241,6 +241,12 @@ export interface BookDTO {
      * @memberof BookDTO
      */
     'userMetadata'?: Array<UserBookMetadataDTO> | null;
+    /**
+     * Gets or sets the profiles that have the series of this book in their library.  Only set when a single book is requested.
+     * @type {Array<UserDTO>}
+     * @memberof BookDTO
+     */
+    'libraries'?: Array<UserDTO> | null;
 }
 /**
  * The paginated result.
@@ -413,6 +419,12 @@ export interface CloudStorageDTO {
      * @memberof CloudStorageDTO
      */
     'failedImportsCount'?: number;
+    /**
+     * Gets or sets the profiles whose libraries receive the books of this storage.
+     * @type {Array<UserDTO>}
+     * @memberof CloudStorageDTO
+     */
+    'profiles'?: Array<UserDTO> | null;
 }
 
 
@@ -967,6 +979,12 @@ export interface ImportBookDTO {
      * @memberof ImportBookDTO
      */
     'title'?: string | null;
+    /**
+     * Gets or sets a value indicating whether the book already existed and was only added to the library.
+     * @type {boolean}
+     * @memberof ImportBookDTO
+     */
+    'alreadyExisted'?: boolean;
 }
 /**
  * The reason why a file could not be imported.
@@ -1577,6 +1595,12 @@ export interface SeriesDTO {
      * @memberof SeriesDTO
      */
     'calculatedRating'?: number | null;
+    /**
+     * Gets or sets the profiles that have this series in their library.  Only set when a single series is requested.
+     * @type {Array<UserDTO>}
+     * @memberof SeriesDTO
+     */
+    'libraries'?: Array<UserDTO> | null;
 }
 /**
  * The paginated result.
@@ -3446,10 +3470,11 @@ export const AuthorsApiAxiosParamCreator = function (configuration?: Configurati
          * @param {AuthorSortByDTO} [sortBy] Sort the authors by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the authors in this direction.
          * @param {string} [filter] Filter the authors.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        authorsGet: async (page?: number, pageSize?: number, sortBy?: AuthorSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        authorsGet: async (page?: number, pageSize?: number, sortBy?: AuthorSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/authors`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -3480,6 +3505,10 @@ export const AuthorsApiAxiosParamCreator = function (configuration?: Configurati
 
             if (filter !== undefined) {
                 localVarQueryParameter['filter'] = filter;
+            }
+
+            if (libraryUserId !== undefined) {
+                localVarQueryParameter['libraryUserId'] = libraryUserId;
             }
 
 
@@ -3565,11 +3594,12 @@ export const AuthorsApiFp = function(configuration?: Configuration) {
          * @param {AuthorSortByDTO} [sortBy] Sort the authors by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the authors in this direction.
          * @param {string} [filter] Filter the authors.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async authorsGet(page?: number, pageSize?: number, sortBy?: AuthorSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AuthorDTOPagedResult>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.authorsGet(page, pageSize, sortBy, sortDir, filter, options);
+        async authorsGet(page?: number, pageSize?: number, sortBy?: AuthorSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AuthorDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.authorsGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['AuthorsApi.authorsGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -3634,11 +3664,12 @@ export const AuthorsApiFactory = function (configuration?: Configuration, basePa
          * @param {AuthorSortByDTO} [sortBy] Sort the authors by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the authors in this direction.
          * @param {string} [filter] Filter the authors.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        authorsGet(page?: number, pageSize?: number, sortBy?: AuthorSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): AxiosPromise<AuthorDTOPagedResult> {
-            return localVarFp.authorsGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(axios, basePath));
+        authorsGet(page?: number, pageSize?: number, sortBy?: AuthorSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): AxiosPromise<AuthorDTOPagedResult> {
+            return localVarFp.authorsGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -3708,12 +3739,13 @@ export class AuthorsApi extends BaseAPI {
      * @param {AuthorSortByDTO} [sortBy] Sort the authors by this field.
      * @param {SortDirectionDTO} [sortDir] Sort the authors in this direction.
      * @param {string} [filter] Filter the authors.
+     * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AuthorsApi
      */
-    public authorsGet(page?: number, pageSize?: number, sortBy?: AuthorSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig) {
-        return AuthorsApiFp(this.configuration).authorsGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(this.axios, this.basePath));
+    public authorsGet(page?: number, pageSize?: number, sortBy?: AuthorSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig) {
+        return AuthorsApiFp(this.configuration).authorsGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -4360,10 +4392,11 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
          * 
          * @summary Import a new book from its asin.
          * @param {string} [asin] The asin of the book to import.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksImportAsinPost: async (asin?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        booksImportAsinPost: async (asin?: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/books/import/asin`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -4378,6 +4411,10 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
 
             if (asin !== undefined) {
                 localVarQueryParameter['asin'] = asin;
+            }
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
             }
 
 
@@ -4443,10 +4480,11 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
          * @param {BookSortByDTO} [sortBy] Sort the books by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the books in this direction.
          * @param {string} [filter] Filter the books.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksPaginatedGet: async (page?: number, pageSize?: number, sortBy?: BookSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        booksPaginatedGet: async (page?: number, pageSize?: number, sortBy?: BookSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/books/paginated`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -4479,6 +4517,10 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
                 localVarQueryParameter['filter'] = filter;
             }
 
+            if (libraryUserId !== undefined) {
+                localVarQueryParameter['libraryUserId'] = libraryUserId;
+            }
+
 
     
             setSearchParams(localVarUrlObj, localVarQueryParameter);
@@ -4493,11 +4535,12 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
         /**
          * 
          * @summary Create a new book.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {CreateBookDTO} [createBookDTO] The create book dto.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksPost: async (createBookDTO?: CreateBookDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        booksPost: async (userId?: string, createBookDTO?: CreateBookDTO, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/books`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -4509,6 +4552,10 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
             const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
 
 
     
@@ -4530,10 +4577,11 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
          * @param {string} [searchterm] The search term.
          * @param {number} [page] The page number.
          * @param {number} [pageSize] The page size.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksSearchGet: async (searchterm?: string, page?: number, pageSize?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        booksSearchGet: async (searchterm?: string, page?: number, pageSize?: number, libraryUserId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/books/search`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -4558,6 +4606,10 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
                 localVarQueryParameter['pageSize'] = pageSize;
             }
 
+            if (libraryUserId !== undefined) {
+                localVarQueryParameter['libraryUserId'] = libraryUserId;
+            }
+
 
     
             setSearchParams(localVarUrlObj, localVarQueryParameter);
@@ -4573,10 +4625,11 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
          * 
          * @summary Search suggestions with a search term.
          * @param {string} [searchterm] The search term.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksSearchSuggestionsGet: async (searchterm?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        booksSearchSuggestionsGet: async (searchterm?: string, libraryUserId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/books/search/suggestions`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -4591,6 +4644,10 @@ export const BooksApiAxiosParamCreator = function (configuration?: Configuration
 
             if (searchterm !== undefined) {
                 localVarQueryParameter['searchterm'] = searchterm;
+            }
+
+            if (libraryUserId !== undefined) {
+                localVarQueryParameter['libraryUserId'] = libraryUserId;
             }
 
 
@@ -4852,11 +4909,12 @@ export const BooksApiFp = function(configuration?: Configuration) {
          * 
          * @summary Import a new book from its asin.
          * @param {string} [asin] The asin of the book to import.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async booksImportAsinPost(asin?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ImportResultDTO>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.booksImportAsinPost(asin, options);
+        async booksImportAsinPost(asin?: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ImportResultDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.booksImportAsinPost(asin, userId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['BooksApi.booksImportAsinPost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -4883,11 +4941,12 @@ export const BooksApiFp = function(configuration?: Configuration) {
          * @param {BookSortByDTO} [sortBy] Sort the books by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the books in this direction.
          * @param {string} [filter] Filter the books.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async booksPaginatedGet(page?: number, pageSize?: number, sortBy?: BookSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BookDTOPagedResult>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.booksPaginatedGet(page, pageSize, sortBy, sortDir, filter, options);
+        async booksPaginatedGet(page?: number, pageSize?: number, sortBy?: BookSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BookDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.booksPaginatedGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['BooksApi.booksPaginatedGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -4895,12 +4954,13 @@ export const BooksApiFp = function(configuration?: Configuration) {
         /**
          * 
          * @summary Create a new book.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {CreateBookDTO} [createBookDTO] The create book dto.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async booksPost(createBookDTO?: CreateBookDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BookDTO>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.booksPost(createBookDTO, options);
+        async booksPost(userId?: string, createBookDTO?: CreateBookDTO, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BookDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.booksPost(userId, createBookDTO, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['BooksApi.booksPost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -4911,11 +4971,12 @@ export const BooksApiFp = function(configuration?: Configuration) {
          * @param {string} [searchterm] The search term.
          * @param {number} [page] The page number.
          * @param {number} [pageSize] The page size.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async booksSearchGet(searchterm?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BookDTOPagedResult>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.booksSearchGet(searchterm, page, pageSize, options);
+        async booksSearchGet(searchterm?: string, page?: number, pageSize?: number, libraryUserId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BookDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.booksSearchGet(searchterm, page, pageSize, libraryUserId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['BooksApi.booksSearchGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -4924,11 +4985,12 @@ export const BooksApiFp = function(configuration?: Configuration) {
          * 
          * @summary Search suggestions with a search term.
          * @param {string} [searchterm] The search term.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async booksSearchSuggestionsGet(searchterm?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<BookDTO>>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.booksSearchSuggestionsGet(searchterm, options);
+        async booksSearchSuggestionsGet(searchterm?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<BookDTO>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.booksSearchSuggestionsGet(searchterm, libraryUserId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['BooksApi.booksSearchSuggestionsGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -5130,11 +5192,12 @@ export const BooksApiFactory = function (configuration?: Configuration, basePath
          * 
          * @summary Import a new book from its asin.
          * @param {string} [asin] The asin of the book to import.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksImportAsinPost(asin?: string, options?: RawAxiosRequestConfig): AxiosPromise<ImportResultDTO> {
-            return localVarFp.booksImportAsinPost(asin, options).then((request) => request(axios, basePath));
+        booksImportAsinPost(asin?: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<ImportResultDTO> {
+            return localVarFp.booksImportAsinPost(asin, userId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -5155,21 +5218,23 @@ export const BooksApiFactory = function (configuration?: Configuration, basePath
          * @param {BookSortByDTO} [sortBy] Sort the books by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the books in this direction.
          * @param {string} [filter] Filter the books.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksPaginatedGet(page?: number, pageSize?: number, sortBy?: BookSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): AxiosPromise<BookDTOPagedResult> {
-            return localVarFp.booksPaginatedGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(axios, basePath));
+        booksPaginatedGet(page?: number, pageSize?: number, sortBy?: BookSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): AxiosPromise<BookDTOPagedResult> {
+            return localVarFp.booksPaginatedGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
          * @summary Create a new book.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {CreateBookDTO} [createBookDTO] The create book dto.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksPost(createBookDTO?: CreateBookDTO, options?: RawAxiosRequestConfig): AxiosPromise<BookDTO> {
-            return localVarFp.booksPost(createBookDTO, options).then((request) => request(axios, basePath));
+        booksPost(userId?: string, createBookDTO?: CreateBookDTO, options?: RawAxiosRequestConfig): AxiosPromise<BookDTO> {
+            return localVarFp.booksPost(userId, createBookDTO, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -5177,21 +5242,23 @@ export const BooksApiFactory = function (configuration?: Configuration, basePath
          * @param {string} [searchterm] The search term.
          * @param {number} [page] The page number.
          * @param {number} [pageSize] The page size.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksSearchGet(searchterm?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): AxiosPromise<BookDTOPagedResult> {
-            return localVarFp.booksSearchGet(searchterm, page, pageSize, options).then((request) => request(axios, basePath));
+        booksSearchGet(searchterm?: string, page?: number, pageSize?: number, libraryUserId?: string, options?: RawAxiosRequestConfig): AxiosPromise<BookDTOPagedResult> {
+            return localVarFp.booksSearchGet(searchterm, page, pageSize, libraryUserId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
          * @summary Search suggestions with a search term.
          * @param {string} [searchterm] The search term.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        booksSearchSuggestionsGet(searchterm?: string, options?: RawAxiosRequestConfig): AxiosPromise<Array<BookDTO>> {
-            return localVarFp.booksSearchSuggestionsGet(searchterm, options).then((request) => request(axios, basePath));
+        booksSearchSuggestionsGet(searchterm?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): AxiosPromise<Array<BookDTO>> {
+            return localVarFp.booksSearchSuggestionsGet(searchterm, libraryUserId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -5424,12 +5491,13 @@ export class BooksApi extends BaseAPI {
      * 
      * @summary Import a new book from its asin.
      * @param {string} [asin] The asin of the book to import.
+     * @param {string} [userId] The profile whose library receives the book.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof BooksApi
      */
-    public booksImportAsinPost(asin?: string, options?: RawAxiosRequestConfig) {
-        return BooksApiFp(this.configuration).booksImportAsinPost(asin, options).then((request) => request(this.axios, this.basePath));
+    public booksImportAsinPost(asin?: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return BooksApiFp(this.configuration).booksImportAsinPost(asin, userId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -5453,24 +5521,26 @@ export class BooksApi extends BaseAPI {
      * @param {BookSortByDTO} [sortBy] Sort the books by this field.
      * @param {SortDirectionDTO} [sortDir] Sort the books in this direction.
      * @param {string} [filter] Filter the books.
+     * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof BooksApi
      */
-    public booksPaginatedGet(page?: number, pageSize?: number, sortBy?: BookSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig) {
-        return BooksApiFp(this.configuration).booksPaginatedGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(this.axios, this.basePath));
+    public booksPaginatedGet(page?: number, pageSize?: number, sortBy?: BookSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig) {
+        return BooksApiFp(this.configuration).booksPaginatedGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
      * 
      * @summary Create a new book.
+     * @param {string} [userId] The profile whose library receives the book.
      * @param {CreateBookDTO} [createBookDTO] The create book dto.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof BooksApi
      */
-    public booksPost(createBookDTO?: CreateBookDTO, options?: RawAxiosRequestConfig) {
-        return BooksApiFp(this.configuration).booksPost(createBookDTO, options).then((request) => request(this.axios, this.basePath));
+    public booksPost(userId?: string, createBookDTO?: CreateBookDTO, options?: RawAxiosRequestConfig) {
+        return BooksApiFp(this.configuration).booksPost(userId, createBookDTO, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -5479,24 +5549,26 @@ export class BooksApi extends BaseAPI {
      * @param {string} [searchterm] The search term.
      * @param {number} [page] The page number.
      * @param {number} [pageSize] The page size.
+     * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof BooksApi
      */
-    public booksSearchGet(searchterm?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig) {
-        return BooksApiFp(this.configuration).booksSearchGet(searchterm, page, pageSize, options).then((request) => request(this.axios, this.basePath));
+    public booksSearchGet(searchterm?: string, page?: number, pageSize?: number, libraryUserId?: string, options?: RawAxiosRequestConfig) {
+        return BooksApiFp(this.configuration).booksSearchGet(searchterm, page, pageSize, libraryUserId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
      * 
      * @summary Search suggestions with a search term.
      * @param {string} [searchterm] The search term.
+     * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof BooksApi
      */
-    public booksSearchSuggestionsGet(searchterm?: string, options?: RawAxiosRequestConfig) {
-        return BooksApiFp(this.configuration).booksSearchSuggestionsGet(searchterm, options).then((request) => request(this.axios, this.basePath));
+    public booksSearchSuggestionsGet(searchterm?: string, libraryUserId?: string, options?: RawAxiosRequestConfig) {
+        return BooksApiFp(this.configuration).booksSearchSuggestionsGet(searchterm, libraryUserId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -5661,10 +5733,11 @@ export const CategoriesApiAxiosParamCreator = function (configuration?: Configur
          * @param {CategorySortByDTO} [sortBy] Sort the categories by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the categories in this direction.
          * @param {string} [filter] Filter the categories.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        categoriesGet: async (page?: number, pageSize?: number, sortBy?: CategorySortByDTO, sortDir?: SortDirectionDTO, filter?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        categoriesGet: async (page?: number, pageSize?: number, sortBy?: CategorySortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/categories`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -5695,6 +5768,10 @@ export const CategoriesApiAxiosParamCreator = function (configuration?: Configur
 
             if (filter !== undefined) {
                 localVarQueryParameter['filter'] = filter;
+            }
+
+            if (libraryUserId !== undefined) {
+                localVarQueryParameter['libraryUserId'] = libraryUserId;
             }
 
 
@@ -5780,11 +5857,12 @@ export const CategoriesApiFp = function(configuration?: Configuration) {
          * @param {CategorySortByDTO} [sortBy] Sort the categories by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the categories in this direction.
          * @param {string} [filter] Filter the categories.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async categoriesGet(page?: number, pageSize?: number, sortBy?: CategorySortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CategoryDTOPagedResult>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.categoriesGet(page, pageSize, sortBy, sortDir, filter, options);
+        async categoriesGet(page?: number, pageSize?: number, sortBy?: CategorySortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CategoryDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.categoriesGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CategoriesApi.categoriesGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -5849,11 +5927,12 @@ export const CategoriesApiFactory = function (configuration?: Configuration, bas
          * @param {CategorySortByDTO} [sortBy] Sort the categories by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the categories in this direction.
          * @param {string} [filter] Filter the categories.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        categoriesGet(page?: number, pageSize?: number, sortBy?: CategorySortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): AxiosPromise<CategoryDTOPagedResult> {
-            return localVarFp.categoriesGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(axios, basePath));
+        categoriesGet(page?: number, pageSize?: number, sortBy?: CategorySortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): AxiosPromise<CategoryDTOPagedResult> {
+            return localVarFp.categoriesGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -5923,12 +6002,13 @@ export class CategoriesApi extends BaseAPI {
      * @param {CategorySortByDTO} [sortBy] Sort the categories by this field.
      * @param {SortDirectionDTO} [sortDir] Sort the categories in this direction.
      * @param {string} [filter] Filter the categories.
+     * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof CategoriesApi
      */
-    public categoriesGet(page?: number, pageSize?: number, sortBy?: CategorySortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig) {
-        return CategoriesApiFp(this.configuration).categoriesGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(this.axios, this.basePath));
+    public categoriesGet(page?: number, pageSize?: number, sortBy?: CategorySortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig) {
+        return CategoriesApiFp(this.configuration).categoriesGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -6332,6 +6412,44 @@ export const CloudStorageApiAxiosParamCreator = function (configuration?: Config
         },
         /**
          * 
+         * @summary Set the profiles whose libraries receive the books of a cloud storage.
+         * @param {string} storageId The cloud storage id.
+         * @param {Array<string>} [requestBody] The profile ids, at least one.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        cloudstorageStoragesStorageIdProfilesPut: async (storageId: string, requestBody?: Array<string>, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'storageId' is not null or undefined
+            assertParamExists('cloudstorageStoragesStorageIdProfilesPut', 'storageId', storageId)
+            const localVarPath = `/cloudstorage/storages/{storageId}/profiles`
+                .replace(`{${"storageId"}}`, encodeURIComponent(String(storageId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(requestBody, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Scan a cloud storage for new books to import.
          * @param {string} storageId The storage id.
          * @param {*} [options] Override http request option.
@@ -6550,6 +6668,20 @@ export const CloudStorageApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Set the profiles whose libraries receive the books of a cloud storage.
+         * @param {string} storageId The cloud storage id.
+         * @param {Array<string>} [requestBody] The profile ids, at least one.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async cloudstorageStoragesStorageIdProfilesPut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageStoragesStorageIdProfilesPut(storageId, requestBody, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CloudStorageApi.cloudstorageStoragesStorageIdProfilesPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Scan a cloud storage for new books to import.
          * @param {string} storageId The storage id.
          * @param {*} [options] Override http request option.
@@ -6693,6 +6825,17 @@ export const CloudStorageApiFactory = function (configuration?: Configuration, b
          */
         cloudstorageStoragesStorageIdListDirectoriesGet(storageId: string, path?: string, options?: RawAxiosRequestConfig): AxiosPromise<Array<CloudStorageDirectoryDTO>> {
             return localVarFp.cloudstorageStoragesStorageIdListDirectoriesGet(storageId, path, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Set the profiles whose libraries receive the books of a cloud storage.
+         * @param {string} storageId The cloud storage id.
+         * @param {Array<string>} [requestBody] The profile ids, at least one.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        cloudstorageStoragesStorageIdProfilesPut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.cloudstorageStoragesStorageIdProfilesPut(storageId, requestBody, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -6852,6 +6995,19 @@ export class CloudStorageApi extends BaseAPI {
      */
     public cloudstorageStoragesStorageIdListDirectoriesGet(storageId: string, path?: string, options?: RawAxiosRequestConfig) {
         return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdListDirectoriesGet(storageId, path, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Set the profiles whose libraries receive the books of a cloud storage.
+     * @param {string} storageId The cloud storage id.
+     * @param {Array<string>} [requestBody] The profile ids, at least one.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CloudStorageApi
+     */
+    public cloudstorageStoragesStorageIdProfilesPut(storageId: string, requestBody?: Array<string>, options?: RawAxiosRequestConfig) {
+        return CloudStorageApiFp(this.configuration).cloudstorageStoragesStorageIdProfilesPut(storageId, requestBody, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -7691,10 +7847,11 @@ export const OneDriveApiAxiosParamCreator = function (configuration?: Configurat
          * 
          * @summary Redirect to the OneDrive OAuth url.
          * @param {string} [redirectUrl] The url to redirect to after the OAuth flow finished.
+         * @param {string} [userId] The profile that adds the storage. Its library receives the books of a new storage.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        cloudstorageOnedriveOauthGet: async (redirectUrl?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        cloudstorageOnedriveOauthGet: async (redirectUrl?: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/cloudstorage/onedrive/oauth`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -7709,6 +7866,10 @@ export const OneDriveApiAxiosParamCreator = function (configuration?: Configurat
 
             if (redirectUrl !== undefined) {
                 localVarQueryParameter['redirectUrl'] = redirectUrl;
+            }
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
             }
 
 
@@ -7750,11 +7911,12 @@ export const OneDriveApiFp = function(configuration?: Configuration) {
          * 
          * @summary Redirect to the OneDrive OAuth url.
          * @param {string} [redirectUrl] The url to redirect to after the OAuth flow finished.
+         * @param {string} [userId] The profile that adds the storage. Its library receives the books of a new storage.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async cloudstorageOnedriveOauthGet(redirectUrl?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageOnedriveOauthGet(redirectUrl, options);
+        async cloudstorageOnedriveOauthGet(redirectUrl?: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.cloudstorageOnedriveOauthGet(redirectUrl, userId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['OneDriveApi.cloudstorageOnedriveOauthGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -7784,11 +7946,12 @@ export const OneDriveApiFactory = function (configuration?: Configuration, baseP
          * 
          * @summary Redirect to the OneDrive OAuth url.
          * @param {string} [redirectUrl] The url to redirect to after the OAuth flow finished.
+         * @param {string} [userId] The profile that adds the storage. Its library receives the books of a new storage.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        cloudstorageOnedriveOauthGet(redirectUrl?: string, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.cloudstorageOnedriveOauthGet(redirectUrl, options).then((request) => request(axios, basePath));
+        cloudstorageOnedriveOauthGet(redirectUrl?: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<string> {
+            return localVarFp.cloudstorageOnedriveOauthGet(redirectUrl, userId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -7817,12 +7980,13 @@ export class OneDriveApi extends BaseAPI {
      * 
      * @summary Redirect to the OneDrive OAuth url.
      * @param {string} [redirectUrl] The url to redirect to after the OAuth flow finished.
+     * @param {string} [userId] The profile that adds the storage. Its library receives the books of a new storage.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof OneDriveApi
      */
-    public cloudstorageOnedriveOauthGet(redirectUrl?: string, options?: RawAxiosRequestConfig) {
-        return OneDriveApiFp(this.configuration).cloudstorageOnedriveOauthGet(redirectUrl, options).then((request) => request(this.axios, this.basePath));
+    public cloudstorageOnedriveOauthGet(redirectUrl?: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return OneDriveApiFp(this.configuration).cloudstorageOnedriveOauthGet(redirectUrl, userId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -8114,10 +8278,11 @@ export const SeriesApiAxiosParamCreator = function (configuration?: Configuratio
          * @param {SeriesSortByDTO} [sortBy] Sort the series by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the series in this direction.
          * @param {string} [filter] Filter the series.
+         * @param {string} [libraryUserId] Only include series in the library of this profile, or null for all series.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        seriesGet: async (page?: number, pageSize?: number, sortBy?: SeriesSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        seriesGet: async (page?: number, pageSize?: number, sortBy?: SeriesSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/series`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -8148,6 +8313,10 @@ export const SeriesApiAxiosParamCreator = function (configuration?: Configuratio
 
             if (filter !== undefined) {
                 localVarQueryParameter['filter'] = filter;
+            }
+
+            if (libraryUserId !== undefined) {
+                localVarQueryParameter['libraryUserId'] = libraryUserId;
             }
 
 
@@ -8355,6 +8524,82 @@ export const SeriesApiAxiosParamCreator = function (configuration?: Configuratio
         },
         /**
          * 
+         * @summary Remove a series from the library of a profile. The series and its books are kept.
+         * @param {string} seriesId The id of the series to remove.
+         * @param {string} userId The id of the profile.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        seriesSeriesIdLibraryUserIdDelete: async (seriesId: string, userId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'seriesId' is not null or undefined
+            assertParamExists('seriesSeriesIdLibraryUserIdDelete', 'seriesId', seriesId)
+            // verify required parameter 'userId' is not null or undefined
+            assertParamExists('seriesSeriesIdLibraryUserIdDelete', 'userId', userId)
+            const localVarPath = `/series/{seriesId}/library/{userId}`
+                .replace(`{${"seriesId"}}`, encodeURIComponent(String(seriesId)))
+                .replace(`{${"userId"}}`, encodeURIComponent(String(userId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Add a series to the library of a profile.
+         * @param {string} seriesId The id of the series to add.
+         * @param {string} userId The id of the profile.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        seriesSeriesIdLibraryUserIdPut: async (seriesId: string, userId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'seriesId' is not null or undefined
+            assertParamExists('seriesSeriesIdLibraryUserIdPut', 'seriesId', seriesId)
+            // verify required parameter 'userId' is not null or undefined
+            assertParamExists('seriesSeriesIdLibraryUserIdPut', 'userId', userId)
+            const localVarPath = `/series/{seriesId}/library/{userId}`
+                .replace(`{${"seriesId"}}`, encodeURIComponent(String(seriesId)))
+                .replace(`{${"userId"}}`, encodeURIComponent(String(userId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Merge all source series into the target series.
          * @param {string} seriesId The target series id.
          * @param {Array<string>} [requestBody] The source series ids.
@@ -8511,11 +8756,12 @@ export const SeriesApiFp = function(configuration?: Configuration) {
          * @param {SeriesSortByDTO} [sortBy] Sort the series by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the series in this direction.
          * @param {string} [filter] Filter the series.
+         * @param {string} [libraryUserId] Only include series in the library of this profile, or null for all series.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async seriesGet(page?: number, pageSize?: number, sortBy?: SeriesSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SeriesDTOPagedResult>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.seriesGet(page, pageSize, sortBy, sortDir, filter, options);
+        async seriesGet(page?: number, pageSize?: number, sortBy?: SeriesSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SeriesDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.seriesGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['SeriesApi.seriesGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -8587,6 +8833,34 @@ export const SeriesApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.seriesSeriesIdGet(seriesId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['SeriesApi.seriesSeriesIdGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Remove a series from the library of a profile. The series and its books are kept.
+         * @param {string} seriesId The id of the series to remove.
+         * @param {string} userId The id of the profile.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async seriesSeriesIdLibraryUserIdDelete(seriesId: string, userId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.seriesSeriesIdLibraryUserIdDelete(seriesId, userId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['SeriesApi.seriesSeriesIdLibraryUserIdDelete']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Add a series to the library of a profile.
+         * @param {string} seriesId The id of the series to add.
+         * @param {string} userId The id of the profile.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async seriesSeriesIdLibraryUserIdPut(seriesId: string, userId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.seriesSeriesIdLibraryUserIdPut(seriesId, userId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['SeriesApi.seriesSeriesIdLibraryUserIdPut']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -8669,11 +8943,12 @@ export const SeriesApiFactory = function (configuration?: Configuration, basePat
          * @param {SeriesSortByDTO} [sortBy] Sort the series by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the series in this direction.
          * @param {string} [filter] Filter the series.
+         * @param {string} [libraryUserId] Only include series in the library of this profile, or null for all series.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        seriesGet(page?: number, pageSize?: number, sortBy?: SeriesSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): AxiosPromise<SeriesDTOPagedResult> {
-            return localVarFp.seriesGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(axios, basePath));
+        seriesGet(page?: number, pageSize?: number, sortBy?: SeriesSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): AxiosPromise<SeriesDTOPagedResult> {
+            return localVarFp.seriesGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -8728,6 +9003,28 @@ export const SeriesApiFactory = function (configuration?: Configuration, basePat
          */
         seriesSeriesIdGet(seriesId: string, options?: RawAxiosRequestConfig): AxiosPromise<SeriesDTO> {
             return localVarFp.seriesSeriesIdGet(seriesId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Remove a series from the library of a profile. The series and its books are kept.
+         * @param {string} seriesId The id of the series to remove.
+         * @param {string} userId The id of the profile.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        seriesSeriesIdLibraryUserIdDelete(seriesId: string, userId: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.seriesSeriesIdLibraryUserIdDelete(seriesId, userId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Add a series to the library of a profile.
+         * @param {string} seriesId The id of the series to add.
+         * @param {string} userId The id of the profile.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        seriesSeriesIdLibraryUserIdPut(seriesId: string, userId: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.seriesSeriesIdLibraryUserIdPut(seriesId, userId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -8804,12 +9101,13 @@ export class SeriesApi extends BaseAPI {
      * @param {SeriesSortByDTO} [sortBy] Sort the series by this field.
      * @param {SortDirectionDTO} [sortDir] Sort the series in this direction.
      * @param {string} [filter] Filter the series.
+     * @param {string} [libraryUserId] Only include series in the library of this profile, or null for all series.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof SeriesApi
      */
-    public seriesGet(page?: number, pageSize?: number, sortBy?: SeriesSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig) {
-        return SeriesApiFp(this.configuration).seriesGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(this.axios, this.basePath));
+    public seriesGet(page?: number, pageSize?: number, sortBy?: SeriesSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig) {
+        return SeriesApiFp(this.configuration).seriesGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -8874,6 +9172,32 @@ export class SeriesApi extends BaseAPI {
      */
     public seriesSeriesIdGet(seriesId: string, options?: RawAxiosRequestConfig) {
         return SeriesApiFp(this.configuration).seriesSeriesIdGet(seriesId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Remove a series from the library of a profile. The series and its books are kept.
+     * @param {string} seriesId The id of the series to remove.
+     * @param {string} userId The id of the profile.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof SeriesApi
+     */
+    public seriesSeriesIdLibraryUserIdDelete(seriesId: string, userId: string, options?: RawAxiosRequestConfig) {
+        return SeriesApiFp(this.configuration).seriesSeriesIdLibraryUserIdDelete(seriesId, userId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Add a series to the library of a profile.
+     * @param {string} seriesId The id of the series to add.
+     * @param {string} userId The id of the profile.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof SeriesApi
+     */
+    public seriesSeriesIdLibraryUserIdPut(seriesId: string, userId: string, options?: RawAxiosRequestConfig) {
+        return SeriesApiFp(this.configuration).seriesSeriesIdLibraryUserIdPut(seriesId, userId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -10301,10 +10625,11 @@ export const TagsApiAxiosParamCreator = function (configuration?: Configuration)
          * @param {TagSortByDTO} [sortBy] Sort the tags by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the tags in this direction.
          * @param {string} [filter] Filter the tags.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        tagsGet: async (page?: number, pageSize?: number, sortBy?: TagSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        tagsGet: async (page?: number, pageSize?: number, sortBy?: TagSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/tags`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -10335,6 +10660,10 @@ export const TagsApiAxiosParamCreator = function (configuration?: Configuration)
 
             if (filter !== undefined) {
                 localVarQueryParameter['filter'] = filter;
+            }
+
+            if (libraryUserId !== undefined) {
+                localVarQueryParameter['libraryUserId'] = libraryUserId;
             }
 
 
@@ -10468,11 +10797,12 @@ export const TagsApiFp = function(configuration?: Configuration) {
          * @param {TagSortByDTO} [sortBy] Sort the tags by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the tags in this direction.
          * @param {string} [filter] Filter the tags.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async tagsGet(page?: number, pageSize?: number, sortBy?: TagSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TagDTOPagedResult>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.tagsGet(page, pageSize, sortBy, sortDir, filter, options);
+        async tagsGet(page?: number, pageSize?: number, sortBy?: TagSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TagDTOPagedResult>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.tagsGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['TagsApi.tagsGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -10543,11 +10873,12 @@ export const TagsApiFactory = function (configuration?: Configuration, basePath?
          * @param {TagSortByDTO} [sortBy] Sort the tags by this field.
          * @param {SortDirectionDTO} [sortDir] Sort the tags in this direction.
          * @param {string} [filter] Filter the tags.
+         * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        tagsGet(page?: number, pageSize?: number, sortBy?: TagSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig): AxiosPromise<TagDTOPagedResult> {
-            return localVarFp.tagsGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(axios, basePath));
+        tagsGet(page?: number, pageSize?: number, sortBy?: TagSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig): AxiosPromise<TagDTOPagedResult> {
+            return localVarFp.tagsGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -10613,12 +10944,13 @@ export class TagsApi extends BaseAPI {
      * @param {TagSortByDTO} [sortBy] Sort the tags by this field.
      * @param {SortDirectionDTO} [sortDir] Sort the tags in this direction.
      * @param {string} [filter] Filter the tags.
+     * @param {string} [libraryUserId] Only include books in the library of this profile, or null for all books.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof TagsApi
      */
-    public tagsGet(page?: number, pageSize?: number, sortBy?: TagSortByDTO, sortDir?: SortDirectionDTO, filter?: string, options?: RawAxiosRequestConfig) {
-        return TagsApiFp(this.configuration).tagsGet(page, pageSize, sortBy, sortDir, filter, options).then((request) => request(this.axios, this.basePath));
+    public tagsGet(page?: number, pageSize?: number, sortBy?: TagSortByDTO, sortDir?: SortDirectionDTO, filter?: string, libraryUserId?: string, options?: RawAxiosRequestConfig) {
+        return TagsApiFp(this.configuration).tagsGet(page, pageSize, sortBy, sortDir, filter, libraryUserId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -11927,10 +12259,11 @@ export const WatchlistApiAxiosParamCreator = function (configuration?: Configura
          * 
          * @summary Add a watchlist result to the library.
          * @param {string} resultId The result id.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        watchlistResultResultIdLibraryPut: async (resultId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        watchlistResultResultIdLibraryPut: async (resultId: string, userId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'resultId' is not null or undefined
             assertParamExists('watchlistResultResultIdLibraryPut', 'resultId', resultId)
             const localVarPath = `/watchlist/result/{resultId}/library`
@@ -11945,6 +12278,10 @@ export const WatchlistApiAxiosParamCreator = function (configuration?: Configura
             const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            if (userId !== undefined) {
+                localVarQueryParameter['userId'] = userId;
+            }
 
 
     
@@ -12113,11 +12450,12 @@ export const WatchlistApiFp = function(configuration?: Configuration) {
          * 
          * @summary Add a watchlist result to the library.
          * @param {string} resultId The result id.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async watchlistResultResultIdLibraryPut(resultId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BookDTO>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.watchlistResultResultIdLibraryPut(resultId, options);
+        async watchlistResultResultIdLibraryPut(resultId: string, userId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BookDTO>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.watchlistResultResultIdLibraryPut(resultId, userId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['WatchlistApi.watchlistResultResultIdLibraryPut']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -12197,11 +12535,12 @@ export const WatchlistApiFactory = function (configuration?: Configuration, base
          * 
          * @summary Add a watchlist result to the library.
          * @param {string} resultId The result id.
+         * @param {string} [userId] The profile whose library receives the book.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        watchlistResultResultIdLibraryPut(resultId: string, options?: RawAxiosRequestConfig): AxiosPromise<BookDTO> {
-            return localVarFp.watchlistResultResultIdLibraryPut(resultId, options).then((request) => request(axios, basePath));
+        watchlistResultResultIdLibraryPut(resultId: string, userId?: string, options?: RawAxiosRequestConfig): AxiosPromise<BookDTO> {
+            return localVarFp.watchlistResultResultIdLibraryPut(resultId, userId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -12273,12 +12612,13 @@ export class WatchlistApi extends BaseAPI {
      * 
      * @summary Add a watchlist result to the library.
      * @param {string} resultId The result id.
+     * @param {string} [userId] The profile whose library receives the book.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof WatchlistApi
      */
-    public watchlistResultResultIdLibraryPut(resultId: string, options?: RawAxiosRequestConfig) {
-        return WatchlistApiFp(this.configuration).watchlistResultResultIdLibraryPut(resultId, options).then((request) => request(this.axios, this.basePath));
+    public watchlistResultResultIdLibraryPut(resultId: string, userId?: string, options?: RawAxiosRequestConfig) {
+        return WatchlistApiFp(this.configuration).watchlistResultResultIdLibraryPut(resultId, userId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

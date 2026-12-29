@@ -21,8 +21,9 @@ public interface IAuthorsLogic
     /// <param name="sortBy">Sort the authors by this field.</param>
     /// <param name="sortDir">Sort the authors in this direction.</param>
     /// <param name="filter">Filter the authors.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
-    Task<PagedResult<AuthorDTO>> GetAuthorsAsync(int page, int pageSize, AuthorSortByDTO sortBy, SortDirectionDTO sortDir, string? filter);
+    Task<PagedResult<AuthorDTO>> GetAuthorsAsync(int page, int pageSize, AuthorSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null);
 
     /// <summary>
     /// Delete authors in bulk.

@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate } from "react-router-dom";
 
 import {
   AuthorNames,
@@ -19,6 +18,7 @@ import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { useApi } from "../../../shared/contexts/ApiProvider";
+import { useGoBack } from "../../../shared/hooks/useGoBack";
 import { useUserProfile } from "../../../shared/hooks/useUserProfile";
 import type { BookLocation, ReadingDocument } from "../utils/Document";
 import { openBook } from "../utils/OpenBook/ReadBook";
@@ -48,7 +48,6 @@ const BookReader = ({
   const { clients } = useApi();
   const { profile } = useUserProfile();
   const { enqueueSnackbar } = useSnackbar();
-  const navigate = useNavigate();
 
   const queryClient = useQueryClient();
   const [loaded, setLoaded] = useState<LoadedBook>();
@@ -57,7 +56,7 @@ const BookReader = ({
 
   const userId = profile?.id;
   const bookId = book.id;
-  const returnUrl = "/library/books/" + bookId;
+  const goBack = useGoBack("/library/books/" + bookId);
   const fileName =
     book.location?.fileInfo?.fileName ??
     book.location?.fileInfo?.filePath ??
@@ -184,8 +183,8 @@ const BookReader = ({
           useImage
           subtitle={loaded.error}
           onRetry={() => setAttempt((value) => value + 1)}
-          secondAction={() => navigate(returnUrl)}
-          secondActionText="Back to book"
+          secondAction={goBack}
+          secondActionText="Go back"
         />
       </FeedbackWrapper>
     );
@@ -196,7 +195,7 @@ const BookReader = ({
       <ReadingView
         title={book.title ?? "Book"}
         subtitle={ShortenAuthorNames(AuthorNames(book.authors))}
-        returnUrl={returnUrl}
+        goBack={goBack}
         book={loaded.document}
         bookPageCount={book.pageNumber ?? undefined}
         startAt={loaded.startAt}

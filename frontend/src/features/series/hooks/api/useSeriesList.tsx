@@ -3,13 +3,23 @@ import { useApi } from "../../../../shared/contexts/ApiProvider";
 
 const DEFAULT_PAGE_SIZE = 24;
 
-export const useSeriesList = (pageSize = DEFAULT_PAGE_SIZE) => {
+export const useSeriesList = (
+  libraryUserId: string | undefined,
+  pageSize = DEFAULT_PAGE_SIZE,
+) => {
   const { clients } = useApi();
 
   return useInfiniteQuery({
-    queryKey: ["series"],
+    queryKey: ["series", "library", libraryUserId],
     queryFn: async ({ pageParam = 1 }) => {
-      const { data } = await clients.series.seriesGet(pageParam, pageSize);
+      const { data } = await clients.series.seriesGet(
+        pageParam,
+        pageSize,
+        undefined,
+        undefined,
+        undefined,
+        libraryUserId,
+      );
       return data;
     },
     initialPageParam: 1,

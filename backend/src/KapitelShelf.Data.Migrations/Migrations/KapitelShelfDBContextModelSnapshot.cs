@@ -726,6 +726,36 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.ToTable("CloudStorages");
                 });
 
+            modelBuilder.Entity("KapitelShelf.Data.Models.CloudStorage.CloudStorageProfileModel", b =>
+                {
+                    b.Property<Guid>("StorageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("StorageId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CloudStorageProfiles");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.CloudStorage.CloudStorageSeriesModel", b =>
+                {
+                    b.Property<Guid>("StorageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("StorageId", "SeriesId");
+
+                    b.HasIndex("SeriesId");
+
+                    b.ToTable("CloudStorageSeries");
+                });
+
             modelBuilder.Entity("KapitelShelf.Data.Models.CloudStorage.FailedCloudFileImportModel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -810,6 +840,21 @@ namespace KapitelShelf.Data.Migrations.Migrations
                             Id = 1,
                             Completed = false
                         });
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.LibrarySeriesModel", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "SeriesId");
+
+                    b.HasIndex("SeriesId");
+
+                    b.ToTable("LibrarySeries");
                 });
 
             modelBuilder.Entity("KapitelShelf.Data.Models.LocationModel", b =>
@@ -1600,6 +1645,44 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.Navigation("Tag");
                 });
 
+            modelBuilder.Entity("KapitelShelf.Data.Models.CloudStorage.CloudStorageProfileModel", b =>
+                {
+                    b.HasOne("KapitelShelf.Data.Models.CloudStorage.CloudStorageModel", "Storage")
+                        .WithMany()
+                        .HasForeignKey("StorageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KapitelShelf.Data.Models.User.UserModel", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Storage");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.CloudStorage.CloudStorageSeriesModel", b =>
+                {
+                    b.HasOne("KapitelShelf.Data.Models.SeriesModel", "Series")
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KapitelShelf.Data.Models.CloudStorage.CloudStorageModel", "Storage")
+                        .WithMany()
+                        .HasForeignKey("StorageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Series");
+
+                    b.Navigation("Storage");
+                });
+
             modelBuilder.Entity("KapitelShelf.Data.Models.CloudStorage.FailedCloudFileImportModel", b =>
                 {
                     b.HasOne("KapitelShelf.Data.Models.FileInfoModel", "FileInfo")
@@ -1617,6 +1700,25 @@ namespace KapitelShelf.Data.Migrations.Migrations
                     b.Navigation("FileInfo");
 
                     b.Navigation("Storage");
+                });
+
+            modelBuilder.Entity("KapitelShelf.Data.Models.LibrarySeriesModel", b =>
+                {
+                    b.HasOne("KapitelShelf.Data.Models.SeriesModel", "Series")
+                        .WithMany("Libraries")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KapitelShelf.Data.Models.User.UserModel", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Series");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("KapitelShelf.Data.Models.LocationModel", b =>
@@ -1900,6 +2002,8 @@ namespace KapitelShelf.Data.Migrations.Migrations
             modelBuilder.Entity("KapitelShelf.Data.Models.SeriesModel", b =>
                 {
                     b.Navigation("Books");
+
+                    b.Navigation("Libraries");
                 });
 
             modelBuilder.Entity("KapitelShelf.Data.Models.Shelves.ShelfModel", b =>

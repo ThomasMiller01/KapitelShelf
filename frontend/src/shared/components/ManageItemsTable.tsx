@@ -44,6 +44,7 @@ declare module "@mui/x-data-grid" {
     selected: string[];
     itemName?: string;
     deleteAction?: (selectedItemIds: string[]) => void;
+    deleteDescription?: string;
     additionalActions?: AdditionalAction[];
   }
 }
@@ -61,6 +62,7 @@ export interface AdditionalAction {
 
 interface Actions {
   deleteAction?: (selectedItemIds: string[]) => void;
+  deleteDescription?: string;
   additionalActions?: AdditionalAction[];
 }
 
@@ -114,6 +116,7 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
 
   // actions
   deleteAction,
+  deleteDescription,
   additionalActions,
 
   // editing
@@ -279,6 +282,7 @@ export const ManageItemsTable: React.FC<ManageItemsTableProps> = ({
             selected,
             itemName,
             deleteAction,
+            deleteDescription,
             additionalActions,
             showQuickFilter: clientSide || filter !== undefined,
           },
@@ -311,6 +315,7 @@ const ManageItemsToolbar: React.FC<ManageItemsToolbarProps> = ({
   selected,
   itemName,
   deleteAction,
+  deleteDescription,
   additionalActions,
   showQuickFilter,
 }) => {
@@ -411,6 +416,7 @@ const ManageItemsToolbar: React.FC<ManageItemsToolbarProps> = ({
               </IconButtonWithTooltip>
               <ConfirmDialog
                 open={deleteDialogOpen}
+                description={deleteDescription}
                 onCancel={() => setDeleteDialogOpen(false)}
                 onConfirm={() => {
                   deleteAction(selected);

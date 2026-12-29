@@ -23,6 +23,7 @@ using KapitelShelf.Api.Settings;
 using KapitelShelf.Api.Tasks.CloudStorage;
 using KapitelShelf.Api.Utils;
 using KapitelShelf.Data;
+using KapitelShelf.Data.Models;
 using KapitelShelf.Data.Models.CloudStorage;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
@@ -188,8 +189,43 @@ public class CloudStoragesLogic(
         var storage = this.mapper.CloudStorageModelToCloudStorageDto(storageModel);
         storage.FailedImportsCount = await context.FailedCloudFileImports
             .CountAsync(x => x.StorageId == storageId && !x.IsIgnored);
+        storage.Profiles = await context.CloudStorageProfiles
+            .Where(x => x.StorageId == storageId)
+            .OrderBy(x => x.User.Username)
+            .Select(x => this.mapper.UserModelToUserDto(x.User))
+            .ToListAsync();
 
         return storage;
+    }
+
+    /// <inheritdoc/>
+    public async Task SetProfiles(Guid storageId, List<Guid> userIds)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        var profileIds = await context.Profiles
+            .Where(x => userIds.Contains(x.Id))
+            .Select(x => x.Id)
+            .ToListAsync();
+        if (profileIds.Count == 0)
+        {
+            throw new ArgumentException("Select at least one profile.");
+        }
+
+        if (!await context.CloudStorages.AnyAsync(x => x.Id == storageId))
+        {
+            throw new InvalidOperationException(StaticConstants.CloudStorageStorageNotFoundExceptionKey);
+        }
+
+        var current = await context.CloudStorageProfiles
+            .Where(x => x.StorageId == storageId)
+            .ToListAsync();
+
+        context.CloudStorageProfiles.RemoveRange(current.Where(x => !profileIds.Contains(x.UserId)));
+        context.CloudStorageProfiles.AddRange(profileIds
+            .Where(id => current.All(x => x.UserId != id))
+            .Select(id => new CloudStorageProfileModel { StorageId = storageId, UserId = id }));
+        await context.SaveChangesAsync();
     }
 
     /// <inheritdoc/>
@@ -227,9 +263,16 @@ public class CloudStoragesLogic(
             .Select(x => new { StorageId = x.Key, Count = x.Count() })
             .ToDictionaryAsync(x => x.StorageId, x => x.Count);
 
+        var profiles = (await context.CloudStorageProfiles
+            .OrderBy(x => x.User.Username)
+            .Select(x => new { x.StorageId, x.User })
+            .ToListAsync())
+            .ToLookup(x => x.StorageId, x => this.mapper.UserModelToUserDto(x.User));
+
         foreach (var storage in storages)
         {
             storage.FailedImportsCount = failedImportsCounts.GetValueOrDefault(storage.Id);
+            storage.Profiles = profiles[storage.Id].ToList();
         }
 
         return storages;
@@ -806,6 +849,7 @@ public class CloudStoragesLogic(
 
     /// <summary>
     /// Remember for all books with this file that it is from the storage, unless they are already linked to one.
+    /// Series that are new for the storage are added to the libraries of its profiles.
     /// </summary>
     private async Task LinkBooksToStorage(Guid storageId, string checksum)
     {
@@ -814,6 +858,32 @@ public class CloudStoragesLogic(
         await context.Locations
             .Where(x => x.CloudStorageId == null && x.FileInfo != null && x.FileInfo.Sha256 == checksum)
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.CloudStorageId, storageId));
+
+        var newSeriesIds = await context.Books
+            .Where(x => x.Location!.FileInfo!.Sha256 == checksum
+                && !context.CloudStorageSeries.Any(s => s.StorageId == storageId && s.SeriesId == x.SeriesId))
+            .Select(x => x.SeriesId)
+            .Distinct()
+            .ToListAsync();
+        if (newSeriesIds.Count == 0)
+        {
+            return;
+        }
+
+        var userIds = await context.CloudStorageProfiles
+            .Where(x => x.StorageId == storageId)
+            .Select(x => x.UserId)
+            .ToListAsync();
+        var existing = await context.LibrarySeries
+            .AsNoTracking()
+            .Where(x => newSeriesIds.Contains(x.SeriesId) && userIds.Contains(x.UserId))
+            .ToListAsync();
+
+        context.CloudStorageSeries.AddRange(newSeriesIds.Select(x => new CloudStorageSeriesModel { StorageId = storageId, SeriesId = x }));
+        context.LibrarySeries.AddRange(newSeriesIds
+            .SelectMany(seriesId => userIds.Select(userId => new LibrarySeriesModel { SeriesId = seriesId, UserId = userId }))
+            .Where(x => !existing.Any(e => e.SeriesId == x.SeriesId && e.UserId == x.UserId)));
+        await context.SaveChangesAsync();
     }
 
     /// <summary>

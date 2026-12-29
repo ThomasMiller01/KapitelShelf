@@ -20,8 +20,9 @@ public static class AuthorsQueryExtensions
     /// <param name="query">The query.</param>
     /// <param name="sortBy">Sort the authors by this field.</param>
     /// <param name="sortDir">Sort the authors in this direction.</param>
+    /// <param name="libraryUserId">Only count books in the library of this profile, or null for all books.</param>
     /// <returns>The sorted query.</returns>
-    public static IQueryable<AuthorModel> ApplySorting(this IQueryable<AuthorModel> query, AuthorSortByDTO sortBy, SortDirectionDTO sortDir)
+    public static IQueryable<AuthorModel> ApplySorting(this IQueryable<AuthorModel> query, AuthorSortByDTO sortBy, SortDirectionDTO sortDir, Guid? libraryUserId = null)
     {
         return (sortBy, sortDir) switch
         {
@@ -45,11 +46,11 @@ public static class AuthorsQueryExtensions
 
             // Total Books
             (AuthorSortByDTO.TotalBooks, SortDirectionDTO.Asc) =>
-                query.OrderBy(x => x.Books.Count())
+                query.OrderBy(x => x.Books.Count(b => libraryUserId == null || b.Book.Series!.Libraries.Any(l => l.UserId == libraryUserId)))
                      .ThenBy(x => x.UpdatedAt),
 
             (AuthorSortByDTO.TotalBooks, SortDirectionDTO.Desc) =>
-                query.OrderByDescending(x => x.Books.Count())
+                query.OrderByDescending(x => x.Books.Count(b => libraryUserId == null || b.Book.Series!.Libraries.Any(l => l.UserId == libraryUserId)))
                      .ThenByDescending(x => x.UpdatedAt),
 
             // Default

@@ -19,6 +19,7 @@ import ItemCardLayout, {
   MetadataItem,
 } from "../../../shared/components/layout/ItemCard/ItemCardLayout";
 import { useMobile } from "../../../shared/hooks/useMobile";
+import { useNotification } from "../../../shared/hooks/useNotification";
 import { FormatTimeUntil } from "../../../shared/utils/TimeUtils";
 import { LocationUrl } from "../../location/utils/LocationUtils";
 import { useAddResultToLibrary } from "../hooks/api/useAddResultToLibrary";
@@ -34,6 +35,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
 }) => {
   const { isMobile } = useMobile();
   const navigate = useNavigate();
+  const { triggerNavigate } = useNotification();
 
   const { mutateAsync: mutateAddBookToLibrary } = useAddResultToLibrary();
 
@@ -42,12 +44,19 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const onClickAddToLibrary = async (): Promise<void> => {
     setMenuOpen(false);
 
-    const bookDto = await mutateAddBookToLibrary(book);
-    if (bookDto === undefined) {
+    const result = await mutateAddBookToLibrary(book);
+    if (result === undefined) {
       return;
     }
 
-    navigate(`/library/books/${bookDto.id}`);
+    if (result.alreadyExisted) {
+      triggerNavigate({
+        operation: "Already existed, added to your library",
+        itemName: result.book.title ?? "",
+      });
+    }
+
+    navigate(`/library/books/${result.book.id}`);
   };
 
   const timeUntilRelease = FormatTimeUntil(book.releaseDate, false, "calender");

@@ -2,8 +2,9 @@ import CloseIcon from "@mui/icons-material/Close";
 import EditIcon from "@mui/icons-material/Edit";
 import { Box, Button, Chip, styled } from "@mui/material";
 import { type ReactElement } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
+import { useLibraryView } from "../../features/library";
 import {
   EditableSeriesDetails,
   useSeriesById,
@@ -13,6 +14,7 @@ import type { SeriesDTO } from "../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
 import ItemAppBar from "../../shared/components/base/ItemAppBar";
+import { useGoBack } from "../../shared/hooks/useGoBack";
 import { useMobile } from "../../shared/hooks/useMobile";
 
 const EditingBadge = styled(Chip, {
@@ -26,7 +28,9 @@ const EditSeriesDetailPage = (): ReactElement => {
     seriesId: string;
   }>();
   const { isMobile } = useMobile();
-  const navigate = useNavigate();
+  const { withView } = useLibraryView();
+  const seriesUrl = withView(`/library/series/${seriesId}`);
+  const goBack = useGoBack(seriesUrl);
 
   const { data: series, isLoading, isError, refetch } = useSeriesById(seriesId);
   const { mutateAsync: updateSeries } = useUpdateSeries();
@@ -46,15 +50,14 @@ const EditSeriesDetailPage = (): ReactElement => {
   const onUpdate = async (series: SeriesDTO): Promise<void> => {
     await updateSeries({ id: seriesId, ...series });
 
-    navigate(`/library/series/${seriesId}`);
+    goBack();
   };
 
   return (
     <Box>
       <ItemAppBar
         title={`${series.name}`}
-        backTooltip="Go back to series"
-        backUrl={`/library/series/${series.id}`}
+        fallbackUrl={seriesUrl}
         addons={[
           <EditingBadge
             key="editing"
@@ -64,8 +67,7 @@ const EditSeriesDetailPage = (): ReactElement => {
         ]}
         actions={[
           <Button
-            component={Link}
-            to={`/library/series/${series.id}`}
+            onClick={goBack}
             key="cancel"
             startIcon={<CloseIcon />}
             variant="contained"

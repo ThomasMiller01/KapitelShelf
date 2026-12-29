@@ -13,17 +13,19 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 
 import type { CloudStorageDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { IconButtonWithTooltip } from "../../../shared/components/base/IconButtonWithTooltip";
 import ItemAppBar from "../../../shared/components/base/ItemAppBar";
 import { Property } from "../../../shared/components/base/Property";
+import { ProfileAvatars } from "../../shelves/components/ShelfProfileAvatar";
 import { useCloudStorageActions } from "../hooks/useCloudStorageActions";
 import { CloudTypeToString } from "../utils/CloudStorageUtils";
 import { CloudStorageDownloadStatus } from "./CloudStorageDownloadStatus";
 import { CloudStorageHeader } from "./CloudStorageHeader";
 import { FailedImportsList } from "./FailedImportsList";
+import { StorageProfilesDialog } from "./StorageProfilesDialog";
 
 interface CloudStorageDetailsProps {
   cloudstorage: CloudStorageDTO;
@@ -44,12 +46,14 @@ export const CloudStorageDetails = ({
     onDeleted,
   });
 
+  const [profilesOpen, setProfilesOpen] = useState(false);
+  const profileNames = cloudstorage.profiles?.map((x) => x.username).join(", ");
+
   return (
     <Box>
       <ItemAppBar
         title={`${CloudTypeToString(cloudstorage.type)} Storage`}
-        backTooltip="Go to cloud storages"
-        backUrl="/settings/cloudstorages"
+        fallbackUrl="/settings/cloudstorages"
         actions={[
           <IconButtonWithTooltip
             key="delete"
@@ -93,6 +97,25 @@ export const CloudStorageDetails = ({
           )
         )}
 
+        {/* e.g. the profile was deleted */}
+        {!profileNames && (
+          <Alert
+            severity="warning"
+            action={
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => setProfilesOpen(true)}
+              >
+                Select Profiles
+              </Button>
+            }
+          >
+            No profile receives the books of this storage. New books only appear
+            under &ldquo;All books&rdquo;.
+          </Alert>
+        )}
+
         <Paper variant="outlined" sx={{ overflow: "hidden" }}>
           <CloudStorageHeader cloudstorage={cloudstorage}>
             {/* on small screens below the owner, so the name is not cut off */}
@@ -124,7 +147,7 @@ export const CloudStorageDetails = ({
           </CloudStorageHeader>
           <Divider />
           <Grid container spacing={2} sx={{ p: 2 }}>
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, md: 3 }}>
               <Property label="Directory">
                 <Stack direction="row" gap={0.5} alignItems="center">
                   <Typography sx={{ overflowWrap: "anywhere" }}>
@@ -142,12 +165,35 @@ export const CloudStorageDetails = ({
                 </Stack>
               </Property>
             </Grid>
-            <Grid size={{ xs: 6, md: 4 }}>
+            <Grid size={{ xs: 12, md: 3 }}>
+              <Property label="Adds books to">
+                <Stack direction="row" gap={0.5} alignItems="center">
+                  {profileNames ? (
+                    <ProfileAvatars
+                      users={cloudstorage.profiles ?? []}
+                      tooltip={profileNames}
+                    />
+                  ) : (
+                    <Typography>-</Typography>
+                  )}
+                  <IconButtonWithTooltip
+                    tooltip="Change Profiles"
+                    aria-label="Change Profiles"
+                    onClick={() => setProfilesOpen(true)}
+                    size="small"
+                    sx={{ my: -0.5 }}
+                  >
+                    <EditIcon fontSize="small" />
+                  </IconButtonWithTooltip>
+                </Stack>
+              </Property>
+            </Grid>
+            <Grid size={{ xs: 6, md: 3 }}>
               <Property label="Download">
                 <CloudStorageDownloadStatus cloudstorage={cloudstorage} />
               </Property>
             </Grid>
-            <Grid size={{ xs: 6, md: 4 }}>
+            <Grid size={{ xs: 6, md: 3 }}>
               <Property label="Authentication">
                 <Chip
                   size="small"
@@ -167,6 +213,12 @@ export const CloudStorageDetails = ({
         </Paper>
         <FailedImportsList storageId={cloudstorage.id ?? ""} />
         {dialogs}
+        {profilesOpen && (
+          <StorageProfilesDialog
+            cloudstorage={cloudstorage}
+            onClose={() => setProfilesOpen(false)}
+          />
+        )}
       </Stack>
     </Box>
   );

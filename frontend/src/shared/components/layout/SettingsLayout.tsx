@@ -21,6 +21,7 @@ import type { ReactElement } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth";
+import { useGoBack } from "../../hooks/useGoBack";
 import { IsBelowUrl } from "../navigation/NavigationItems";
 
 const SETTINGS_URL = "/settings";
@@ -66,6 +67,7 @@ const SettingsPages = [
 export const SettingsLayout = (): ReactElement => {
   const { pathname } = useLocation();
   const { isAdmin } = useAuth();
+  const goBack = useGoBack(SETTINGS_URL);
   const showBoth = useMediaQuery<Theme>((theme) => theme.breakpoints.up("lg"));
 
   const pages = SettingsPages.filter((x) => !x.adminOnly || isAdmin);
@@ -100,9 +102,8 @@ export const SettingsLayout = (): ReactElement => {
     <Box>
       {/* a full-width row is easier to tap than a small button */}
       <ListItemButton
-        component={Link}
-        to={SETTINGS_URL}
-        aria-label="Back to settings"
+        onClick={goBack}
+        aria-label="Go back"
         sx={{
           minHeight: 56,
           px: "20px",

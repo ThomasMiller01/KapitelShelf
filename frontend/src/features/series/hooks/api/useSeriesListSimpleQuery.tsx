@@ -14,6 +14,8 @@ interface useSeriesListSimpleQueryProps {
   pageSize?: number;
   sorting?: SortingModel;
   filter?: string | null;
+  // undefined shows all books
+  libraryUserId?: string;
 }
 
 export const useSeriesListSimpleQuery = ({
@@ -21,11 +23,12 @@ export const useSeriesListSimpleQuery = ({
   pageSize = DEFAULT_PAGE_SIZE,
   sorting,
   filter,
+  libraryUserId,
 }: useSeriesListSimpleQueryProps) => {
   const { clients } = useApi();
 
   return useQuery({
-    queryKey: ["series", page, pageSize, sorting, filter],
+    queryKey: ["series", page, pageSize, sorting, filter, libraryUserId],
     queryFn: async () => {
       const sortBy = ToSeriesSortByDTO(sorting?.field);
       const sortDir = ToSortDirectionDTO(sorting?.sort);
@@ -36,6 +39,7 @@ export const useSeriesListSimpleQuery = ({
         sortBy,
         sortDir,
         filter ?? undefined,
+        libraryUserId,
       );
       return data;
     },

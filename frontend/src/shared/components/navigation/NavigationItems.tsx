@@ -39,7 +39,7 @@ const Shelves: NavigationItem = {
   isActive: (pathname) => IsBelowUrl(pathname, SHELVES_URL),
 };
 
-const Watchlist: NavigationItem = {
+export const WatchlistItem: NavigationItem = {
   name: "Watchlist",
   icon: <TrackChangesIcon />,
   link: "/watchlist",
@@ -56,7 +56,7 @@ export const SettingsItem: NavigationItem = {
 /**
  * The main pages in the collapsed sidebar.
  */
-export const CompactNavigationItems = [Home, Library, Shelves, Watchlist];
+export const CompactNavigationItems = [Home, Library, Shelves, WatchlistItem];
 
 /**
  * The main pages on small screens, where the watchlist is part of the profile menu.
@@ -66,4 +66,4 @@ export const BottomNavigationItems = [Home, Library, Shelves, SettingsItem];
 /**
  * The main pages without the shelves, which have their own section in the open sidebar.
  */
-export const NavigationItems = [Home, Library, Watchlist];
+export const NavigationItems = [Home, Library, WatchlistItem];

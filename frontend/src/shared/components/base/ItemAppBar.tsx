@@ -11,7 +11,8 @@ import {
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import type { ReactElement, ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+
+import { useGoBack } from "../../hooks/useGoBack";
 
 const BackButtonTooltip = styled((props: TooltipProps) => (
   <Tooltip {...props} classes={{ popper: props.className }} />
@@ -22,38 +23,24 @@ const BackButtonTooltip = styled((props: TooltipProps) => (
 }));
 
 interface BackButtonProps {
-  backTooltip?: string;
-  // Defines the back button action:
-  // - undefined: go back in the navigation history
-  // - string: go to the defined url
-  backUrl?: string | undefined;
+  // only used if there is no page to go back to, e.g. after opening a link in a new tab
+  fallbackUrl?: string;
 }
 
-const BackButton = ({
-  backTooltip,
-  backUrl,
-}: BackButtonProps): ReactElement => {
-  const navigate = useNavigate();
+const BackButton = ({ fallbackUrl }: BackButtonProps): ReactElement => {
+  const goBack = useGoBack(fallbackUrl);
 
-  let backAction: () => void;
-  if (backUrl === undefined) {
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-    backAction = () => navigate(-1);
-  } else {
-    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-    backAction = () => navigate(backUrl);
-  }
-
-  const button = (
-    <IconButton edge="start" onClick={backAction} color="inherit">
-      <ArrowBackIcon sx={{ fontSize: "1.8rem" }} />
-    </IconButton>
-  );
-
-  return backTooltip ? (
-    <BackButtonTooltip title={backTooltip}>{button}</BackButtonTooltip>
-  ) : (
-    button
+  return (
+    <BackButtonTooltip title="Go back">
+      <IconButton
+        edge="start"
+        onClick={goBack}
+        color="inherit"
+        aria-label="Go back"
+      >
+        <ArrowBackIcon sx={{ fontSize: "1.8rem" }} />
+      </IconButton>
+    </BackButtonTooltip>
   );
 };
 
@@ -67,8 +54,7 @@ const ItemAppBar = ({
   title,
   addons = [],
   actions = [],
-  backTooltip = "Go back",
-  backUrl = undefined,
+  fallbackUrl,
 }: ItemAppBarProps): ReactElement => (
   <AppBar
     position="static"
@@ -76,7 +62,7 @@ const ItemAppBar = ({
     sx={{ bgcolor: "background.paper", color: "text.primary" }}
   >
     <Toolbar sx={{ py: "8px" }}>
-      <BackButton backTooltip={backTooltip} backUrl={backUrl} />
+      <BackButton fallbackUrl={fallbackUrl} />
       <Stack direction={{ xs: "column", md: "row" }} spacing={1} width="100%">
         <Typography
           variant="h6"
@@ -110,7 +96,7 @@ const ItemAppBar = ({
           </Stack>
           <Stack
             direction="row"
-            spacing={2}
+            spacing={{ xs: 0.5, sm: 2 }}
             alignItems="center"
             justifyContent={"end"}
           >

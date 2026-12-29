@@ -138,6 +138,13 @@ Reason: {1}</value>
   <data name="AiManagerCreateClientFailed_Title" xml:space="preserve">
     <value>AI provider '{0}' could not be initialized</value>
   </data>
+  <data name="BookBulkImportExisting_Message" xml:space="preserve">
+    <value>These books already existed, so they were added to your library without being changed:
+- {0}</value>
+  </data>
+  <data name="BookBulkImportExisting_Title" xml:space="preserve">
+    <value>Existing books added to your library ({0} items)</value>
+  </data>
   <data name="BookBulkImportFailed_Message" xml:space="preserve">
     <value>Some books could not be imported:
 - {0}</value>
