@@ -11,14 +11,16 @@ using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.Category;
 using KapitelShelf.Api.DTOs.Mcp;
 using KapitelShelf.Api.DTOs.Series;
+using KapitelShelf.Api.DTOs.Shelf;
 using KapitelShelf.Api.DTOs.Tag;
+using KapitelShelf.Api.Extensions;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Mappings;
 using KapitelShelf.Api.Settings;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
-namespace KapitelShelf.Api.Mcp;
+namespace KapitelShelf.Api.Mcp.Tools;
 
 /// <summary>
 /// The MCP tools to search and explore the library.
@@ -50,7 +52,7 @@ public class LibraryTools(
     /// <summary>
     /// The maximum number of items on a page.
     /// </summary>
-    public const int MaxPageSize = 50;
+    public const int MaxPageSize = 100;
 
     /// <summary>
     /// The maximum number of pages.
@@ -62,13 +64,16 @@ public class LibraryTools(
     /// </summary>
     public const int MaxQueryLength = 200;
 
-    private const int DefaultPageSize = 20;
+    internal const int DefaultPageSize = 20;
+    internal const string PageDescription = "The page to get, starting at 1.";
+    internal const string PageSizeDescription = "The number of items per page.";
+
+    // enough to find out what a book is about
+    private const int MaxDescriptionLength = 500;
 
     private const string AllBooksDescription = "Search all books in KapitelShelf, not only the library of the user. Only use it if the user asks for books outside of their library.";
     private const string NameQueryDescription = "The name to search for, typos are allowed. Leave it out to list all.";
     private const string NotInLibraryHint = "This only searched the library of the user. If they also want other books in KapitelShelf, set includeAllBooks to true.";
-    private const string PageDescription = "The page to get, starting at 1.";
-    private const string PageSizeDescription = "The number of items per page.";
 
     private readonly IBooksLogic booksLogic = booksLogic;
 
@@ -100,6 +105,7 @@ public class LibraryTools(
     /// <param name="sortBy">The field to sort by.</param>
     /// <param name="descending">Whether to sort in descending order.</param>
     /// <param name="includeAllBooks">Whether to include books outside of the library.</param>
+    /// <param name="includeDescriptions">Whether to include the descriptions.</param>
     /// <param name="page">The page.</param>
     /// <param name="pageSize">The page size.</param>
     /// <returns>The books.</returns>
@@ -115,6 +121,7 @@ public class LibraryTools(
         [Description("Default sorts by the best match if there is a query, otherwise by title. Rating is the average rating of all users.")] BookSortByDTO sortBy = BookSortByDTO.Default,
         [Description("Sort in descending order, for example to get the longest, newest or best rated books first. Has no effect on the best match.")] bool descending = false,
         [Description(AllBooksDescription)] bool includeAllBooks = false,
+        [Description("Include the beginning of each description, for example to choose categories and tags for many books without calling get_book for each of them.")] bool includeDescriptions = false,
         [Range(1, MaxPage), Description(PageDescription)] int page = 1,
         [Range(1, MaxPageSize), Description(PageSizeDescription)] int pageSize = DefaultPageSize)
     {
@@ -146,7 +153,7 @@ public class LibraryTools(
             hints.Add(NotInLibraryHint);
         }
 
-        return ToPage(books, page, pageSize, x => Mapper.BookDtoToMcpBookDto(x, GetProfileId(user)), string.Join(' ', hints));
+        return ToPage(books, page, pageSize, x => ToBook(x, GetProfileId(user), includeDescriptions), string.Join(' ', hints));
     }
 
     /// <summary>
@@ -242,7 +249,7 @@ public class LibraryTools(
         var filter = NormalizeQuery(query, nameof(query));
         var sortBy = filter is null ? AuthorSortByDTO.LastName : AuthorSortByDTO.Default;
         var authors = await this.authorsLogic.GetAuthorsAsync(page, pageSize, sortBy, SortDirectionDTO.Asc, filter, GetLibrary(user, includeAllBooks));
-        return ToPage(authors, page, pageSize, x => new McpItemDTO(Mapper.AuthorDtoToName(x), x.TotalBooks), includeAllBooks ? null : NotInLibraryHint);
+        return ToPage(authors, page, pageSize, x => new McpItemDTO(Mapper.AuthorDtoToName(x), x.TotalBooks, x.Id), includeAllBooks ? null : NotInLibraryHint);
     }
 
     /// <summary>
@@ -268,7 +275,7 @@ public class LibraryTools(
         var filter = NormalizeQuery(query, nameof(query));
         var sortBy = filter is null ? CategorySortByDTO.Name : CategorySortByDTO.Default;
         var categories = await this.categoriesLogic.GetCategoriesAsync(page, pageSize, sortBy, SortDirectionDTO.Asc, filter, GetLibrary(user, includeAllBooks));
-        return ToPage(categories, page, pageSize, x => new McpItemDTO(x.Name, x.TotalBooks), includeAllBooks ? null : NotInLibraryHint);
+        return ToPage(categories, page, pageSize, x => new McpItemDTO(x.Name, x.TotalBooks, x.Id), includeAllBooks ? null : NotInLibraryHint);
     }
 
     /// <summary>
@@ -294,7 +301,7 @@ public class LibraryTools(
         var filter = NormalizeQuery(query, nameof(query));
         var sortBy = filter is null ? TagSortByDTO.Name : TagSortByDTO.Default;
         var tags = await this.tagsLogic.GetTagsAsync(page, pageSize, sortBy, SortDirectionDTO.Asc, filter, GetLibrary(user, includeAllBooks));
-        return ToPage(tags, page, pageSize, x => new McpItemDTO(x.Name, x.TotalBooks), includeAllBooks ? null : NotInLibraryHint);
+        return ToPage(tags, page, pageSize, x => new McpItemDTO(x.Name, x.TotalBooks, x.Id), includeAllBooks ? null : NotInLibraryHint);
     }
 
     /// <summary>
@@ -322,7 +329,7 @@ public class LibraryTools(
         }
 
         var shelves = await this.shelvesLogic.GetShelvesAsync(GetProfileId(user), series);
-        return ToPage(TakePage(shelves, page, pageSize), page, pageSize, x => new McpShelfDTO(x.Id, x.Name, x.Owner.Username, x.TotalSeries, x.Description));
+        return ToPage(TakePage(shelves, page, pageSize), page, pageSize, ToShelf);
     }
 
     /// <summary>
@@ -344,7 +351,7 @@ public class LibraryTools(
         ValidatePage(page, pageSize);
 
         var series = await this.shelvesLogic.GetSeriesAsync(ParseId(shelfId, nameof(shelfId)), GetProfileId(user), page, pageSize)
-            ?? throw new McpException($"There is no shelf with the id '{shelfId}'. Use list_shelves to find the id.");
+            ?? throw UnknownShelf(shelfId);
         return ToPage(series, page, pageSize, ToItem);
     }
 
@@ -389,28 +396,19 @@ public class LibraryTools(
         return ToPage(TakePage(watchlist, page, pageSize), page, pageSize, Mapper.WatchlistDtoToMcpWatchedSeriesDto);
     }
 
-    private static McpItemDTO ToItem(SeriesDTO series) => new(series.Name, series.TotalBooks, series.Id);
-
-    private static Guid GetProfileId(ClaimsPrincipal user) =>
+    internal static Guid GetProfileId(ClaimsPrincipal user) =>
         Guid.Parse(user.FindFirstValue(AccessTokenAuthenticationHandler.ProfileClaim)!);
 
-    private static Guid? GetLibrary(ClaimsPrincipal user, bool includeAllBooks) => includeAllBooks ? null : GetProfileId(user);
-
-    private static string? NormalizeQuery(string? query, string name)
-    {
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            return null;
-        }
-
-        return query.Length <= MaxQueryLength ? query.Trim() : throw new McpException($"'{name}' must not be longer than {MaxQueryLength} characters.");
-    }
-
     // the messages of these exceptions are shown to the assistant, other exceptions are hidden
-    private static Guid ParseId(string id, string name) =>
+    internal static Guid ParseId(string id, string name) =>
         Guid.TryParse(id, out var result) ? result : throw new McpException($"'{name}' must be a valid id, but was '{id}'.");
 
-    private static void ValidatePage(int page, int pageSize)
+    internal static List<Guid> ParseIds(string[]? ids, string name) =>
+        (ids ?? []).Select(x => ParseId(x, name)).Distinct().ToList();
+
+    internal static McpException UnknownShelf(string shelfId) => new($"There is no shelf with the id '{shelfId}'. Use list_shelves to find the id.");
+
+    internal static void ValidatePage(int page, int pageSize)
     {
         if (pageSize is < 1 or > MaxPageSize)
         {
@@ -423,16 +421,40 @@ public class LibraryTools(
         }
     }
 
-    private static PagedResult<T> TakePage<T>(List<T> items, int page, int pageSize) => new()
+    internal static PagedResult<T> TakePage<T>(List<T> items, int page, int pageSize) => new()
     {
         Items = items.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
         TotalCount = items.Count,
     };
 
-    private static McpPageDTO<TResult> ToPage<T, TResult>(PagedResult<T> result, int page, int pageSize, Func<T, TResult> map, string? emptyHint = null) => new(
+    internal static McpPageDTO<TResult> ToPage<T, TResult>(PagedResult<T> result, int page, int pageSize, Func<T, TResult> map, string? emptyHint = null) => new(
         result.Items.Select(map).ToList(),
         page,
         (int)Math.Ceiling(result.TotalCount / (double)pageSize),
         result.TotalCount,
         result.TotalCount == 0 && !string.IsNullOrEmpty(emptyHint) ? emptyHint : null);
+
+    internal static McpShelfDTO ToShelf(ShelfDTO shelf) => new(shelf.Id, shelf.Name, shelf.Owner.Username, shelf.TotalSeries, shelf.Description);
+
+    private static McpBookDTO ToBook(BookDTO book, Guid profileId, bool includeDescription)
+    {
+        var result = Mapper.BookDtoToMcpBookDto(book, profileId);
+        return includeDescription && !string.IsNullOrWhiteSpace(book.Description)
+            ? result with { Description = book.Description.Shorten(MaxDescriptionLength) }
+            : result;
+    }
+
+    private static McpItemDTO ToItem(SeriesDTO series) => new(series.Name, series.TotalBooks, series.Id);
+
+    private static Guid? GetLibrary(ClaimsPrincipal user, bool includeAllBooks) => includeAllBooks ? null : GetProfileId(user);
+
+    private static string? NormalizeQuery(string? query, string name)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return null;
+        }
+
+        return query.Length <= MaxQueryLength ? query.Trim() : throw new McpException($"'{name}' must not be longer than {MaxQueryLength} characters.");
+    }
 }

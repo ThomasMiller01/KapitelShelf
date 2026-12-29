@@ -11,9 +11,8 @@ using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.AccessToken;
 using KapitelShelf.Api.DTOs.Account;
 using KapitelShelf.Api.Extensions.Services;
-using KapitelShelf.Api.Logic;
 using KapitelShelf.Api.Logic.Interfaces;
-using KapitelShelf.Api.Mcp;
+using KapitelShelf.Api.Mcp.Tools;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Data;
 using KapitelShelf.Data.Models;
@@ -21,16 +20,10 @@ using KapitelShelf.Data.Models.Shelves;
 using KapitelShelf.Data.Models.User;
 using KapitelShelf.Data.Models.Watchlists;
 using KapitelShelf.Data.Resources;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using Testcontainers.PostgreSql;
 
 namespace KapitelShelf.Api.Tests;
 
@@ -38,17 +31,29 @@ namespace KapitelShelf.Api.Tests;
 /// Exercises the access tokens and the MCP server against the real application and PostgreSQL.
 /// </summary>
 [TestFixture]
-public class McpServerTests
+public class McpServerTests : McpTestBase
 {
-    private const string SetupCode = "test-setup-code-for-the-deployment-12345";
-    private const string Password = "a long test passphrase";
-
-    private const string InitializeRequest = """
-        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}
-        """;
-
     private static readonly string[] ToolNames =
-        ["search_books", "get_book", "search_series", "list_series_books", "search_authors", "search_categories", "search_tags", "list_shelves", "list_shelf_series", "list_recently_read_books", "list_watchlist"];
+    [
+        "search_books",
+        "get_book",
+        "search_series",
+        "list_series_books",
+        "search_authors",
+        "search_categories",
+        "search_tags",
+        "list_shelves",
+        "list_shelf_series",
+        "list_recently_read_books",
+        "list_watchlist",
+        "find_duplicates",
+        "edit_books",
+        "rename_item",
+        "merge_items",
+        "create_shelf",
+        "edit_shelf",
+        "edit_shelf_series",
+    ];
 
     private static readonly string[] Volumes = ["The Hobbit", "The Silmarillion"];
 
@@ -60,78 +65,9 @@ public class McpServerTests
 
     private static readonly string[] SecondPage = ["The Silmarillion"];
 
-    private PostgreSqlContainer postgres = null!;
-    private DirectoryInfo dataDirectory = null!;
-    private WebApplicationFactory<AccountsLogic> factory = null!;
-    private HttpClient admin = null!;
-
-    private Guid profileId;
     private BookModel hobbit = null!;
     private BookModel dune = null!;
     private Guid privateShelfId;
-
-    /// <summary>
-    /// Starts the application behind a path prefix, with an administrator, two profiles and a library.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [OneTimeSetUp]
-    public async Task GlobalSetup()
-    {
-        this.postgres = new PostgreSqlBuilder("postgres:16.8").WithDatabase("kapitelshelf").Build();
-        await this.postgres.StartAsync();
-        var options = new DbContextOptionsBuilder<KapitelShelfDBContext>()
-            .UseNpgsql(this.postgres.GetConnectionString(), sql => sql.MigrationsAssembly("KapitelShelf.Data.Migrations"))
-            .Options;
-        await using (var database = new KapitelShelfDBContext(options))
-        {
-            await database.Database.MigrateAsync();
-        }
-
-        this.dataDirectory = Directory.CreateTempSubdirectory();
-        this.factory = new WebApplicationFactory<AccountsLogic>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Production");
-            builder.UseSetting("KapitelShelf:SetupCode", SetupCode);
-            builder.UseSetting("KapitelShelf:Domain", "https://books.example.com/api");
-            builder.UseSetting("KapitelShelf:FrontendDomain", "https://books.example.com");
-            builder.UseSetting("KapitelShelf:DataDir", this.dataDirectory.FullName);
-            builder.UseSetting("KapitelShelf:Database:Host", $"{this.postgres.Hostname}:{this.postgres.GetMappedPublicPort(5432)}");
-            builder.UseSetting("KapitelShelf:Database:Username", "postgres");
-            builder.UseSetting("KapitelShelf:Database:Password", "postgres");
-            builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
-        });
-
-        await this.factory.Services.GetRequiredService<IDynamicSettingsManager>().InitializeOnStartup();
-
-        this.admin = this.CreateClient();
-        await AssertStatusAsync(this.admin.PostAsJsonAsync("/setup", new SetupDTO { Username = "admin", Password = Password, Code = SetupCode }), HttpStatusCode.NoContent);
-        await LoginAsync(this.admin, "admin");
-        await this.CreateLibraryAsync();
-    }
-
-    /// <summary>
-    /// Stops the application.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [OneTimeTearDown]
-    public async Task Cleanup()
-    {
-        this.admin?.Dispose();
-        if (this.factory is not null)
-        {
-            await this.factory.DisposeAsync();
-        }
-
-        await this.postgres.DisposeAsync();
-        this.dataDirectory?.Delete(recursive: true);
-    }
-
-    /// <summary>
-    /// Turns the MCP server on before each test.
-    /// </summary>
-    /// <returns>A task.</returns>
-    [SetUp]
-    public Task SetUp() => this.SetEnabledAsync(true);
 
     /// <summary>
     /// Verifies that the MCP server is off until it is turned on.
@@ -145,7 +81,7 @@ public class McpServerTests
             await database.Settings.Where(x => x.Key == StaticConstants.DynamicSettingMcpEnabled).ExecuteDeleteAsync();
         }
 
-        var settings = this.factory.Services.GetRequiredService<IDynamicSettingsManager>();
+        var settings = this.Factory.Services.GetRequiredService<IDynamicSettingsManager>();
         await settings.InitializeOnStartup();
 
         Assert.That((await settings.GetAsync<bool>(StaticConstants.DynamicSettingMcpEnabled)).Value, Is.False);
@@ -187,7 +123,7 @@ public class McpServerTests
         }
 
         // this client is logged in
-        var response = await AssertStatusAsync(this.admin.SendAsync(request), HttpStatusCode.Unauthorized);
+        var response = await AssertStatusAsync(this.Admin.SendAsync(request), HttpStatusCode.Unauthorized);
         Assert.That(response.Headers.WwwAuthenticate.ToString(), Is.EqualTo(challenge));
     }
 
@@ -211,11 +147,11 @@ public class McpServerTests
             Assert.That(result.TimeToLive, Is.GreaterThan(TimeSpan.Zero));
             foreach (var tool in result.Tools)
             {
-                Assert.That(tool.Annotations?.ReadOnlyHint, Is.True, tool.Name);
+                Assert.That(tool.Annotations?.ReadOnlyHint, Is.Not.Null, tool.Name);
                 Assert.That(tool.OutputSchema, Is.Not.Null, tool.Name);
 
-                // some clients only support a single type
-                Assert.That(tool.InputSchema.GetRawText() + tool.OutputSchema?.GetRawText(), Does.Not.Contain("null").And.Not.Contain("\"type\":["), tool.Name);
+                // some clients only support a single type, and no references
+                Assert.That(tool.InputSchema.GetRawText() + tool.OutputSchema?.GetRawText(), Does.Not.Contain("null").And.Not.Contain("\"type\":[").And.Not.Contain("$ref"), tool.Name);
                 Assert.That(tool.InputSchema.GetProperty("properties").EnumerateObject().All(x => x.Value.TryGetProperty("description", out _)), Is.True, tool.Name);
             }
 
@@ -291,25 +227,25 @@ public class McpServerTests
         var token = await this.CreateTokenAsync(name);
         await AssertStatusAsync(this.InitializeAsync(token), HttpStatusCode.OK);
 
-        var json = await this.admin.GetStringAsync($"/access-tokens?userId={this.profileId}");
-        var listed = (await this.admin.GetFromJsonAsync<List<AccessTokenDTO>>($"/access-tokens?userId={this.profileId}"))!.Single(x => x.Name == name);
+        var json = await this.Admin.GetStringAsync($"/access-tokens?userId={this.ProfileId}");
+        var listed = (await this.Admin.GetFromJsonAsync<List<AccessTokenDTO>>($"/access-tokens?userId={this.ProfileId}"))!.Single(x => x.Name == name);
         await using var database = await this.CreateDatabaseAsync();
         var stored = await database.AccessTokens.SingleAsync(x => x.Id == listed.Id);
         Assert.Multiple(() =>
         {
             Assert.That(json, Does.Not.Contain(token).And.Not.Contain("hash").IgnoreCase);
             Assert.That(listed.Scope, Is.EqualTo(AccessTokenScopeDTO.ReadWrite));
-            Assert.That(stored.UserId, Is.EqualTo(this.profileId));
+            Assert.That(stored.UserId, Is.EqualTo(this.ProfileId));
             Assert.That(stored.TokenHash, Has.Length.EqualTo(32));
             Assert.That(stored.TokenHash, Is.Not.EqualTo(Encoding.UTF8.GetBytes(token)));
         });
 
         // other profiles do not see it
-        Assert.That(await this.admin.GetFromJsonAsync<List<AccessTokenDTO>>($"/access-tokens?userId={Guid.NewGuid()}"), Is.Empty);
+        Assert.That(await this.Admin.GetFromJsonAsync<List<AccessTokenDTO>>($"/access-tokens?userId={Guid.NewGuid()}"), Is.Empty);
 
-        await AssertStatusAsync(this.admin.DeleteAsync($"/access-tokens/{listed.Id}"), HttpStatusCode.NoContent);
+        await AssertStatusAsync(this.Admin.DeleteAsync($"/access-tokens/{listed.Id}"), HttpStatusCode.NoContent);
         await AssertStatusAsync(this.InitializeAsync(token), HttpStatusCode.Unauthorized);
-        await AssertStatusAsync(this.admin.DeleteAsync($"/access-tokens/{listed.Id}"), HttpStatusCode.NotFound);
+        await AssertStatusAsync(this.Admin.DeleteAsync($"/access-tokens/{listed.Id}"), HttpStatusCode.NotFound);
     }
 
     /// <summary>
@@ -319,9 +255,9 @@ public class McpServerTests
     [Test]
     public async Task Token_IsNotCreated_WhenInputIsInvalid()
     {
-        await AssertStatusAsync(this.admin.PostAsJsonAsync("/access-tokens", new { name = "test", scope = 0, userId = Guid.NewGuid() }), HttpStatusCode.NotFound);
-        await AssertStatusAsync(this.admin.PostAsJsonAsync("/access-tokens", new { name = " ", scope = 0, userId = this.profileId }), HttpStatusCode.BadRequest);
-        await AssertStatusAsync(this.admin.PostAsJsonAsync("/access-tokens", new { name = "test", scope = 7, userId = this.profileId }), HttpStatusCode.BadRequest);
+        await AssertStatusAsync(this.Admin.PostAsJsonAsync("/access-tokens", new { name = "test", scope = 0, userId = Guid.NewGuid() }), HttpStatusCode.NotFound);
+        await AssertStatusAsync(this.Admin.PostAsJsonAsync("/access-tokens", new { name = " ", scope = 0, userId = this.ProfileId }), HttpStatusCode.BadRequest);
+        await AssertStatusAsync(this.Admin.PostAsJsonAsync("/access-tokens", new { name = "test", scope = 7, userId = this.ProfileId }), HttpStatusCode.BadRequest);
     }
 
     /// <summary>
@@ -333,30 +269,30 @@ public class McpServerTests
     {
         var username = "reader".Unique();
         await AssertStatusAsync(
-            this.admin.PostAsJsonAsync("/accounts", new CreateAccountDTO { Username = username, Password = Password, Role = AccountRoles.User }),
+            this.Admin.PostAsJsonAsync("/accounts", new CreateAccountDTO { Username = username, Password = Password, Role = AccountRoles.User }),
             HttpStatusCode.NoContent);
-        var accountId = (await this.admin.GetFromJsonAsync<List<AccountDTO>>("/accounts"))!.Single(x => x.Username == username).Id;
+        var accountId = (await this.Admin.GetFromJsonAsync<List<AccountDTO>>("/accounts"))!.Single(x => x.Username == username).Id;
         using var reader = this.CreateClient();
         await LoginAsync(reader, username);
 
         var token = await this.CreateTokenAsync(client: reader);
-        var tokenId = (await reader.GetFromJsonAsync<List<AccessTokenDTO>>($"/access-tokens?userId={this.profileId}"))!.Single().Id;
-        Assert.That((await this.admin.GetFromJsonAsync<List<AccessTokenDTO>>($"/access-tokens?userId={this.profileId}"))!.Select(x => x.Id), Does.Not.Contain(tokenId));
-        await AssertStatusAsync(this.admin.DeleteAsync($"/access-tokens/{tokenId}"), HttpStatusCode.NotFound);
+        var tokenId = (await reader.GetFromJsonAsync<List<AccessTokenDTO>>($"/access-tokens?userId={this.ProfileId}"))!.Single().Id;
+        Assert.That((await this.Admin.GetFromJsonAsync<List<AccessTokenDTO>>($"/access-tokens?userId={this.ProfileId}"))!.Select(x => x.Id), Does.Not.Contain(tokenId));
+        await AssertStatusAsync(this.Admin.DeleteAsync($"/access-tokens/{tokenId}"), HttpStatusCode.NotFound);
         await AssertStatusAsync(this.InitializeAsync(token), HttpStatusCode.OK);
 
         // disabled
-        await this.admin.PutAsJsonAsync($"/accounts/{accountId}/disabled", new SetAccountDisabledDTO { Disabled = true });
+        await this.Admin.PutAsJsonAsync($"/accounts/{accountId}/disabled", new SetAccountDisabledDTO { Disabled = true });
         await AssertStatusAsync(this.InitializeAsync(token), HttpStatusCode.Unauthorized);
-        await this.admin.PutAsJsonAsync($"/accounts/{accountId}/disabled", new SetAccountDisabledDTO { Disabled = false });
+        await this.Admin.PutAsJsonAsync($"/accounts/{accountId}/disabled", new SetAccountDisabledDTO { Disabled = false });
         await AssertStatusAsync(this.InitializeAsync(token), HttpStatusCode.OK);
 
         // no access
-        await this.admin.PutAsJsonAsync($"/accounts/{accountId}/role", new SetAccountRoleDTO { Role = null });
+        await this.Admin.PutAsJsonAsync($"/accounts/{accountId}/role", new SetAccountRoleDTO { Role = null });
         await AssertStatusAsync(this.InitializeAsync(token), HttpStatusCode.Unauthorized);
 
         // deleted
-        await AssertStatusAsync(this.admin.DeleteAsync($"/accounts/{accountId}"), HttpStatusCode.NoContent);
+        await AssertStatusAsync(this.Admin.DeleteAsync($"/accounts/{accountId}"), HttpStatusCode.NoContent);
         await using var database = await this.CreateDatabaseAsync();
         Assert.That(await database.AccessTokens.AnyAsync(x => x.Id == tokenId), Is.False);
     }
@@ -658,7 +594,7 @@ public class McpServerTests
     /// <returns>A task.</returns>
     [TestCase("search_books", "page", 0, "'page' must be between 1 and")]
     [TestCase("search_books", "page", int.MaxValue, "'page' must be between 1 and")]
-    [TestCase("search_tags", "pageSize", 51, "'pageSize' must be between 1 and 50")]
+    [TestCase("search_tags", "pageSize", 101, "'pageSize' must be between 1 and 100")]
     [TestCase("search_books", "page", "abc", "The arguments are not valid")]
     [TestCase("search_books", "missingMetadata", "Series", "The arguments are not valid")]
     [TestCase("get_book", "bookId", "abc", "'bookId' must be a valid id")]
@@ -717,86 +653,8 @@ public class McpServerTests
         });
     }
 
-    private static HttpRequestMessage CreateInitializeRequest()
-    {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/mcp")
-        {
-            Content = new StringContent(InitializeRequest, Encoding.UTF8, "application/json"),
-        };
-        request.Headers.Accept.ParseAdd("application/json, text/event-stream");
-        return request;
-    }
-
-    private static async Task<JsonElement> CallAsync(McpClient client, string tool, Dictionary<string, object?>? arguments = null)
-    {
-        var result = await client.CallToolAsync(tool, arguments);
-        var text = result.Content.OfType<TextContentBlock>().Single().Text;
-        Assert.That(result.IsError, Is.Not.True, text);
-
-        // clients can use either of them
-        Assert.Multiple(() =>
-        {
-            Assert.That(JsonElement.DeepEquals(JsonElement.Parse(text), result.StructuredContent!.Value), Is.True);
-            Assert.That(text, Does.Not.Contain("\\u").And.Not.Contain(":null"));
-        });
-        return result.StructuredContent!.Value;
-    }
-
-    private static List<string?> GetNames(JsonElement page) => page.GetProperty("items").EnumerateArray()
-        .Select(x => (x.TryGetProperty("title", out var title) ? title : x.GetProperty("name")).GetString())
-        .ToList();
-
-    private static async Task LoginAsync(HttpClient client, string username)
-    {
-        var response = await AssertStatusAsync(client.PostAsJsonAsync("/auth/login", new LoginDTO { Username = username, Password = Password }), HttpStatusCode.NoContent);
-
-        // the cookie belongs to the public path, which the reverse proxy strips
-        client.DefaultRequestHeaders.Add("Cookie", response.Headers.GetValues("Set-Cookie").Single().Split(';')[0]);
-    }
-
-    private static async Task<HttpResponseMessage> AssertStatusAsync(Task<HttpResponseMessage> request, HttpStatusCode status)
-    {
-        var response = await request;
-        Assert.That(response.StatusCode, Is.EqualTo(status), await response.Content.ReadAsStringAsync());
-        return response;
-    }
-
-    private HttpClient CreateClient() => this.factory.CreateDefaultClient(new Uri("https://books.example.com"));
-
-    private async Task<HttpResponseMessage> InitializeAsync(string token)
-    {
-        using var client = this.CreateClient();
-        using var request = CreateInitializeRequest();
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        return await client.SendAsync(request);
-    }
-
-    private Task<McpClient> ConnectAsync(string token) => McpClient.CreateAsync(new HttpClientTransport(
-        new HttpClientTransportOptions
-        {
-            Endpoint = new Uri("https://books.example.com/mcp"),
-            TransportMode = HttpTransportMode.StreamableHttp,
-            AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = $"Bearer {token}" },
-        },
-        this.CreateClient(),
-        ownsHttpClient: true));
-
-    private async Task<string> CreateTokenAsync(string name = "test", HttpClient? client = null)
-    {
-        var request = new CreateAccessTokenDTO { Name = name, Scope = AccessTokenScopeDTO.ReadWrite, UserId = this.profileId };
-        var response = await AssertStatusAsync((client ?? this.admin).PostAsJsonAsync("/access-tokens", request), HttpStatusCode.OK);
-        return (await response.Content.ReadFromJsonAsync<CreatedAccessTokenDTO>())!.Token;
-    }
-
-    private Task SetEnabledAsync(bool enabled) => this.factory.Services
-        .GetRequiredService<IDynamicSettingsManager>()
-        .SetAsync(StaticConstants.DynamicSettingMcpEnabled, enabled);
-
-    private Task<KapitelShelfDBContext> CreateDatabaseAsync() => this.factory.Services
-        .GetRequiredService<IDbContextFactory<KapitelShelfDBContext>>()
-        .CreateDbContextAsync();
-
-    private async Task CreateLibraryAsync()
+    /// <inheritdoc/>
+    protected override async Task CreateLibraryAsync()
     {
         var profile = new UserModel { Username = "reader" };
         var otherProfile = new UserModel { Username = "other" };
@@ -868,7 +726,7 @@ public class McpServerTests
         database.WatchlistResults.Add(new WatchlistResultModel { Series = middleEarth, Title = "Die Gefährten", Volume = 3, LocationUrl = "https://example.com/book", ReleaseDate = "2030-01-31", Authors = ["J. R. R. Tolkien"] });
         await database.SaveChangesAsync();
 
-        this.profileId = profile.Id;
+        this.ProfileId = profile.Id;
         this.privateShelfId = privateShelf.Id;
     }
 }

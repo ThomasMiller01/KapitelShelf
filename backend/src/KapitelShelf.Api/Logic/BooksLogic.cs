@@ -2,6 +2,7 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using System.Globalization;
 using System.Linq.Expressions;
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.Ai;
@@ -52,6 +53,9 @@ public class BooksLogic(
     ICategoriesLogic categoriesLogic,
     ITagsLogic tagsLogic) : IBooksLogic
 {
+    private const int MaxShownTextLength = 100;
+    private const string BookSavepoint = "book";
+
     private readonly IDbContextFactory<KapitelShelfDBContext> dbContextFactory = dbContextFactory;
 
     private readonly Mapper mapper = mapper;
@@ -559,6 +563,94 @@ public class BooksLogic(
     }
 
     /// <inheritdoc/>
+    public async Task<BookEditsResultDTO> EditBooksAsync(IReadOnlyList<BookEditDTO> edits, bool preview = false)
+    {
+        ArgumentNullException.ThrowIfNull(edits);
+
+        var succeeded = new List<EditedBookDTO>();
+        var failed = new List<FailedBookEditDTO>();
+        var created = new List<string>();
+        var previousSeriesIds = new HashSet<Guid>();
+        List<string> removedSeries;
+
+        await using (var context = await this.dbContextFactory.CreateDbContextAsync())
+        {
+            // a preview does the same as the real edit, but is not committed
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            foreach (var (edit, bookId) in edits.SelectMany(x => x.BookIds.Distinct(), (edit, bookId) => (edit, bookId)))
+            {
+                context.ChangeTracker.Clear();
+                await transaction.CreateSavepointAsync(BookSavepoint);
+
+                var bookCreated = new List<string>();
+                try
+                {
+                    var book = !Guid.TryParse(bookId, out var id)
+                        ? null
+                        : await context.Books
+                            .Include(x => x.Series)
+                            .Include(x => x.Authors)
+                                .ThenInclude(x => x.Author)
+                            .Include(x => x.Categories)
+                                .ThenInclude(x => x.Category)
+                            .Include(x => x.Tags)
+                                .ThenInclude(x => x.Tag)
+                            .AsSplitQuery()
+                            .FirstOrDefaultAsync(x => x.Id == id);
+                    if (book is null)
+                    {
+                        failed.Add(new FailedBookEditDTO(bookId, "There is no book with this id."));
+                        continue;
+                    }
+
+                    if (edit.Title is not null
+                        && edit.Title.Trim() != book.Title
+                        && (await GetDuplicatesAsync(context, new BookDTO { Id = book.Id, Title = edit.Title.Trim() })).Count > 0)
+                    {
+                        failed.Add(new FailedBookEditDTO(bookId, $"Another book already has the title '{edit.Title.Trim()}'."));
+                        continue;
+                    }
+
+                    var previousSeriesId = book.SeriesId;
+                    var changes = await EditBookAsync(context, book, edit, bookCreated);
+
+                    succeeded.Add(new EditedBookDTO(book.Id, book.Title, changes));
+                    created.AddRange(bookCreated);
+                    if (book.SeriesId != previousSeriesId)
+                    {
+                        previousSeriesIds.Add(previousSeriesId);
+                    }
+                }
+                catch (DbUpdateException)
+                {
+                    await transaction.RollbackToSavepointAsync(BookSavepoint);
+                    failed.Add(new FailedBookEditDTO(bookId, "The book was changed by someone else at the same time. Try again."));
+                }
+            }
+
+            removedSeries = await context.Series
+                .Where(x => previousSeriesIds.Contains(x.Id) && !x.Books.Any())
+                .OrderBy(x => x.Name)
+                .Select(x => x.Name)
+                .ToListAsync();
+
+            if (!preview)
+            {
+                await transaction.CommitAsync();
+            }
+        }
+
+        if (!preview && succeeded.Any(x => x.Changes.Count > 0))
+        {
+            // remove everything without books
+            await this.CleanupDatabase();
+        }
+
+        return new BookEditsResultDTO(preview, succeeded, failed, created, removedSeries);
+    }
+
+    /// <inheritdoc/>
     public async Task<BookDTO?> DeleteBookAsync(Guid bookId)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
@@ -843,6 +935,190 @@ public class BooksLogic(
         return this.mapper.ReadingBookModelToReadingBookDto(readingBook);
     }
 
+    private static async Task<List<string>> EditBookAsync(KapitelShelfDBContext context, BookModel book, BookEditDTO edit, List<string> created)
+    {
+        var changes = new List<string>();
+        EditDetails(book, edit, changes);
+
+        var previousSeriesId = book.SeriesId;
+        if (edit.SeriesName is not null)
+        {
+            await EditSeriesAsync(context, book, edit.SeriesName.Trim(), changes, created);
+        }
+
+        if (edit.Authors is not null)
+        {
+            await EditAuthorsAsync(context, book, edit.Authors, changes, created);
+        }
+
+        await EditCategoriesAsync(context, book, edit, changes, created);
+        await EditTagsAsync(context, book, edit, changes, created);
+
+        if (changes.Count > 0)
+        {
+            book.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync();
+        }
+
+        if (book.SeriesId != previousSeriesId)
+        {
+            await context.InheritLibrariesAsync([previousSeriesId], book.SeriesId);
+        }
+
+        return changes;
+    }
+
+    private static void EditDetails(BookModel book, BookEditDTO edit, List<string> changes)
+    {
+        var title = edit.Title?.Trim();
+        if (title is not null && title != book.Title)
+        {
+            changes.Add($"title: {book.Title} -> {title}");
+            book.Title = title;
+        }
+
+        var description = edit.Description?.Trim();
+        if (description is not null && description != book.Description)
+        {
+            changes.Add($"description: {ShowText(book.Description)} -> {ShowText(description)}");
+            book.Description = description;
+        }
+
+        if (edit.SeriesNumber is not null && edit.SeriesNumber != book.SeriesNumber)
+        {
+            changes.Add($"seriesNumber: {book.SeriesNumber} -> {edit.SeriesNumber}");
+            book.SeriesNumber = edit.SeriesNumber.Value;
+        }
+
+        if (edit.PageCount is not null && edit.PageCount != book.PageNumber)
+        {
+            changes.Add($"pageCount: {ShowText(book.PageNumber?.ToString(CultureInfo.InvariantCulture))} -> {edit.PageCount}");
+            book.PageNumber = edit.PageCount;
+            book.IsPageNumberEstimated = false;
+        }
+
+        var releaseDate = Mapper.ToDateOnly(book.ReleaseDate);
+        if (edit.ReleaseDate is not null && edit.ReleaseDate != releaseDate)
+        {
+            changes.Add($"releaseDate: {ShowText(releaseDate?.ToString("O", CultureInfo.InvariantCulture))} -> {edit.ReleaseDate.Value.ToString("O", CultureInfo.InvariantCulture)}");
+            book.ReleaseDate = edit.ReleaseDate.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        }
+    }
+
+    private static string ShowText(string? text) => string.IsNullOrWhiteSpace(text) ? "(none)" : text.Shorten(MaxShownTextLength);
+
+    // The names of existing items are found in any case, so that "litrpg" does not become a second tag next to "LitRPG".
+    private static async Task EditSeriesAsync(KapitelShelfDBContext context, BookModel book, string name, List<string> changes, List<string> created)
+    {
+        var series = await context.Series
+            .FilterByExactName(name)
+            .FirstOrDefaultAsync();
+        if (series is null)
+        {
+            series = new SeriesModel { Name = name };
+            context.Series.Add(series);
+            created.Add($"series: {name}");
+        }
+        else if (series.Id == book.SeriesId)
+        {
+            return;
+        }
+
+        changes.Add($"series: {book.Series?.Name} -> {series.Name}");
+        book.Series = series;
+        book.SeriesId = series.Id;
+    }
+
+    private static async Task EditAuthorsAsync(KapitelShelfDBContext context, BookModel book, IReadOnlyList<string> authors, List<string> changes, List<string> created)
+    {
+        var names = new List<(string FirstName, string LastName)>();
+        foreach (var author in authors.Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            // the full name can be split differently, depending on where it came from
+            var existing = await context.Authors
+                .FilterByExactName(author)
+                .FirstOrDefaultAsync();
+            if (existing is null)
+            {
+                created.Add($"author: {author}");
+            }
+
+            names.Add(existing is null ? Mapper.SplitName(author) : (existing.FirstName, existing.LastName));
+        }
+
+        var previous = book.Authors.OrderBy(x => x.Position).Select(x => x.Author).ToList();
+        var models = await GetOrCreateAuthorsAsync(context, names);
+        if (previous.Select(x => x.Id).SequenceEqual(models.Select(x => x.Id)))
+        {
+            return;
+        }
+
+        changes.Add($"authors: {ShowAuthors(previous)} -> {ShowAuthors(models)}");
+        SetAuthors(book, models);
+    }
+
+    private static string ShowAuthors(List<AuthorModel> authors) =>
+        authors.Count == 0 ? "(none)" : string.Join(", ", authors.Select(x => $"{x.FirstName} {x.LastName}".Trim()));
+
+    private static async Task EditCategoriesAsync(KapitelShelfDBContext context, BookModel book, BookEditDTO edit, List<string> changes, List<string> created)
+    {
+        foreach (var name in NormalizeNames(edit.RemoveCategories))
+        {
+            foreach (var category in book.Categories.Where(x => IsSame(x.Category.Name, name)).ToList())
+            {
+                book.Categories.Remove(category);
+                changes.Add($"category: -{category.Category.Name}");
+            }
+        }
+
+        foreach (var name in NormalizeNames(edit.AddCategories).Where(name => !book.Categories.Any(x => IsSame(x.Category.Name, name))))
+        {
+            var category = await context.Categories
+                .FilterByExactName(name)
+                .FirstOrDefaultAsync();
+            if (category is null)
+            {
+                category = new CategoryModel { Name = name };
+                created.Add($"category: {name}");
+            }
+
+            book.Categories.Add(new BookCategoryModel { Category = category });
+            changes.Add($"category: +{category.Name}");
+        }
+    }
+
+    private static async Task EditTagsAsync(KapitelShelfDBContext context, BookModel book, BookEditDTO edit, List<string> changes, List<string> created)
+    {
+        foreach (var name in NormalizeNames(edit.RemoveTags))
+        {
+            foreach (var tag in book.Tags.Where(x => IsSame(x.Tag.Name, name)).ToList())
+            {
+                book.Tags.Remove(tag);
+                changes.Add($"tag: -{tag.Tag.Name}");
+            }
+        }
+
+        foreach (var name in NormalizeNames(edit.AddTags).Where(name => !book.Tags.Any(x => IsSame(x.Tag.Name, name))))
+        {
+            var tag = await context.Tags
+                .FilterByExactName(name)
+                .FirstOrDefaultAsync();
+            if (tag is null)
+            {
+                tag = new TagModel { Name = name };
+                created.Add($"tag: {name}");
+            }
+
+            book.Tags.Add(new BookTagModel { Tag = tag });
+            changes.Add($"tag: +{tag.Name}");
+        }
+    }
+
+    private static List<string> NormalizeNames(IReadOnlyList<string>? names) =>
+        (names ?? []).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    private static bool IsSame(string first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+
     private static HashSet<string> AuthorNames(IEnumerable<(string FirstName, string LastName)> authors) =>
         authors
             .Select(x => $"{x.FirstName} {x.LastName}".Trim())
@@ -943,6 +1219,32 @@ public class BooksLogic(
         return unknownAuthor.Count == 1 ? unknownAuthor[0].Book : null;
     }
 
+    private static async Task<IList<BookModel>> GetDuplicatesAsync(KapitelShelfDBContext context, BookDTO book)
+    {
+        var localUrl = book.Location?.Url;
+
+#pragma warning disable CS8602 // Dereference of a possibly null reference.
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
+#pragma warning disable CA1304 // Specify CultureInfo
+#pragma warning disable CA1311 // Specify a culture or use an invariant version
+        return await context.Books
+            .AsNoTracking()
+            .Include(x => x.Location)
+                .ThenInclude(x => x.FileInfo)
+            .Include(x => x.Authors)
+                .ThenInclude(x => x.Author)
+            .AsSingleQuery()
+            .Where(x =>
+                (x.Title.ToLower() == book.Title.ToLower() ||
+                (localUrl != null && x.Location.Url == localUrl)) &&
+                x.Id != book.Id)
+            .ToListAsync();
+#pragma warning restore CA1311 // Specify a culture or use an invariant version
+#pragma warning restore CA1304 // Specify CultureInfo
+#pragma warning restore CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
+#pragma warning restore CS8602 // Dereference of a possibly null reference.
+    }
+
     private async Task<BookModel?> FindBookAsync(Expression<Func<BookModel, bool>> predicate)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
@@ -969,28 +1271,7 @@ public class BooksLogic(
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
-        var localUrl = book.Location?.Url;
-
-#pragma warning disable CS8602 // Dereference of a possibly null reference.
-#pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
-#pragma warning disable CA1304 // Specify CultureInfo
-#pragma warning disable CA1311 // Specify a culture or use an invariant version
-        return await context.Books
-            .AsNoTracking()
-            .Include(x => x.Location)
-                .ThenInclude(x => x.FileInfo)
-            .Include(x => x.Authors)
-                .ThenInclude(x => x.Author)
-            .AsSingleQuery()
-            .Where(x =>
-                (x.Title.ToLower() == book.Title.ToLower() ||
-                (localUrl != null && x.Location.Url == localUrl)) &&
-                x.Id != book.Id)
-            .ToListAsync();
-#pragma warning restore CA1311 // Specify a culture or use an invariant version
-#pragma warning restore CA1304 // Specify CultureInfo
-#pragma warning restore CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
-#pragma warning restore CS8602 // Dereference of a possibly null reference.
+        return await GetDuplicatesAsync(context, book);
     }
 
     private async Task<BookDTO> CreateBookFromFile(BookParsingResult parsingResult, IFormFile file, Guid? userId)

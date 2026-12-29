@@ -4,6 +4,7 @@ import React from "react";
 
 import type { ObjectSettingsDTO } from "../../../../lib/api/KapitelShelf.Api/index.ts";
 import { useUpdateSetting } from "../../hooks/api/useUpdateSetting";
+import type { EnableConfirmation } from "./BooleanSetting";
 import { BooleanSetting } from "./BooleanSetting";
 import { EnumSetting } from "./EnumSetting";
 import { ListStringAsBoolean } from "./ListStringAsBoolean";
@@ -20,7 +21,7 @@ interface BaseSettingItemProps {
 
 type SettingItemProps = BaseSettingItemProps &
   (
-    | { type: "boolean" }
+    | { type: "boolean"; confirmEnable?: EnableConfirmation }
     | { type: "string"; placeholder?: string; secret?: boolean }
     | { type: "enum"; options?: Array<{ value: string; label: ReactNode }> }
     | {
@@ -59,7 +60,9 @@ export const SettingItem: React.FC<SettingItemProps> = (props) => {
       enabled={enabled}
       wideControl={props.type !== "boolean"}
     >
-      {props.type === "boolean" && <BooleanSetting {...control} />}
+      {props.type === "boolean" && (
+        <BooleanSetting {...control} confirmEnable={props.confirmEnable} />
+      )}
       {props.type === "enum" && (
         <EnumSetting {...control} options={props.options} />
       )}

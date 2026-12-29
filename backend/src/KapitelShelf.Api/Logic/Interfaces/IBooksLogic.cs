@@ -79,6 +79,14 @@ public interface IBooksLogic
     Task<BookDTO?> UpdateBookAsync(Guid bookId, BookDTO bookDto);
 
     /// <summary>
+    /// Edit only some metadata of one or more books. A book that fails does not affect the others.
+    /// </summary>
+    /// <param name="edits">The validated edits.</param>
+    /// <param name="preview">Whether to only return what would change, without saving it.</param>
+    /// <returns>The edited and failed books.</returns>
+    Task<BookEditsResultDTO> EditBooksAsync(IReadOnlyList<BookEditDTO> edits, bool preview = false);
+
+    /// <summary>
     /// Deletes a book by its id.
     /// </summary>
     /// <param name="bookId">The id of the book to delete.</param>

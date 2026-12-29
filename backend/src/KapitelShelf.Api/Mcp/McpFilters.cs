@@ -2,7 +2,11 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using System.Security.Claims;
 using System.Text.Json;
+using KapitelShelf.Api.Logic.Interfaces;
+using KapitelShelf.Api.Mcp.Tools;
+using KapitelShelf.Api.Resources;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -32,6 +36,42 @@ public static class McpFilters
     };
 
     /// <summary>
+    /// Only show the tools that work with the token of the client and the settings.
+    /// </summary>
+    /// <param name="next">The next handler.</param>
+    /// <returns>The handler.</returns>
+    public static McpRequestHandler<ListToolsRequestParams, ListToolsResult> HideForbiddenTools(McpRequestHandler<ListToolsRequestParams, ListToolsResult> next) => async (request, cancellationToken) =>
+    {
+        var result = await next(request, cancellationToken);
+        var allowDeletes = await AreDeletesAllowedAsync(request.Services);
+        result.Tools = [.. result.Tools.Where(x => IsAllowed(x, request.User) && (allowDeletes || !IsDelete(x)))];
+        return result;
+    };
+
+    /// <summary>
+    /// Reject tools that change data if the token is read-only, and tools that delete data if an administrator did not allow it.
+    /// </summary>
+    /// <param name="next">The next handler.</param>
+    /// <returns>The handler.</returns>
+    public static McpRequestHandler<CallToolRequestParams, CallToolResult> RejectForbiddenTools(McpRequestHandler<CallToolRequestParams, CallToolResult> next) => async (request, cancellationToken) =>
+    {
+        if (request.MatchedPrimitive is McpServerTool tool)
+        {
+            if (!IsAllowed(tool.ProtocolTool, request.User))
+            {
+                throw new McpException("The access token is read-only. To change data, the user has to create a token with read and write access in the KapitelShelf settings.");
+            }
+
+            if (IsDelete(tool.ProtocolTool) && !await AreDeletesAllowedAsync(request.Services))
+            {
+                throw new McpException("Deleting is turned off. An administrator can allow it in the MCP settings of KapitelShelf.");
+            }
+        }
+
+        return await next(request, cancellationToken);
+    };
+
+    /// <summary>
     /// Explain invalid arguments, so that an assistant can correct them. By default, unknown arguments are ignored
     /// and the other errors do not mention the arguments.
     /// </summary>
@@ -50,9 +90,22 @@ public static class McpFilters
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException)
         {
-            throw new McpException($"The arguments are not valid. Check the types and allowed values in the input schema of '{request.Params?.Name}'.", ex);
+            var path = ex is JsonException { Path: { Length: > 1 } jsonPath } ? $" at '{jsonPath}'" : string.Empty;
+            throw new McpException($"The arguments are not valid{path}. Check the types and allowed values in the input schema of '{request.Params?.Name}'.", ex);
         }
     };
+
+    // tools count as changing data, unless they say otherwise
+    private static bool IsAllowed(Tool tool, ClaimsPrincipal? user) =>
+        tool.Annotations?.ReadOnlyHint == true || AccessTokenAuthenticationHandler.CanWrite(user);
+
+    private static bool IsDelete(Tool tool) => tool.Name == DeleteTools.DeleteItemsName;
+
+    private static async Task<bool> AreDeletesAllowedAsync(IServiceProvider? services)
+    {
+        var settings = services!.GetRequiredService<IDynamicSettingsManager>();
+        return (await settings.GetAsync<bool>(StaticConstants.DynamicSettingMcpAllowDeletes)).Value;
+    }
 
     private static void ValidateArgumentNames(Tool tool, ICollection<string> arguments)
     {

@@ -51,8 +51,9 @@ See the [AI Quickstart](../ai.md) for the setup.
 
 ## MCP Server
 
-This setting is under **Settings** > **Advanced** > **MCP**.
+These settings are under **Settings** > **Advanced** > **MCP**.
 
 | Setting           | Default | Description                                                                                             |
 | ----------------- | ------- | ------------------------------------------------------------------------------------------------------- |
 | Enable MCP server | `false` | Let users connect AI assistants to their library. See [Connect an AI Assistant](./mcp.md). |
+| Allow deleting    | `false` | Let AI assistants delete books, their files, and other data after asking the user. See [Delete Books and Other Data](./mcp.md#delete-books-and-other-data). |

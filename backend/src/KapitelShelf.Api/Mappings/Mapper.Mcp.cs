@@ -84,5 +84,5 @@ public sealed partial class Mapper
     internal static string AuthorDtoToName(AuthorDTO dto) => $"{dto.FirstName} {dto.LastName}".Trim();
 
     // Release dates are stored as midnight in the time zone of the user, for example 22:00 UTC on the previous day.
-    private static DateOnly? ToDateOnly(DateTime? date) => date is null ? null : DateOnly.FromDateTime(date.Value.AddHours(12));
+    internal static DateOnly? ToDateOnly(DateTime? date) => date is null ? null : DateOnly.FromDateTime(date.Value.AddHours(12));
 }
