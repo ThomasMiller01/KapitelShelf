@@ -35,6 +35,11 @@ public class AccessTokenAuthenticationHandler(
     public const string ProfileClaim = "kapitelshelf:profile";
 
     /// <summary>
+    /// The claim with the id of the token.
+    /// </summary>
+    public const string TokenClaim = "kapitelshelf:token";
+
+    /// <summary>
     /// The claim with the scope of the token.
     /// </summary>
     public const string ScopeClaim = "kapitelshelf:scope";
@@ -62,6 +67,7 @@ public class AccessTokenAuthenticationHandler(
         var identity = new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, accessToken.AccountId.ToString()),
+                new Claim(TokenClaim, accessToken.Id.ToString()),
                 new Claim(ProfileClaim, accessToken.UserId.ToString()),
                 new Claim(ScopeClaim, accessToken.Scope.ToString()),
             ],
@@ -70,9 +76,11 @@ public class AccessTokenAuthenticationHandler(
     }
 
     /// <inheritdoc/>
-    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
     {
-        this.Response.Headers.WWWAuthenticate = Bearer;
-        return base.HandleChallengeAsync(properties);
+        // tell clients whether the token is missing or not valid
+        var result = await this.HandleAuthenticateOnceSafeAsync();
+        await base.HandleChallengeAsync(properties);
+        this.Response.Headers.WWWAuthenticate = result.Failure is null ? Bearer : $"{Bearer} error=\"invalid_token\"";
     }
 }

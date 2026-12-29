@@ -18,7 +18,6 @@ using KapitelShelf.Api.Logic.MetadataScraper;
 using KapitelShelf.Api.Logic.Storage;
 using KapitelShelf.Api.Logic.WatchlistScraper;
 using KapitelShelf.Api.Mappings;
-using KapitelShelf.Api.Mcp;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Api.Settings;
 using KapitelShelf.Api.Tasks;
@@ -113,7 +112,7 @@ builder.Services.AddDbContextFactory<KapitelShelfDBContext>(options => options.U
 builder.Services.AddKapitelShelfAuthentication(settings, builder.Environment);
 
 // mcp server
-builder.Services.AddKapitelShelfMcp();
+builder.Services.AddKapitelShelfMcp(settings);
 
 // mapper
 builder.Services.AddSingleton<Mapper>();
@@ -224,6 +223,7 @@ app.UseAppCookies();
 app.UseAuthentication();
 app.UseCsrfProtection();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseMcpSetting();
 
 app.MapControllers();

@@ -10,13 +10,16 @@ using System.Text.Json;
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.AccessToken;
 using KapitelShelf.Api.DTOs.Account;
+using KapitelShelf.Api.Extensions.Services;
 using KapitelShelf.Api.Logic;
 using KapitelShelf.Api.Logic.Interfaces;
+using KapitelShelf.Api.Mcp;
 using KapitelShelf.Api.Resources;
 using KapitelShelf.Data;
 using KapitelShelf.Data.Models;
 using KapitelShelf.Data.Models.Shelves;
 using KapitelShelf.Data.Models.User;
+using KapitelShelf.Data.Models.Watchlists;
 using KapitelShelf.Data.Resources;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -45,7 +48,7 @@ public class McpServerTests
         """;
 
     private static readonly string[] ToolNames =
-        ["search_books", "get_book", "search_series", "list_series_books", "search_authors", "search_categories", "search_tags", "list_shelves", "list_shelf_series"];
+        ["search_books", "get_book", "search_series", "list_series_books", "search_authors", "search_categories", "search_tags", "list_shelves", "list_shelf_series", "list_recently_read_books", "list_watchlist"];
 
     private static readonly string[] Volumes = ["The Hobbit", "The Silmarillion"];
 
@@ -90,6 +93,7 @@ public class McpServerTests
             builder.UseEnvironment("Production");
             builder.UseSetting("KapitelShelf:SetupCode", SetupCode);
             builder.UseSetting("KapitelShelf:Domain", "https://books.example.com/api");
+            builder.UseSetting("KapitelShelf:FrontendDomain", "https://books.example.com");
             builder.UseSetting("KapitelShelf:DataDir", this.dataDirectory.FullName);
             builder.UseSetting("KapitelShelf:Database:Host", $"{this.postgres.Hostname}:{this.postgres.GetMappedPublicPort(5432)}");
             builder.UseSetting("KapitelShelf:Database:Username", "postgres");
@@ -168,12 +172,13 @@ public class McpServerTests
     /// Verifies that the server only accepts valid access tokens, not even the login cookie.
     /// </summary>
     /// <param name="authorization">The authorization header.</param>
+    /// <param name="challenge">The expected challenge.</param>
     /// <returns>A task.</returns>
-    [TestCase(null)]
-    [TestCase("Bearer")]
-    [TestCase("Bearer unknown")]
-    [TestCase("Basic YWRtaW46YWRtaW4=")]
-    public async Task Server_RejectsInvalidTokens(string? authorization)
+    [TestCase(null, "Bearer")]
+    [TestCase("Bearer", "Bearer")]
+    [TestCase("Bearer unknown", "Bearer error=\"invalid_token\"")]
+    [TestCase("Basic YWRtaW46YWRtaW4=", "Bearer")]
+    public async Task Server_RejectsInvalidTokens(string? authorization, string challenge)
     {
         using var request = CreateInitializeRequest();
         if (authorization is not null)
@@ -183,7 +188,65 @@ public class McpServerTests
 
         // this client is logged in
         var response = await AssertStatusAsync(this.admin.SendAsync(request), HttpStatusCode.Unauthorized);
-        Assert.That(response.Headers.WwwAuthenticate.ToString(), Is.EqualTo("Bearer"));
+        Assert.That(response.Headers.WwwAuthenticate.ToString(), Is.EqualTo(challenge));
+    }
+
+    /// <summary>
+    /// Verifies what assistants learn about the server and its tools before they use them.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Server_DescribesItselfAndItsTools()
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var result = await client.ListToolsAsync(new ListToolsRequestParams());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(client.ServerInfo!.Name, Is.EqualTo("kapitelshelf"));
+            Assert.That(client.ServerInfo!.Version, Does.Match(@"^\d+\.\d+\.\d+$"));
+            Assert.That(client.ServerInstructions, Does.Contain("library"));
+            Assert.That(result.Tools.Select(x => x.Name), Is.Ordered);
+            Assert.That(result.TimeToLive, Is.GreaterThan(TimeSpan.Zero));
+            foreach (var tool in result.Tools)
+            {
+                Assert.That(tool.Annotations?.ReadOnlyHint, Is.True, tool.Name);
+                Assert.That(tool.OutputSchema, Is.Not.Null, tool.Name);
+
+                // some clients only support a single type
+                Assert.That(tool.InputSchema.GetRawText() + tool.OutputSchema?.GetRawText(), Does.Not.Contain("null").And.Not.Contain("\"type\":["), tool.Name);
+                Assert.That(tool.InputSchema.GetProperty("properties").EnumerateObject().All(x => x.Value.TryGetProperty("description", out _)), Is.True, tool.Name);
+            }
+
+            var pageSize = result.Tools.Single(x => x.Name == "search_books").InputSchema.GetProperty("properties").GetProperty("pageSize");
+            Assert.That(pageSize.GetProperty("maximum").GetInt32(), Is.EqualTo(LibraryTools.MaxPageSize));
+        });
+    }
+
+    /// <summary>
+    /// Verifies that a token cannot flood the server, and does not affect other tokens.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Server_LimitsRequests()
+    {
+        var token = await this.CreateTokenAsync();
+
+        // the time window can restart in between
+        var responses = new List<HttpResponseMessage>();
+        for (var i = 0; i <= McpExtensions.RequestsPerMinute * 2 && responses.LastOrDefault()?.StatusCode != HttpStatusCode.TooManyRequests; i++)
+        {
+            responses.Add(await this.InitializeAsync(token));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(responses, Has.Count.GreaterThan(McpExtensions.RequestsPerMinute));
+            Assert.That(responses[^1].StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+            Assert.That(responses[^1].Headers.RetryAfter, Is.Not.Null);
+        });
+        await AssertStatusAsync(this.InitializeAsync(await this.CreateTokenAsync()), HttpStatusCode.OK);
     }
 
     /// <summary>
@@ -347,6 +410,122 @@ public class McpServerTests
     }
 
     /// <summary>
+    /// Verifies that the metadata filters only match full names.
+    /// </summary>
+    /// <param name="argument">The argument.</param>
+    /// <param name="value">The name.</param>
+    /// <param name="expected">The titles of the books.</param>
+    /// <returns>A task.</returns>
+    [TestCase("author", "j. r. r. tolkien", new[] { "The Hobbit", "The Silmarillion" })]
+    [TestCase("author", "Tolkien", new string[0])]
+    [TestCase("category", "Fantasy", new[] { "The Hobbit" })]
+    [TestCase("category", "Fantas_", new string[0])]
+    [TestCase("category", "%", new string[0])]
+    [TestCase("tag", "desert", new[] { "Dune" })]
+    public async Task SearchBooks_FiltersByNames(string argument, string value, string[] expected)
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var result = await CallAsync(client, "search_books", new() { [argument] = value, ["includeAllBooks"] = true });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(GetNames(result), Is.EqualTo(expected));
+            Assert.That(result.TryGetProperty("hint", out _), Is.EqualTo(expected.Length == 0));
+        });
+    }
+
+    /// <summary>
+    /// Verifies the sorting. Books without a value are always last.
+    /// </summary>
+    /// <param name="sortBy">The field.</param>
+    /// <param name="descending">Whether to sort in descending order.</param>
+    /// <param name="expected">The first title.</param>
+    /// <returns>A task.</returns>
+    [TestCase("Pages", true, "The Hobbit")]
+    [TestCase("Release", true, "Dune")]
+    [TestCase("Rating", true, "The Hobbit")]
+    [TestCase("Default", true, "The Silmarillion")]
+    [TestCase("Author", false, "Dune")]
+    public async Task SearchBooks_Sorts(string sortBy, bool descending, string expected)
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var result = await CallAsync(client, "search_books", new() { ["sortBy"] = sortBy, ["descending"] = descending, ["includeAllBooks"] = true });
+
+        Assert.That(GetNames(result)[0], Is.EqualTo(expected));
+    }
+
+    /// <summary>
+    /// Verifies that an empty result in the library explains how to find other books.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Search_ExplainsLibrary_WhenNothingIsFound()
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var result = await CallAsync(client, "search_books", new() { ["query"] = "arrakis" });
+
+        Assert.That(result.GetProperty("hint").GetString(), Does.Contain("spelling").And.Contain("includeAllBooks"));
+    }
+
+    /// <summary>
+    /// Verifies that release dates do not shift by a day because of the time zone.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task SearchBooks_ReturnsLocalReleaseDate()
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var result = await CallAsync(client, "search_books", new() { ["query"] = "dune", ["includeAllBooks"] = true });
+
+        Assert.That(result.GetProperty("items")[0].GetProperty("releaseDate").GetString(), Is.EqualTo("1965-08-01"));
+    }
+
+    /// <summary>
+    /// Verifies that only the reading history of the profile is returned.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ListRecentlyReadBooks_ReturnsOwnBooks()
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var result = await CallAsync(client, "list_recently_read_books");
+
+        var book = result.GetProperty("items").EnumerateArray().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(book.GetProperty("title").GetString(), Is.EqualTo("The Hobbit"));
+            Assert.That(book.GetProperty("seriesName").GetString(), Is.EqualTo("Middle-earth"));
+            Assert.That(book.GetProperty("ownRating").GetInt32(), Is.EqualTo(9));
+        });
+    }
+
+    /// <summary>
+    /// Verifies that only the watchlist of the profile is returned, with the new volumes.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ListWatchlist_ReturnsNewVolumes()
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var result = await CallAsync(client, "list_watchlist");
+
+        var series = result.GetProperty("items").EnumerateArray().Single();
+        var volume = series.GetProperty("newVolumes").EnumerateArray().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(series.GetProperty("seriesName").GetString(), Is.EqualTo("Middle-earth"));
+            Assert.That(volume.GetProperty("title").GetString(), Is.EqualTo("Die Gefährten"));
+            Assert.That(volume.GetProperty("releaseDate").GetString(), Is.EqualTo("2030-01-31"));
+        });
+    }
+
+    /// <summary>
     /// Verifies the filter for missing metadata.
     /// </summary>
     /// <param name="missing">The missing metadata.</param>
@@ -407,10 +586,12 @@ public class McpServerTests
             Assert.That(book.GetProperty("seriesName").GetString(), Is.EqualTo("Middle-earth"));
             Assert.That(book.GetProperty("categories")[0].GetString(), Is.EqualTo("Fantasy"));
             Assert.That(result.GetProperty("description").GetString(), Is.EqualTo("There and back again."));
-            Assert.That(result.GetProperty("averageRating").GetInt32(), Is.EqualTo(7));
-            Assert.That(result.GetProperty("ownRating").GetInt32(), Is.EqualTo(9));
+            Assert.That(book.GetProperty("averageRating").GetInt32(), Is.EqualTo(7));
+            Assert.That(book.GetProperty("ownRating").GetInt32(), Is.EqualTo(9));
             Assert.That(result.GetProperty("ownNotes").GetString(), Is.EqualTo("My notes"));
             Assert.That(result.GetProperty("inLibrary").GetBoolean(), Is.True);
+            Assert.That(result.GetProperty("url").GetString(), Is.EqualTo($"https://books.example.com/library/books/{this.hobbit.Id}"));
+            Assert.That(book.TryGetProperty("releaseDate", out _), Is.False);
             Assert.That(result.GetRawText(), Does.Not.Contain("Private notes"));
         });
 
@@ -482,7 +663,9 @@ public class McpServerTests
     [TestCase("search_books", "missingMetadata", "Series", "The arguments are not valid")]
     [TestCase("get_book", "bookId", "abc", "'bookId' must be a valid id")]
     [TestCase("get_book", "bookId", "6c3f7c0e-6d3f-4d27-93f3-111111111111", "There is no book with the id")]
-    [TestCase("get_book", "id", "abc", "The arguments are not valid")]
+    [TestCase("get_book", "id", "abc", "Unknown arguments: id. 'get_book' accepts: bookId.")]
+    [TestCase("search_books", "title", "Dune", "Unknown arguments: title. 'search_books' accepts: query,")]
+    [TestCase("search_books", "sortBy", "Price", "The arguments are not valid")]
     [TestCase("list_shelves", "seriesId", "6c3f7c0e-6d3f-4d27-93f3-111111111111", "There is no series with the id")]
     [TestCase("list_shelf_series", "shelfId", "abc", "'shelfId' must be a valid id")]
     [TestCase("list_series_books", "seriesId", "6c3f7c0e-6d3f-4d27-93f3-111111111111", "There is no series with the id")]
@@ -501,6 +684,39 @@ public class McpServerTests
         });
     }
 
+    /// <summary>
+    /// Verifies that clients can still send null for optional arguments.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task OptionalArguments_CanBeNull()
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var result = await CallAsync(client, "search_books", new() { ["query"] = null, ["author"] = null, ["missingMetadata"] = null });
+
+        Assert.That(GetNames(result), Is.EqualTo(Volumes));
+    }
+
+    /// <summary>
+    /// Verifies that long search terms and missing arguments are explained.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task InvalidInput_ExplainsLimits()
+    {
+        await using var client = await this.ConnectAsync(await this.CreateTokenAsync());
+
+        var missing = await client.CallToolAsync("get_book");
+        var tooLong = await client.CallToolAsync("search_books", new Dictionary<string, object?> { ["query"] = new string('a', LibraryTools.MaxQueryLength + 1) });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(missing.Content.OfType<TextContentBlock>().Single().Text, Does.Contain("Missing arguments: bookId."));
+            Assert.That(tooLong.Content.OfType<TextContentBlock>().Single().Text, Does.Contain("'query' must not be longer than 200"));
+        });
+    }
+
     private static HttpRequestMessage CreateInitializeRequest()
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/mcp")
@@ -516,7 +732,14 @@ public class McpServerTests
         var result = await client.CallToolAsync(tool, arguments);
         var text = result.Content.OfType<TextContentBlock>().Single().Text;
         Assert.That(result.IsError, Is.Not.True, text);
-        return JsonElement.Parse(text);
+
+        // clients can use either of them
+        Assert.Multiple(() =>
+        {
+            Assert.That(JsonElement.DeepEquals(JsonElement.Parse(text), result.StructuredContent!.Value), Is.True);
+            Assert.That(text, Does.Not.Contain("\\u").And.Not.Contain(":null"));
+        });
+        return result.StructuredContent!.Value;
     }
 
     private static List<string?> GetNames(JsonElement page) => page.GetProperty("items").EnumerateArray()
@@ -608,7 +831,7 @@ public class McpServerTests
         {
             Title = "Dune",
             Description = "Spice on Arrakis.",
-            ReleaseDate = new DateTime(1965, 8, 1, 0, 0, 0, DateTimeKind.Utc),
+            ReleaseDate = new DateTime(1965, 7, 31, 22, 0, 0, DateTimeKind.Utc), // midnight in Germany
             Series = new SeriesModel { Name = "Dune Saga" },
             SeriesNumber = 1,
             Authors = [new BookAuthorModel { Author = new AuthorModel { FirstName = "Frank", LastName = "Herbert" } }],
@@ -636,6 +859,13 @@ public class McpServerTests
                 ],
             },
             privateShelf);
+        database.ReadingBooks.AddRange(
+            new ReadingBooksModel { Book = this.hobbit, User = profile, LastReadAt = DateTime.UtcNow },
+            new ReadingBooksModel { Book = this.dune, User = otherProfile, LastReadAt = DateTime.UtcNow });
+        database.Watchlist.AddRange(
+            new WatchlistModel { Series = middleEarth, User = profile },
+            new WatchlistModel { Series = this.dune.Series!, User = otherProfile });
+        database.WatchlistResults.Add(new WatchlistResultModel { Series = middleEarth, Title = "Die Gefährten", Volume = 3, LocationUrl = "https://example.com/book", ReleaseDate = "2030-01-31", Authors = ["J. R. R. Tolkien"] });
         await database.SaveChangesAsync();
 
         this.profileId = profile.Id;

@@ -5,11 +5,13 @@ Connect an AI assistant such as Claude Code or Codex to KapitelShelf, then searc
 - "Which fantasy books do I have?"
 - "List the books of the Middle-earth series in order."
 - "What is on my shelf 'Read next'?"
+- "What should I read next, based on my ratings?"
+- "Are there new volumes of the series I watch?"
 - "Which of my books have no category or no tags?"
 
 KapitelShelf uses the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) for this. Assistants can only read data. They cannot change anything or read the contents of your books.
 
-> ⚠️ The assistant sends the library data it reads to its AI provider, for example Anthropic or OpenAI. This includes titles, descriptions, shelves, and the ratings and notes of your profile.
+> ⚠️ The assistant sends the library data it reads to its AI provider, for example Anthropic or OpenAI. This includes titles, descriptions, shelves, and the ratings, notes, reading history and watchlist of your profile.
 
 ## 1. Turn On the MCP Server
 
@@ -70,17 +72,19 @@ Authorization: Bearer YOUR_TOKEN
 
 ## What the Assistant Can Do
 
-| Tool                | Description                                                                                                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search_books`      | Search or list books. Can also find books without a category, tag, author, description, cover, release date, or page number.                  |
-| `get_book`          | Get the details of a book, including your own rating and notes.                                                                                |
-| `search_series`     | Search or list series.                                                                                                                         |
-| `list_series_books` | List the books in a series.                                                                                                                    |
-| `search_authors`    | Search or list authors.                                                                                                                        |
-| `search_categories` | Search or list categories.                                                                                                                     |
-| `search_tags`       | Search or list tags.                                                                                                                           |
-| `list_shelves`      | List your own shelves and the ones shared with you, or only those with a certain series.                                                       |
-| `list_shelf_series` | List the series on a shelf.                                                                                                                    |
+| Tool                       | Description                                                                                                                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_books`             | Search, filter and sort books, for example by author, category, tag, rating or release date. Can also find books without a category, tag, author, description, cover, release date, or page number. |
+| `get_book`                 | Get the full description of a book, its location, your own notes, and a link to it.                                                                                                                 |
+| `search_series`            | Search or list series.                                                                                                                                                                              |
+| `list_series_books`        | List the books in a series.                                                                                                                                                                         |
+| `search_authors`           | Search or list authors.                                                                                                                                                                             |
+| `search_categories`        | Search or list categories.                                                                                                                                                                          |
+| `search_tags`              | Search or list tags.                                                                                                                                                                                |
+| `list_shelves`             | List your own shelves and the ones shared with you, or only those with a certain series.                                                                                                            |
+| `list_shelf_series`        | List the series on a shelf.                                                                                                                                                                         |
+| `list_recently_read_books` | List the books you last opened in the [book reader](./book-reader.md).                                                                                                                              |
+| `list_watchlist`           | List the series on your [watchlist](./watchlist.md) and their new volumes.                                                                                                                   |
 
 Searches only include the [library](./library-and-search.md#your-library) of the profile of the token. [Shelves](./shelves.md) always include all their series. Ask for "all books in KapitelShelf" to include the others. Long lists are split into pages with up to 50 entries.
 
@@ -101,5 +105,6 @@ Changing your password does not revoke your tokens.
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Error 401                     | The token is missing, wrong, or revoked, or your account is disabled. Create a new token and connect the assistant again.                           |
 | Error 403                     | The MCP server is turned off. Ask an administrator to [turn it on](#1-turn-on-the-mcp-server).                                                      |
+| Error 429                     | The assistant sent more than 300 requests in a minute. Wait a minute and try again.                                                                 |
 | Error 404, or no connection   | Check that the address points to the API and ends with `/mcp`. With a [reverse proxy](../https.md), it usually contains `/api`.                     |
 | The assistant misses books    | They are not in the library of the profile. Ask it to include all books.                                                                            |

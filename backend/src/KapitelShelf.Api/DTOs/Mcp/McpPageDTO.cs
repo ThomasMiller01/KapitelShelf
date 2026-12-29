@@ -2,6 +2,8 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using System.ComponentModel;
+
 namespace KapitelShelf.Api.DTOs.Mcp;
 
 /// <summary>
@@ -12,4 +14,10 @@ namespace KapitelShelf.Api.DTOs.Mcp;
 /// <param name="Page">The page number, starting at 1.</param>
 /// <param name="TotalPages">The number of pages.</param>
 /// <param name="TotalCount">The number of items on all pages.</param>
-public record McpPageDTO<T>(IReadOnlyList<T> Items, int Page, int TotalPages, int TotalCount);
+/// <param name="Hint">What to try next, if nothing was found.</param>
+public record McpPageDTO<T>(
+    IReadOnlyList<T> Items,
+    int Page,
+    int TotalPages,
+    [property: Description("The number of items on all pages.")] int TotalCount,
+    [property: Description("What to try next, if nothing was found.")] string? Hint = null);
