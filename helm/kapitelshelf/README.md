@@ -2,7 +2,7 @@
 
 KapitelShelf helm chart for deploying the KapitelShelf application stack, including optional PostgreSQL database support. Provides a flexible setup for both self-contained and external database configurations.
 
-![Version: 0.6.0](https://img.shields.io/badge/Version-0.6.0-informational?style=flat-square) 
+![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) 
 
 **Homepage:** <https://github.com/ThomasMiller01/KapitelShelf>
 
@@ -117,7 +117,7 @@ The bundled deployment imports English, German, and Russian on first startup and
 |-----|------|---------|-------------|
 | api.image.pullPolicy | string | `"IfNotPresent"` | Docker [imagePullPolicy](https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images) |
 | api.image.repository | string | `"thomasmiller01/kapitelshelf-api"` | Docker image repository |
-| api.image.tag | string | `"0.6.0"` | Docker image tag |
+| api.image.tag | string | `"0.7.0"` | Docker image tag |
 | api.ingress.annotations | object | `{}` | Additional annotations<br /> e.g. `cert-manager.io/cluster-issuer: "letsencrypt-prod"` |
 | api.ingress.enabled | bool | `false` | Whether to enable an ingress resource for the api |
 | api.ingress.host | string | `nil` | Hostname for the api ingress<br /> e.g. `"api.example.com"` |
@@ -145,7 +145,7 @@ The bundled deployment imports English, German, and Russian on first startup and
 |-----|------|---------|-------------|
 | frontend.image.pullPolicy | string | `"IfNotPresent"` | Docker [imagePullPolicy](https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images) |
 | frontend.image.repository | string | `"thomasmiller01/kapitelshelf-frontend"` | Docker image repository |
-| frontend.image.tag | string | `"0.6.0"` | Docker image tag |
+| frontend.image.tag | string | `"0.7.0"` | Docker image tag |
 | frontend.ingress.annotations | object | `{}` | Additional annotations<br /> e.g. `cert-manager.io/cluster-issuer: "letsencrypt-prod"` |
 | frontend.ingress.enabled | bool | `false` | Whether to enable an ingress resource for the frontend |
 | frontend.ingress.host | string | `nil` | Hostname for the frontend ingress<br /> e.g. `"frontend.example.com"` |
@@ -210,10 +210,10 @@ The bundled deployment imports English, German, and Russian on first startup and
 | wiktapi.externalBaseUrl | string | `nil` | Base URL of an existing self-hosted WiktApi instance. Used when bundled WiktApi is disabled. |
 | wiktapi.image.pullPolicy | string | `"IfNotPresent"` | Docker image pull policy |
 | wiktapi.image.repository | string | `"thomasmiller01/kapitelshelf-wiktapi"` | WiktApi server image repository |
-| wiktapi.image.tag | string | `"0.6.0"` | WiktApi server image tag |
+| wiktapi.image.tag | string | `"0.7.0"` | WiktApi server image tag |
 | wiktapi.initImage.pullPolicy | string | `"IfNotPresent"` | Docker image pull policy for the importer |
 | wiktapi.initImage.repository | string | `"thomasmiller01/kapitelshelf-wiktapi-init"` | WiktApi importer image repository |
-| wiktapi.initImage.tag | string | `"0.6.0"` | WiktApi importer image tag |
+| wiktapi.initImage.tag | string | `"0.7.0"` | WiktApi importer image tag |
 | wiktapi.initResources.limits | object | `{"cpu":"1","memory":"2Gi"}` | Dictionary importer resource limits |
 | wiktapi.initResources.requests | object | `{"cpu":"500m","memory":"1Gi"}` | Dictionary importer resource requests |
 | wiktapi.persistence.size | string | `"50Gi"` | Storage for the dictionary database and initial import files |
