@@ -11,7 +11,11 @@ import FancyText from "../../shared/components/FancyText";
 import { useMobile } from "../../shared/hooks/useMobile";
 import { useNotification } from "../../shared/hooks/useNotification";
 import type { ImportResultDTO } from "../../lib/api/KapitelShelf.Api/api";
-import { BookFileTypes } from "../../shared/utils/FileTypesUtils";
+import {
+  BookFilePickerTypes,
+  BookFileTypeNames,
+  BookFileTypes,
+} from "../../shared/utils/FileTypesUtils";
 
 const ImportBookPage = (): ReactElement => {
   const { isMobile } = useMobile();
@@ -126,6 +130,8 @@ const ImportBookPage = (): ReactElement => {
       >
         <FileUploadDropzone
           accept={BookFileTypes}
+          pickerAccept={BookFilePickerTypes}
+          acceptNames={BookFileTypeNames}
           height="100%"
           onFilesChange={onImport}
         />
