@@ -22,6 +22,7 @@ import { ViewProfilePage } from "./pages/profile/ViewProfilePage";
 import SearchResultsPage from "./pages/SearchResultsPage";
 import EditSeriesDetailPage from "./pages/series/EditSeriesDetailPage";
 import SeriesDetailPage from "./pages/series/SeriesDetailPage";
+import { AboutPage } from "./pages/settings/AboutPage";
 import { AccountsPage } from "./pages/settings/AccountsPage";
 import { CloudStorageDetailPage } from "./pages/settings/CloudStorageDetailPage";
 import { CloudStoragesPage } from "./pages/settings/CloudStoragesPage";
@@ -108,7 +109,7 @@ const AppRoutes = (): ReactElement | null => {
                 element: <SettingsLayout />,
                 children: [
                   {
-                    index: true,
+                    path: "general",
                     element: (
                       <RequireAdmin>
                         <SettingsPage />
@@ -123,6 +124,7 @@ const AppRoutes = (): ReactElement | null => {
                       </RequireAdmin>
                     ),
                   },
+                  { path: "about", element: <AboutPage /> },
                   {
                     path: "tasks",
                     element: <TasksPage />,

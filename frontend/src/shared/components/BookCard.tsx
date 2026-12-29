@@ -9,6 +9,7 @@ import {
   AuthorNames,
   ShortenAuthorNames,
 } from "../../features/authors/utils/AuthorUtils";
+import { useLibraryView } from "../../features/library/hooks/useLibraryView";
 import { LocationTypeToString } from "../../features/location/utils/LocationUtils";
 import type { ItemCardType } from "./layout/ItemCard/ItemCardLayout";
 import ItemCardLayout, { MetadataItem } from "./layout/ItemCard/ItemCardLayout";
@@ -33,6 +34,7 @@ const BookCard = ({
   small = false,
 }: BookCardProps): ReactElement => {
   const { isMobile } = useMobile();
+  const { withView } = useLibraryView();
 
   return (
     <ItemCardLayout
@@ -40,7 +42,7 @@ const BookCard = ({
       small={small}
       title={book.title}
       description={book.description}
-      link={`/library/books/${book.id}`}
+      link={withView(`/library/books/${book.id}`)}
       onClick={onClick}
       image={CoverUrl(book)}
       fallbackImage={bookCover}

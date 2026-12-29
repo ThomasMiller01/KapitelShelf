@@ -29,13 +29,16 @@ public class CategoriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextF
 #pragma warning restore IDE0052 // Remove unread private members
 
     /// <inheritdoc/>
-    public async Task<PagedResult<CategoryDTO>> GetCategoriesAsync(int page, int pageSize, CategorySortByDTO sortBy, SortDirectionDTO sortDir, string? filter)
+    public async Task<PagedResult<CategoryDTO>> GetCategoriesAsync(int page, int pageSize, CategorySortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
         var query = context.Categories
             .AsNoTracking()
-            .Include(x => x.Books)
+
+            // only include the books in the library
+            .Include(x => x.Books.Where(b => libraryUserId == null || b.Book.Series!.Libraries.Any(l => l.UserId == libraryUserId)))
+            .InLibrary(libraryUserId)
 
             // apply filter if it is set
             .FilterByCategoryQuery(filter)
@@ -45,7 +48,7 @@ public class CategoriesLogic(IDbContextFactory<KapitelShelfDBContext> dbContextF
         // or if a specific sorting is requested
         if (filter is null || sortBy != CategorySortByDTO.Default)
         {
-            query = query.ApplySorting(sortBy, sortDir);
+            query = query.ApplySorting(sortBy, sortDir, libraryUserId);
         }
 
         var items = await query

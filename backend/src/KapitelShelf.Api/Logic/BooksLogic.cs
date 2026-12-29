@@ -2,6 +2,7 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using System.Linq.Expressions;
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.Ai;
 using KapitelShelf.Api.DTOs.Book;
@@ -16,6 +17,7 @@ using KapitelShelf.Api.DTOs.Series;
 using KapitelShelf.Api.DTOs.Tag;
 using KapitelShelf.Api.Extensions;
 using KapitelShelf.Api.Extensions.Query;
+using KapitelShelf.Api.Logic.Exceptions;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.MetadataScraper;
 using KapitelShelf.Api.Logic.Interfaces.Storage;
@@ -96,7 +98,7 @@ public class BooksLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<PagedResult<BookDTO>> GetBooksAsync(int page, int pageSize, BookSortByDTO sortBy, SortDirectionDTO sortDir, string? filter)
+    public async Task<PagedResult<BookDTO>> GetBooksAsync(int page, int pageSize, BookSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
         context.ChangeTracker.LazyLoadingEnabled = false;
@@ -125,6 +127,7 @@ public class BooksLogic(
 #pragma warning restore CS8602 // Dereference of a possibly null reference.
             .AsSingleQuery()
 
+            .InLibrary(libraryUserId)
             .FilterBySearchtermQuery(filter)
             .SortBySearchtermQuery(filter);
 
@@ -190,6 +193,13 @@ public class BooksLogic(
             book.UserMetadata = book.UserMetadata
                 .OrderByDescending(x => x.UserId == userId ? 1 : -1)
                 .ToList();
+
+            book.Libraries = await context.LibrarySeries
+                .AsNoTracking()
+                .Where(x => x.Series.Books.Any(b => b.Id == bookId))
+                .OrderBy(x => x.User.Username)
+                .Select(x => this.mapper.UserModelToUserDto(x.User))
+                .ToListAsync();
         }
 
         // mark book as visited for user
@@ -199,7 +209,7 @@ public class BooksLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<PagedResult<BookDTO>> Search(string searchterm, int page, int pageSize)
+    public async Task<PagedResult<BookDTO>> Search(string searchterm, int page, int pageSize, Guid? libraryUserId = null)
     {
         if (string.IsNullOrWhiteSpace(searchterm))
         {
@@ -224,6 +234,7 @@ public class BooksLogic(
                 .ThenInclude(x => x.Location)
 #pragma warning restore CS8602 // Dereference of a possibly null reference.
 
+            .InLibrary(libraryUserId)
             .FilterBySearchtermQuery(searchterm);
 
         var items = await query
@@ -248,7 +259,7 @@ public class BooksLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<BookDTO?> CreateBookAsync(CreateBookDTO createBookDTO, bool allowDuplicate = false)
+    public async Task<BookDTO?> CreateBookAsync(CreateBookDTO createBookDTO, bool allowDuplicate = false, Guid? userId = null)
     {
         if (createBookDTO is null)
         {
@@ -256,9 +267,16 @@ public class BooksLogic(
         }
 
         // check for duplicate books
-        if (!allowDuplicate && (await this.GetDuplicatesAsync(this.mapper.CreateBookDtoToBookDto(createBookDTO))).Any())
+        if (!allowDuplicate)
         {
-            throw new InvalidOperationException(StaticConstants.DuplicateExceptionKey);
+            var newBook = this.mapper.CreateBookDtoToBookDto(createBookDTO);
+            var duplicates = await this.GetDuplicatesAsync(newBook);
+            if (duplicates.Count > 0)
+            {
+                throw new DuplicateBookException(
+                    duplicates.Select(this.mapper.BookModelToBookDto).ToList(),
+                    this.mapper.BookModelToBookDtoNullable(FindMatch(newBook, duplicates)));
+            }
         }
 
         if (createBookDTO.Series is null)
@@ -353,6 +371,12 @@ public class BooksLogic(
 
         context.Books.Add(book);
         await context.SaveChangesAsync();
+
+        if (userId is not null)
+        {
+            await context.AddSeriesToLibraryAsync(series.Id, userId.Value);
+        }
+
         await transaction.CommitAsync();
 
         return this.mapper.BookModelToBookDto(book);
@@ -422,6 +446,7 @@ public class BooksLogic(
         SetAuthors(book, await GetOrCreateAuthorsAsync(context, bookDto.Authors.Select(x => (x.FirstName, x.LastName))));
 
         // upsert Series (N:1)
+        Guid previousSeriesId;
         if (bookDto.Series is null)
         {
             throw new ArgumentNullException(nameof(bookDto.Series), "Series cannot be null when updating a book.");
@@ -435,6 +460,7 @@ public class BooksLogic(
                         Name = bookDto.Series.Name,
                     };
 
+            previousSeriesId = book.SeriesId;
             book.Series = series;
         }
 
@@ -520,6 +546,11 @@ public class BooksLogic(
         // commit
         await context.SaveChangesAsync();
 
+        if (book.SeriesId != previousSeriesId)
+        {
+            await context.InheritLibrariesAsync([previousSeriesId], book.SeriesId);
+        }
+
         await this.CleanupDatabase();
 
         return this.mapper.BookModelToBookDto(book);
@@ -577,12 +608,21 @@ public class BooksLogic(
             return await this.ImportBulkBookAsync(file, userId);
         }
 
-        return await this.ImportSingleBookAsync(file, duplicateHandling);
+        return await this.ImportSingleBookAsync(file, duplicateHandling, userId);
     }
 
     /// <inheritdoc/>
-    public async Task<ImportResultDTO?> ImportBookFromAsinAsync(string asin)
+    public async Task<ImportResultDTO?> ImportBookFromAsinAsync(string asin, Guid? userId = null)
     {
+        if (userId is not null)
+        {
+            var existing = await this.FindBookAsync(x => x.Location!.Url == asin);
+            if (existing is not null)
+            {
+                return new ImportResultDTO { ImportedBooks = [await this.AddExistingBookAsync(existing.Id, existing.Title, userId.Value)] };
+            }
+        }
+
         var metadataScraper = (IAmazonScraper)this.metadataScraperManager.GetNewScraper(MetadataSources.Amazon);
         var metadata = await metadataScraper.ScrapeFromAsin(asin);
         if (metadata is null)
@@ -599,7 +639,7 @@ public class BooksLogic(
 
         try
         {
-            var bookDto = await this.CreateBookFromMetadata(metadata, MetadataSources.Amazon);
+            var bookDto = await this.CreateBookFromMetadata(metadata, MetadataSources.Amazon, userId);
             if (bookDto.Location is not null)
             {
                 // add the asin to the location
@@ -613,12 +653,29 @@ public class BooksLogic(
                 Title = bookDto.Title,
             });
         }
+        catch (DuplicateBookException ex) when (userId is not null && ex.Match is not null)
+        {
+            importResult.ImportedBooks.Add(await this.AddExistingBookAsync(ex.Match.Id, ex.Match.Title, userId.Value));
+        }
         catch (InvalidOperationException ex) when (ex.Message == StaticConstants.DuplicateExceptionKey)
         {
-            importResult.Errors.Add($"Already in your library: \"{metadata.Title}\"");
+            importResult.Errors.Add($"Already exists: \"{metadata.Title}\"");
         }
 
         return importResult;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> AddToLibraryAsync(Guid bookId, Guid userId)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        var seriesId = await context.Books
+            .Where(x => x.Id == bookId)
+            .Select(x => x.SeriesId)
+            .FirstOrDefaultAsync();
+
+        return await context.AddSeriesToLibraryAsync(seriesId, userId);
     }
 
     /// <inheritdoc/>
@@ -854,6 +911,58 @@ public class BooksLogic(
         }
     }
 
+    /// <summary>
+    /// Find the existing book that is meant by a new one.
+    /// </summary>
+    /// <param name="book">The new book.</param>
+    /// <param name="duplicates">The existing books with the same title or location.</param>
+    /// <returns>The existing book, or null if the authors differ or if several books match.</returns>
+    private static BookModel? FindMatch(BookDTO book, IList<BookModel> duplicates)
+    {
+        var url = book.Location?.Url;
+        var sameLocation = string.IsNullOrEmpty(url) ? null : duplicates.FirstOrDefault(x => x.Location?.Url == url);
+        if (sameLocation is not null)
+        {
+            return sameLocation;
+        }
+
+        var authors = AuthorNames(book.Authors.Select(x => (x.FirstName, x.LastName)));
+        var candidates = duplicates
+            .Select(x => (Book: x, Authors: AuthorNames(x.Authors.Select(a => (a.Author.FirstName, a.Author.LastName)))))
+            .ToList();
+
+        var sameAuthor = candidates.Where(x => x.Authors.Overlaps(authors)).ToList();
+        if (sameAuthor.Count > 0)
+        {
+            return sameAuthor.Count == 1 ? sameAuthor[0].Book : null;
+        }
+
+        var unknownAuthor = candidates.Where(x => authors.Count == 0 || x.Authors.Count == 0).ToList();
+        return unknownAuthor.Count == 1 ? unknownAuthor[0].Book : null;
+    }
+
+    private async Task<BookModel?> FindBookAsync(Expression<Func<BookModel, bool>> predicate)
+    {
+        using var context = await this.dbContextFactory.CreateDbContextAsync();
+
+        return await context.Books
+            .AsNoTracking()
+            .OrderBy(x => x.CreatedAt)
+            .FirstOrDefaultAsync(predicate);
+    }
+
+    private async Task<ImportBookDTO> AddExistingBookAsync(Guid bookId, string title, Guid userId)
+    {
+        await this.AddToLibraryAsync(bookId, userId);
+
+        return new ImportBookDTO
+        {
+            Id = bookId,
+            Title = title,
+            AlreadyExisted = true,
+        };
+    }
+
     private async Task<IList<BookModel>> GetDuplicatesAsync(BookDTO book)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
@@ -882,10 +991,10 @@ public class BooksLogic(
 #pragma warning restore CS8602 // Dereference of a possibly null reference.
     }
 
-    private async Task<BookDTO> CreateBookFromFile(BookParsingResult parsingResult, IFormFile file)
+    private async Task<BookDTO> CreateBookFromFile(BookParsingResult parsingResult, IFormFile file, Guid? userId)
     {
         // duplicates are already handled by the import
-        var bookDto = await this.CreateBookAsync(this.mapper.BookDtoToCreateBookDto(parsingResult.Book), allowDuplicate: true);
+        var bookDto = await this.CreateBookAsync(this.mapper.BookDtoToCreateBookDto(parsingResult.Book), allowDuplicate: true, userId);
         ArgumentNullException.ThrowIfNull(bookDto);
 
         try
@@ -955,11 +1064,11 @@ public class BooksLogic(
         }
     }
 
-    private async Task<BookDTO> CreateBookFromParsingResult(BookParsingResult parsingResult)
+    private async Task<BookDTO> CreateBookFromParsingResult(BookParsingResult parsingResult, Guid? userId)
     {
         // create book
         var createBookDto = this.mapper.BookDtoToCreateBookDto(parsingResult.Book);
-        var bookDto = await this.CreateBookAsync(createBookDto);
+        var bookDto = await this.CreateBookAsync(createBookDto, userId: userId);
         ArgumentNullException.ThrowIfNull(bookDto);
 
         return await this.CompleteImportedBook(bookDto, parsingResult, null);
@@ -1005,11 +1114,11 @@ public class BooksLogic(
         return bookDto;
     }
 
-    private async Task<BookDTO> CreateBookFromMetadata(MetadataDTO metadata, MetadataSources source)
+    private async Task<BookDTO> CreateBookFromMetadata(MetadataDTO metadata, MetadataSources source, Guid? userId)
     {
         // create book
         var createBookDto = this.mapper.MetadataDtoToCreateBookDto(metadata);
-        var bookDto = await this.CreateBookAsync(createBookDto);
+        var bookDto = await this.CreateBookAsync(createBookDto, userId: userId);
         ArgumentNullException.ThrowIfNull(bookDto);
 
         // save cover file
@@ -1042,8 +1151,19 @@ public class BooksLogic(
         return bookDto;
     }
 
-    private async Task<ImportResultDTO> ImportSingleBookAsync(IFormFile file, DuplicateHandlingDTO duplicateHandling)
+    private async Task<ImportResultDTO> ImportSingleBookAsync(IFormFile file, DuplicateHandlingDTO duplicateHandling, Guid? userId)
     {
+        if (userId is not null)
+        {
+            // the same file always belongs to the same book, even if its title was changed
+            var checksum = file.Checksum();
+            var bookWithFile = await this.FindBookAsync(x => x.Location!.FileInfo!.Sha256 == checksum);
+            if (bookWithFile is not null)
+            {
+                return new ImportResultDTO { ImportedBooks = [await this.AddExistingBookAsync(bookWithFile.Id, bookWithFile.Title, userId.Value)] };
+            }
+        }
+
         var parsingResult = await this.bookParserManager.Parse(file);
         if (string.IsNullOrWhiteSpace(parsingResult.Book.Title))
         {
@@ -1064,7 +1184,7 @@ public class BooksLogic(
 
         if (duplicates.Count == 0)
         {
-            var bookDto = await this.CreateBookFromFile(parsingResult, file);
+            var bookDto = await this.CreateBookFromFile(parsingResult, file, userId);
             importResult.ImportedBooks.Add(new ImportBookDTO
             {
                 Id = bookDto.Id,
@@ -1073,18 +1193,33 @@ public class BooksLogic(
             return importResult;
         }
 
+        // scans of cloud storages have no user, their conflicts are resolved in the list of failed imports
+        var match = userId is null ? null : FindMatch(parsingResult.Book, duplicates);
+        if (match is not null)
+        {
+            var isMissingFile = match.Location is null
+                || (match.Location.Type == LocationType.KapitelShelf && match.Location.FileInfo is null);
+            if (isMissingFile)
+            {
+                await this.SetBookFile(match.Id, parsingResult, file);
+            }
+
+            importResult.ImportedBooks.Add(await this.AddExistingBookAsync(match.Id, match.Title, userId!.Value));
+            return importResult;
+        }
+
         if (duplicates.Count > 1)
         {
-            importResult.Errors.Add($"Already in your library multiple times: \"{title}\"");
+            importResult.Errors.Add($"Already exists multiple times: \"{title}\"");
             importResult.ErrorReason = ImportErrorReasonDTO.MultipleBooks;
             return importResult;
         }
 
         var existingBook = duplicates[0];
-        if (existingBook.Location is not null && existingBook.Location.Type != LocationType.KapitelShelf)
+        if (userId is null && existingBook.Location is not null && existingBook.Location.Type != LocationType.KapitelShelf)
         {
             // e.g. a physical or Kindle book
-            importResult.Errors.Add($"Already in your library with another location: \"{title}\"");
+            importResult.Errors.Add($"Already exists with another location: \"{title}\"");
             importResult.ErrorReason = ImportErrorReasonDTO.OtherLocation;
             return importResult;
         }
@@ -1095,14 +1230,14 @@ public class BooksLogic(
         var differentAuthor = authors.Count > 0 && existingAuthors.Count > 0 && !authors.Overlaps(existingAuthors);
         if (differentAuthor && duplicateHandling != DuplicateHandlingDTO.ReplaceFile)
         {
-            importResult.Errors.Add($"Already in your library with a different author: \"{title}\" (library: {string.Join(", ", existingAuthors)}; file: {string.Join(", ", authors)})");
+            importResult.Errors.Add($"Already exists with a different author: \"{title}\" (existing book: {string.Join(", ", existingAuthors)}; file: {string.Join(", ", authors)})");
             importResult.ErrorReason = ImportErrorReasonDTO.DifferentFile;
             return importResult;
         }
 
         if (existingBook.Location?.FileInfo is not null && duplicateHandling != DuplicateHandlingDTO.ReplaceFile)
         {
-            importResult.Errors.Add($"Already in your library with a different file: \"{title}\"");
+            importResult.Errors.Add($"Already exists with a different file: \"{title}\"");
             importResult.ErrorReason = ImportErrorReasonDTO.DifferentFile;
             return importResult;
         }
@@ -1131,16 +1266,20 @@ public class BooksLogic(
         {
             try
             {
-                var bookDto = await this.CreateBookFromParsingResult(bulkResult);
+                var bookDto = await this.CreateBookFromParsingResult(bulkResult, userId);
                 importResult.ImportedBooks.Add(new ImportBookDTO
                 {
                     Id = bookDto.Id,
                     Title = bookDto.Title,
                 });
             }
+            catch (DuplicateBookException ex) when (userId is not null && ex.Match is not null)
+            {
+                importResult.ImportedBooks.Add(await this.AddExistingBookAsync(ex.Match.Id, ex.Match.Title, userId.Value));
+            }
             catch (InvalidOperationException ex) when (ex.Message == StaticConstants.DuplicateExceptionKey)
             {
-                importResult.Errors.Add($"Already in your library: \"{bulkResult.Book.Title}\"");
+                importResult.Errors.Add($"Already exists: \"{bulkResult.Book.Title}\"");
             }
         }
 
@@ -1154,6 +1293,22 @@ public class BooksLogic(
                 messageArgs: [importErrorsText],
                 type: NotificationTypeDto.Error,
                 severity: NotificationSeverityDto.Medium,
+                source: "Book Import",
+                userId: userId);
+        }
+
+        var existingTitles = importResult.ImportedBooks
+            .Where(x => x.AlreadyExisted)
+            .Select(x => x.Title)
+            .ToList();
+        if (existingTitles.Count > 0)
+        {
+            _ = this.notifications.AddNotification(
+                "BookBulkImportExisting",
+                titleArgs: [existingTitles.Count],
+                messageArgs: [string.Join("\n- ", existingTitles)],
+                type: NotificationTypeDto.Info,
+                severity: NotificationSeverityDto.Low,
                 source: "Book Import",
                 userId: userId);
         }

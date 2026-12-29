@@ -4,10 +4,12 @@ Manage a potentially large number of books in your library through dedicated tab
 
 ## Access the Management Interface
 
-1. Click **Settings** in the sidebar.
+1. Click **Settings** in the sidebar, or at the bottom of the screen on a phone.
 2. Select **Manage Library**.
 
-   ![Manage Library Navigation](../.attachments/references/library-management/manage_library_menu.png)
+By default, the page shows the items of [your library](./library-and-search.md#your-library). Use the switch at the top to manage **All books** or the library of another profile via **Others**. The number of books of an author, category or tag only counts the books in the selected view.
+
+> ⚠️ Editing, merging and deleting always applies to all profiles, no matter which view is selected.
 
 The Manage Library page displays tabs for each manageable item: **Series**, **Books**, **Authors**, **Categories** and **Tags**.
 
@@ -40,7 +42,7 @@ For most fields, you can edit items directly in the table:
 
 Select one or more items using the checkboxes on the left, then click the **Delete** button in the toolbar.
 
-> ⚠️ Deleting items affects your library:
+> ⚠️ Deleting items affects the libraries of all profiles:
 >
 > - Deleting a **book** removes the book and associated files (covers, attachments).
 > - Deleting a **series** removes the series and **all books** within it.
@@ -49,6 +51,13 @@ Select one or more items using the checkboxes on the left, then click the **Dele
 ## Series Management
 
 Manage all series in your library, view associated books and merge duplicates.
+
+### Add or Remove Series From Your Library
+
+1. Select one or more series using the checkboxes.
+2. Click **Remove from my library** and confirm. In the other views, click **Add to my library** instead.
+
+Removed series are not deleted. You still find them under **All books**.
 
 ### Merge Series
 
@@ -63,7 +72,7 @@ When you have duplicate series (e.g., "My Series" and "My series"), merge them i
 
    ![Merge Series Confirmation](../.attachments/references/library-management/merge_series_confirmation.png)
 
-   All books from the source series will be reassigned to the target series.
+   All books from the source series will be reassigned to the target series. The target series is added to all libraries that contained a source series.
 
 ## Books Management
 

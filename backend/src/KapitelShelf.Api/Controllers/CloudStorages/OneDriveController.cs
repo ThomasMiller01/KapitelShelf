@@ -30,9 +30,10 @@ public class OneDriveController(ILogger<OneDriveController> logger, ICloudStorag
     /// Redirect to the OneDrive OAuth url.
     /// </summary>
     /// <param name="redirectUrl">The url to redirect to after the OAuth flow finished.</param>
+    /// <param name="userId">The profile that adds the storage. Its library receives the books of a new storage.</param>
     /// <returns>An IActionResult.</returns>
     [HttpGet("oauth")]
-    public async Task<ActionResult<string>> OAuth(string redirectUrl)
+    public async Task<ActionResult<string>> OAuth(string redirectUrl, Guid? userId = null)
     {
         try
         {
@@ -42,7 +43,7 @@ public class OneDriveController(ILogger<OneDriveController> logger, ICloudStorag
                 return StatusCode(403, "Cloud 'OneDrive' is not configured");
             }
 
-            return await this.logic.GetOAuthUrl(redirectUrl);
+            return await this.logic.GetOAuthUrl(redirectUrl, userId);
         }
         catch (Exception ex)
         {
@@ -73,7 +74,7 @@ public class OneDriveController(ILogger<OneDriveController> logger, ICloudStorag
             ArgumentNullException.ThrowIfNull(stateInfo);
 
             var tokens = await this.logic.GetOAuthTokensFromCode(code);
-            await this.logic.GenerateRCloneConfig(tokens);
+            await this.logic.GenerateRCloneConfig(tokens, stateInfo.UserId);
 
             // state contains the redirect url
             return Redirect(stateInfo.RedirectUrl);

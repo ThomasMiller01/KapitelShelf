@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ManageAuthorsList } from "../../features/authors";
 import { ManageBooksList } from "../../features/book";
 import { ManageCategoriesList } from "../../features/categories";
+import { LibraryViewSwitch, useLibraryView } from "../../features/library";
 import { ManageSeriesList } from "../../features/series";
 import { ManageTagsList } from "../../features/tags";
 import { TabPanel } from "../../shared/components/base/TabPanel";
@@ -19,6 +20,7 @@ const TABS = [
 export const ManageLibraryPage = (): ReactElement => {
   const navigate = useNavigate();
   const { section } = useParams();
+  const { view, withView } = useLibraryView();
 
   const activeTab = useMemo(
     () => TABS.findIndex((t) => t.value === section),
@@ -26,17 +28,29 @@ export const ManageLibraryPage = (): ReactElement => {
   );
 
   const handleTabChange = (_: unknown, index: number) => {
-    navigate(`/settings/manage-library/${TABS[index].value}`);
+    navigate(withView(`/settings/manage-library/${TABS[index].value}`));
   };
 
   if (activeTab === -1) {
-    return <Navigate to="/settings/manage-library/series" replace />;
+    return (
+      <Navigate to={withView("/settings/manage-library/series")} replace />
+    );
   }
 
   return (
     <Box padding="20px">
-      <Typography variant="h5">Manage your Library</Typography>
-      <Box sx={{ my: 2 }}>
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignItems="center"
+        justifyContent="space-between"
+        gap={2}
+      >
+        <Typography variant="h5">Manage your Library</Typography>
+        <LibraryViewSwitch />
+      </Box>
+      {/* a selection only applies to the view it was made in */}
+      <Box key={view} sx={{ my: 2 }}>
         <Tabs
           value={activeTab}
           onChange={handleTabChange}

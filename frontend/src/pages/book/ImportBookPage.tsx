@@ -35,7 +35,9 @@ const ImportBookPage = (): ReactElement => {
 
       if (importResult.importedBooks && importResult.importedBooks.length > 0) {
         triggerNavigate({
-          operation: "Imported the following book",
+          operation: importResult.importedBooks[0].alreadyExisted
+            ? "Already existed, added to your library"
+            : "Imported the following book",
           itemName: importResult.importedBooks[0].title ?? "",
           url: `/library/books/${importResult.importedBooks[0].id}`,
         });
@@ -55,17 +57,34 @@ const ImportBookPage = (): ReactElement => {
           errorMessage: `${importResult.errors.length} Error(s) occurred`,
         });
         setTimeout(() => {
-          queryClient.invalidateQueries({ queryKey: ["notifications-stats"] });
+          void queryClient.invalidateQueries({ queryKey: ["notifications-stats"] });
         }, 500);
       }
 
       // if there were any books imported, offer navigation to the library
-      if (importResult.importedBooks && importResult.importedBooks.length > 0) {
+      const importedBooks = importResult.importedBooks ?? [];
+      const existingCount = importedBooks.filter(
+        (book) => book.alreadyExisted,
+      ).length;
+      const newCount = importedBooks.length - existingCount;
+      if (newCount > 0) {
         triggerNavigate({
           operation: "Importing successful",
-          itemName: `${importResult.importedBooks.length} Book(s)`,
+          itemName: `${newCount} Book(s)`,
           url: `/library`,
         });
+      }
+
+      // the notification lists their titles
+      if (existingCount > 0) {
+        triggerNavigate({
+          operation: "Already existed, added to your library",
+          itemName: `${existingCount} Book(s)`,
+          url: "/notifications",
+        });
+        setTimeout(() => {
+          void queryClient.invalidateQueries({ queryKey: ["notifications-stats"] });
+        }, 500);
       }
     },
     [triggerError, triggerNavigate]

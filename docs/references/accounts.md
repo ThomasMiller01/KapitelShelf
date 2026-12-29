@@ -66,7 +66,7 @@ Open the profile menu in the top-right corner and click your profile name. Below
 
 ## Log Out
 
-Open the profile menu in the top-right corner and click **Log out**. You also find this button below the profile selection. Logging out also clears the active profile in this browser.
+Open the profile menu in the top-right corner and click your profile name. Then click **Log out** in the **Account** section. You also find this button below the profile selection. Logging out also clears the active profile in this browser.
 
 If you logged in with an external provider, you are also logged out there. This can log you out of other apps that use the same provider.
 
@@ -82,7 +82,7 @@ If you log in with an external provider, change your password there instead. If 
 
 ## Manage Accounts
 
-Administrators manage all accounts under **Settings** > **Accounts** in the sidebar.
+Administrators manage all accounts under **Settings** > **Accounts**.
 
 Accounts with a KapitelShelf password are listed first, followed by one list for each external provider.
 

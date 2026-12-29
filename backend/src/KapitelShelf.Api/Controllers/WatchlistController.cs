@@ -174,19 +174,22 @@ public class WatchlistController(
     /// Add a watchlist result to the library.
     /// </summary>
     /// <param name="resultId">The result id.</param>
-    /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
+    /// <param name="userId">The profile whose library receives the book.</param>
+    /// <returns>Created with the new book, or Ok with the existing book if it was only added to the library.</returns>
     [HttpPut("result/{resultId}/library")]
-    public async Task<ActionResult<BookDTO>> AddWatchlistResultToLibrary(Guid resultId)
+    public async Task<ActionResult<BookDTO>> AddWatchlistResultToLibrary(Guid resultId, Guid? userId = null)
     {
         try
         {
-            var bookDto = await this.logic.AddResultToLibrary(resultId);
+            var (bookDto, alreadyExisted) = await this.logic.AddResultToLibrary(resultId, userId);
             if (bookDto is null)
             {
                 return NotFound();
             }
 
-            return Ok(bookDto);
+            return alreadyExisted
+                ? Ok(bookDto)
+                : CreatedAtAction(nameof(AddWatchlistResultToLibrary), bookDto);
         }
         catch (ArgumentException ex)
         {

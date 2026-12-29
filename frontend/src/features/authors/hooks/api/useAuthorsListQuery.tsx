@@ -14,6 +14,8 @@ interface useAuthorsListQueryProps {
   pageSize?: number;
   sorting?: SortingModel;
   filter?: string | null;
+  // undefined shows all books
+  libraryUserId?: string;
 }
 
 export const useAuthorsListQuery = ({
@@ -21,11 +23,12 @@ export const useAuthorsListQuery = ({
   pageSize = DEFAULT_PAGE_SIZE,
   sorting,
   filter,
+  libraryUserId,
 }: useAuthorsListQueryProps) => {
   const { clients } = useApi();
 
   return useQuery({
-    queryKey: ["authors", page, pageSize, sorting, filter],
+    queryKey: ["authors", page, pageSize, sorting, filter, libraryUserId],
     queryFn: async () => {
       const sortBy = ToAuthorsSortByDTO(sorting?.field);
       const sortDir = ToSortDirectionDTO(sorting?.sort);
@@ -36,6 +39,7 @@ export const useAuthorsListQuery = ({
         sortBy,
         sortDir,
         filter ?? undefined,
+        libraryUserId,
       );
       return data;
     },

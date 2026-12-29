@@ -18,6 +18,7 @@ using KapitelShelf.Api.DTOs.Series;
 using KapitelShelf.Api.DTOs.Tag;
 using KapitelShelf.Api.Extensions;
 using KapitelShelf.Api.Logic;
+using KapitelShelf.Api.Logic.Exceptions;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.MetadataScraper;
 using KapitelShelf.Api.Logic.Interfaces.Storage;
@@ -845,7 +846,7 @@ public class BooksLogicTests
         };
 
         // Execute
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.CreateBookAsync(createDto));
+        var ex = Assert.ThrowsAsync<DuplicateBookException>(() => this.testee.CreateBookAsync(createDto));
 
         // Assert
         Assert.That(ex!.Message, Is.EqualTo(StaticConstants.DuplicateExceptionKey));
@@ -1457,7 +1458,7 @@ public class BooksLogicTests
             Id = id,
             Title = book.Title,
             Description = "Description",
-            Cover = null!,
+            Cover = null,
             Series = new SeriesDTO
             {
                 Id = series.Id,
@@ -1517,7 +1518,7 @@ public class BooksLogicTests
             Id = id,
             Title = book.Title,
             Description = "Description",
-            Location = null!,
+            Location = null,
             Series = new SeriesDTO
             {
                 Id = series.Id,
@@ -3400,7 +3401,7 @@ public class BooksLogicTests
         var fileInfo = (await this.GetBooksByTitle(title)).Single().Location!.FileInfo!;
         Assert.Multiple(() =>
         {
-            Assert.That(kept.Errors, Is.EqualTo([$"Already in your library with a different file: \"{title}\""]));
+            Assert.That(kept.Errors, Is.EqualTo([$"Already exists with a different file: \"{title}\""]));
             Assert.That(kept.ErrorReason, Is.EqualTo(ImportErrorReasonDTO.DifferentFile));
             Assert.That(keptSha, Is.EqualTo("old"));
             Assert.That(replaced.Errors, Is.Empty);
@@ -3572,7 +3573,7 @@ public class BooksLogicTests
         var third = await this.testee.ImportBookAsync(this.SetupImport(title, "third.epub"), duplicateHandling: DuplicateHandlingDTO.ReplaceFile);
         Assert.Multiple(() =>
         {
-            Assert.That(third.Errors, Is.EqualTo([$"Already in your library multiple times: \"{title}\""]));
+            Assert.That(third.Errors, Is.EqualTo([$"Already exists multiple times: \"{title}\""]));
             Assert.That(third.ErrorReason, Is.EqualTo(ImportErrorReasonDTO.MultipleBooks));
         });
     }
@@ -3602,7 +3603,7 @@ public class BooksLogicTests
         {
             Assert.That(
                 result.Errors,
-                Is.EqualTo([$"Already in your library with a different author: \"{title.ToUpperInvariant()}\" (library: Jane Doe; file: John Smith)"]));
+                Is.EqualTo([$"Already exists with a different author: \"{title.ToUpperInvariant()}\" (existing book: Jane Doe; file: John Smith)"]));
             Assert.That(result.ErrorReason, Is.EqualTo(ImportErrorReasonDTO.DifferentFile));
             Assert.That(kept.Single().Location?.FileInfo?.Sha256, Is.EqualTo(hasFile ? "old" : null));
             Assert.That(replaced.Errors, Is.Empty);
@@ -3631,7 +3632,7 @@ public class BooksLogicTests
         var other = await this.testee.GetBookByIdAsync(otherId);
         other!.Title = title;
         var updateError = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.UpdateBookAsync(otherId, other));
-        var createError = Assert.ThrowsAsync<InvalidOperationException>(() => this.testee.CreateBookAsync(new CreateBookDTO { Title = title }));
+        var createError = Assert.ThrowsAsync<DuplicateBookException>(() => this.testee.CreateBookAsync(new CreateBookDTO { Title = title }));
 
         // Assert
         Assert.Multiple(() =>

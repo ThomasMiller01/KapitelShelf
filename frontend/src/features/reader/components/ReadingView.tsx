@@ -100,7 +100,7 @@ const ReadingColumns = styled("div")(({ theme }) => {
 interface ReadingViewProps {
   title: string;
   subtitle?: string;
-  returnUrl: string;
+  goBack: () => void;
   book: ReadingDocument;
   bookPageCount?: number;
   startAt: BookLocation;
@@ -110,7 +110,7 @@ interface ReadingViewProps {
 export const ReadingView = ({
   title,
   subtitle,
-  returnUrl,
+  goBack,
   book,
   bookPageCount,
   startAt,
@@ -164,7 +164,7 @@ export const ReadingView = ({
 
       {/* Sidebar */}
       <Sidebar
-        returnUrl={returnUrl}
+        goBack={goBack}
         chapters={book.chapters}
         isCompactLayout={compact}
         sidebarOpen={sidebarOpen}

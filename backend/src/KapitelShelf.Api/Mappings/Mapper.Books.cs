@@ -38,6 +38,7 @@ public sealed partial class Mapper
     [MapperIgnoreTarget(nameof(BookDTO.Categories))]
     [MapperIgnoreTarget(nameof(BookDTO.Tags))]
     [MapperIgnoreTarget(nameof(BookDTO.UserMetadata))]
+    [MapperIgnoreTarget(nameof(BookDTO.Libraries))]
     public partial BookDTO BookModelToBookDtoCore(BookModel model);
 
     /// <summary>
@@ -209,6 +210,7 @@ public sealed partial class Mapper
     [MapperIgnoreSource(nameof(BookDTO.Id))]
     [MapperIgnoreSource(nameof(BookDTO.Cover))]
     [MapperIgnoreSource(nameof(BookDTO.UserMetadata))]
+    [MapperIgnoreSource(nameof(BookDTO.Libraries))]
     [MapperIgnoreSource(nameof(BookDTO.Rating))]
     public partial CreateBookDTO BookDtoToCreateBookDto(BookDTO dto);
 
@@ -236,6 +238,7 @@ public sealed partial class Mapper
     [MapperIgnoreTarget(nameof(BookDTO.IsPageNumberEstimated))]
     [MapperIgnoreTarget(nameof(BookDTO.SeriesNumber))]
     [MapperIgnoreTarget(nameof(BookDTO.UserMetadata))]
+    [MapperIgnoreTarget(nameof(BookDTO.Libraries))]
     public partial BookDTO BookSearchViewToBookDtoCore(BookSearchView view);
 
     /// <summary>

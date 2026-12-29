@@ -1,22 +1,34 @@
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
+import LibraryAddIcon from "@mui/icons-material/LibraryAdd";
 import { Box, IconButton } from "@mui/material";
 import { type ReactElement, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { BookDetails, useBookById, useDeleteBook } from "../../features/book";
+import { useLibraryView, useUpdateLibrarySeries } from "../../features/library";
 import ConfirmDialog from "../../shared/components/base/feedback/ConfirmDialog";
 import LoadingCard from "../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../shared/components/base/feedback/RequestErrorCard";
+import { IconButtonWithTooltip } from "../../shared/components/base/IconButtonWithTooltip";
 import ItemAppBar from "../../shared/components/base/ItemAppBar";
+import { useGoBack } from "../../shared/hooks/useGoBack";
+import { useUserProfile } from "../../shared/hooks/useUserProfile";
 
 const BookDetailPage = (): ReactElement => {
   const { bookId } = useParams<{
     bookId: string;
   }>();
-  const navigate = useNavigate();
+  const { profile } = useUserProfile();
+  const { withView } = useLibraryView();
 
   const { data: book, isLoading, isError, refetch } = useBookById(bookId);
+
+  const { mutate: updateLibrary, isPending: isUpdatingLibrary } =
+    useUpdateLibrarySeries();
+
+  const seriesUrl = withView(`/library/series/${book?.series?.id}`);
+  const goBack = useGoBack(seriesUrl);
 
   const { mutateAsync: deleteBook } = useDeleteBook(bookId);
 
@@ -26,7 +38,7 @@ const BookDetailPage = (): ReactElement => {
 
     await deleteBook();
 
-    navigate(`/library/series/${book?.series?.id}`);
+    goBack();
   };
 
   if (isLoading) {
@@ -37,16 +49,38 @@ const BookDetailPage = (): ReactElement => {
     return <RequestErrorCard useImage itemName="book" onRetry={refetch} />;
   }
 
+  const inLibrary = book.libraries?.some((x) => x.id === profile?.id) ?? false;
+  const otherLibraries = book.libraries
+    ?.filter((x) => x.id !== profile?.id)
+    .map((x) => x.username)
+    .join(", ");
+
   return (
     <Box>
       <ItemAppBar
         title={book?.title}
-        backTooltip="Go to series"
-        backUrl={`/library/series/${book.series?.id}`}
+        fallbackUrl={seriesUrl}
         actions={[
+          // it can only be removed on the page of the series, as this affects all its books
+          !inLibrary && (
+            <IconButtonWithTooltip
+              key="library"
+              tooltip="Add series to my library"
+              aria-label="Add series to my library"
+              disabled={isUpdatingLibrary}
+              onClick={() =>
+                updateLibrary({
+                  seriesIds: [book.series?.id ?? ""],
+                  inLibrary: true,
+                })
+              }
+            >
+              <LibraryAddIcon />
+            </IconButtonWithTooltip>
+          ),
           <IconButton
             component={Link}
-            to={`/library/books/${book.id}/edit`}
+            to={withView(`/library/books/${book.id}/edit`)}
             key="edit"
           >
             <EditIcon />
@@ -62,7 +96,11 @@ const BookDetailPage = (): ReactElement => {
         onCancel={() => setDeleteOpen(false)}
         onConfirm={onDelete}
         title="Confirm to delete this book"
-        description="Are you sure you want to delete this book? This action cannot be undone."
+        description={`Are you sure you want to delete this book? It is deleted for everyone.${
+          otherLibraries
+            ? ` It is also in the library of: ${otherLibraries}.`
+            : ""
+        } This action cannot be undone.`}
       />
     </Box>
   );

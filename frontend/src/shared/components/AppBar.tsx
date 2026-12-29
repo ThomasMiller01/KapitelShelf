@@ -37,7 +37,7 @@ export const AppBar = ({ open, toggle }: TopAppBarProps): ReactElement => {
   const currentMode = mode === "system" ? systemMode : mode;
 
   return (
-    <ResponsiveDrawerAppBar open={open} toggle={toggle}>
+    <ResponsiveDrawerAppBar open={open} toggle={toggle} collapsible>
       <Box
         sx={{
           width: "100%",

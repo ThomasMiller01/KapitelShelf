@@ -42,12 +42,14 @@ export const useRetryFailedImports = (storageId: string) => {
       });
 
       // ignored files are listed again
-      await queryClient.invalidateQueries({
-        queryKey: ["cloudstorage-failed-imports", storageId],
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ["cloudstorage-by-id", storageId],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["cloudstorage-failed-imports", storageId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["cloudstorage-by-id", storageId],
+        }),
+      ]);
     },
   });
 };

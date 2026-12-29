@@ -1412,6 +1412,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "libraryUserId",
+            "in": "query",
+            "description": "Only include books in the library of this profile, or null for all books.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -1676,6 +1685,17 @@
           "Books"
         ],
         "summary": "Create a new book.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "The profile whose library receives the book.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The create book dto.",
           "content": {
@@ -1813,6 +1833,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "libraryUserId",
+            "in": "query",
+            "description": "Only include books in the library of this profile, or null for all books.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -1873,6 +1902,15 @@
               "format": "int32",
               "default": 24
             }
+          },
+          {
+            "name": "libraryUserId",
+            "in": "query",
+            "description": "Only include books in the library of this profile, or null for all books.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -1912,6 +1950,15 @@
             "description": "The search term.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "libraryUserId",
+            "in": "query",
+            "description": "Only include books in the library of this profile, or null for all books.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2023,6 +2070,15 @@
             "description": "The asin of the book to import.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "The profile whose library receives the book.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2755,6 +2811,15 @@
             "description": "Filter the categories.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "libraryUserId",
+            "in": "query",
+            "description": "Only include books in the library of this profile, or null for all books.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -3517,6 +3582,63 @@
         }
       }
     },
+    "/cloudstorage/storages/{storageId}/profiles": {
+      "put": {
+        "tags": [
+          "CloudStorage"
+        ],
+        "summary": "Set the profiles whose libraries receive the books of a cloud storage.",
+        "parameters": [
+          {
+            "name": "storageId",
+            "in": "path",
+            "description": "The cloud storage id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The profile ids, at least one.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/hooks/session-start": {
       "post": {
         "tags": [
@@ -3895,6 +4017,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "The profile that adds the storage. Its library receives the books of a new storage.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -4112,6 +4243,15 @@
             "description": "Filter the series.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "libraryUserId",
+            "in": "query",
+            "description": "Only include series in the library of this profile, or null for all series.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -4441,6 +4581,74 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/series/{seriesId}/library/{userId}": {
+      "put": {
+        "tags": [
+          "Series"
+        ],
+        "summary": "Add a series to the library of a profile.",
+        "parameters": [
+          {
+            "name": "seriesId",
+            "in": "path",
+            "description": "The id of the series to add.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The id of the profile.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Series"
+        ],
+        "summary": "Remove a series from the library of a profile. The series and its books are kept.",
+        "parameters": [
+          {
+            "name": "seriesId",
+            "in": "path",
+            "description": "The id of the series to remove.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The id of the profile.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -5443,6 +5651,15 @@
             "description": "Filter the tags.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "libraryUserId",
+            "in": "query",
+            "description": "Only include books in the library of this profile, or null for all books.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -6555,6 +6772,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "The profile whose library receives the book.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -6785,6 +7011,14 @@
             },
             "description": "Gets or sets the user metadata.",
             "nullable": true
+          },
+          "libraries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserDTO"
+            },
+            "description": "Gets or sets the profiles that have the series of this book in their library.\r\nOnly set when a single book is requested.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -6939,6 +7173,14 @@
             "type": "integer",
             "description": "Gets or sets the number of files that could not be imported.",
             "format": "int32"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserDTO"
+            },
+            "description": "Gets or sets the profiles whose libraries receive the books of this storage.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -7430,6 +7672,10 @@
             "type": "string",
             "description": "Gets or sets the book title.",
             "nullable": true
+          },
+          "alreadyExisted": {
+            "type": "boolean",
+            "description": "Gets or sets a value indicating whether the book already existed and was only added to the library."
           }
         },
         "additionalProperties": false,
@@ -7959,6 +8205,14 @@
             "type": "integer",
             "description": "Gets or sets the calculated rating.",
             "format": "int32",
+            "nullable": true
+          },
+          "libraries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserDTO"
+            },
+            "description": "Gets or sets the profiles that have this series in their library.\r\nOnly set when a single series is requested.",
             "nullable": true
           }
         },

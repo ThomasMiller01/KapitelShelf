@@ -1,8 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../../../../shared/contexts/ApiProvider";
 
 export const useDeleteBook = (bookId: string | undefined) => {
   const { clients } = useApi();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () => {
@@ -19,6 +20,10 @@ export const useDeleteBook = (bookId: string | undefined) => {
         showLoading: true,
         showSuccess: true,
       },
+    },
+    onSuccess: () => {
+      // a series is deleted with its last book, also from the watchlist
+      void queryClient.invalidateQueries({ queryKey: ["watchlist"] });
     },
   });
 };

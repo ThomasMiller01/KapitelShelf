@@ -22,7 +22,10 @@ export const useUpdateBook = () => {
         showSuccess: true,
       },
     },
-    onSuccess: async () =>
-      queryClient.invalidateQueries({ queryKey: ["books"] }),
+    onSuccess: async () => {
+      // a series is deleted when its last book moves to another one, also from the watchlist
+      void queryClient.invalidateQueries({ queryKey: ["watchlist"] });
+      await queryClient.invalidateQueries({ queryKey: ["books"] });
+    },
   });
 };

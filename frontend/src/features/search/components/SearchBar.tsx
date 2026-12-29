@@ -12,11 +12,13 @@ import { type ReactElement, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useMobile } from "../../../shared/hooks/useMobile";
+import { ALL_BOOKS, useLibraryView } from "../../library/hooks/useLibraryView";
 import { SearchSuggestions } from "./SearchSuggestions";
 
 export const SearchBar = (): ReactElement => {
   const { isMobile } = useMobile();
   const navigate = useNavigate();
+  const { withView } = useLibraryView();
 
   const [searchterm, setSearchterm] = useState("");
 
@@ -36,7 +38,12 @@ export const SearchBar = (): ReactElement => {
     handleSuggestionsClose();
     setSearchterm("");
 
-    navigate(`/search?q=${searchterm}`);
+    navigate(withView(`/search?q=${encodeURIComponent(searchterm)}`));
+  };
+
+  const handleSearchAllClick = (): void => {
+    handleSuggestionsClick();
+    navigate(`/search?q=${encodeURIComponent(searchterm)}&view=${ALL_BOOKS}`);
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent): void => {
@@ -109,6 +116,7 @@ export const SearchBar = (): ReactElement => {
             <SearchSuggestions
               searchterm={searchterm}
               onClick={handleSuggestionsClick}
+              onSearchAll={handleSearchAllClick}
             />
           </Paper>
         </Popper>

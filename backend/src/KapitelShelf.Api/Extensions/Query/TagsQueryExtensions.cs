@@ -19,8 +19,9 @@ public static class TagsQueryExtensions
     /// <param name="query">The query.</param>
     /// <param name="sortBy">Sort the categories by this field.</param>
     /// <param name="sortDir">Sort the categories in this direction.</param>
+    /// <param name="libraryUserId">Only count books in the library of this profile, or null for all books.</param>
     /// <returns>The sorted query.</returns>
-    public static IQueryable<TagModel> ApplySorting(this IQueryable<TagModel> query, TagSortByDTO sortBy, SortDirectionDTO sortDir)
+    public static IQueryable<TagModel> ApplySorting(this IQueryable<TagModel> query, TagSortByDTO sortBy, SortDirectionDTO sortDir, Guid? libraryUserId = null)
     {
         return (sortBy, sortDir) switch
         {
@@ -35,11 +36,11 @@ public static class TagsQueryExtensions
 
             // Total Books
             (TagSortByDTO.TotalBooks, SortDirectionDTO.Asc) =>
-                query.OrderBy(x => x.Books.Count())
+                query.OrderBy(x => x.Books.Count(b => libraryUserId == null || b.Book.Series!.Libraries.Any(l => l.UserId == libraryUserId)))
                      .ThenBy(x => x.UpdatedAt),
 
             (TagSortByDTO.TotalBooks, SortDirectionDTO.Desc) =>
-                query.OrderByDescending(x => x.Books.Count())
+                query.OrderByDescending(x => x.Books.Count(b => libraryUserId == null || b.Book.Series!.Libraries.Any(l => l.UserId == libraryUserId)))
                      .ThenByDescending(x => x.UpdatedAt),
 
             // Default

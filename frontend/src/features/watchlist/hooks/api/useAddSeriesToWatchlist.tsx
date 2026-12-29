@@ -30,9 +30,10 @@ export const useAddSeriesToWatchlist = (
       },
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["series-is-on-watchlist", seriesId],
       });
+      void queryClient.invalidateQueries({ queryKey: ["watchlist", profile?.id] });
       onSuccess?.();
     },
   });

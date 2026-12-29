@@ -8,9 +8,7 @@ KapitelShelf uses tasks for background work, such as long-running imports or rec
 
   ![Tasks Context Menu](../.attachments/references/tasks/tasks_context_menu.png)
 
-- Alternatively, open the settings sidebar and select **Tasks** (the entry appears after you click the settings option).
-
-  ![Tasks Sidebar Entry](../.attachments/references/tasks/tasks_sidebar_entry.png)
+- Alternatively, open **Settings** and select **Tasks**.
 
 ## Common Task Attributes
 

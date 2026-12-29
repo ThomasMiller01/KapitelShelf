@@ -55,4 +55,9 @@ public class SeriesModel
     /// Gets or sets the books.
     /// </summary>
     public virtual ICollection<BookModel> Books { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the libraries that contain this series.
+    /// </summary>
+    public virtual ICollection<LibrarySeriesModel> Libraries { get; set; } = [];
 }

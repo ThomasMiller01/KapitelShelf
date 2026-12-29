@@ -8,7 +8,7 @@ This guide shows you how to update KapitelShelf to a newer version without losin
 2. [Create a backup](#create-a-backup).
 3. [Update](#update).
 
-You see your current version at the bottom of the sidebar.
+You see your current version under **Settings** > **About**. Up to v0.5.3, it is at the bottom of the sidebar.
 
 ## Create a Backup
 
@@ -76,6 +76,8 @@ Install the [new version](./installation.md#android-app) over the old one.
 From this version on, everyone has to log in to use KapitelShelf.
 
 **What stays the same:** your books, user profiles, ratings, reading progress, and settings.
+
+**Libraries:** every profile now has [its own library](./references/library-and-search.md#your-library). All existing series are added to the libraries of all existing profiles, and existing cloud storages add new series to all of them. Nothing disappears, and everyone can then remove the series they do not want.
 
 **What is new:** there are [accounts](./references/accounts.md) in addition to user profiles. An account is for logging in. After the login, you select your profile as before. Accounts and profiles are not connected, so existing profiles do not turn into accounts.
 

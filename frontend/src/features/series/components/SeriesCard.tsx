@@ -13,6 +13,7 @@ import {
   AuthorNames,
   ShortenAuthorNames,
 } from "../../authors/utils/AuthorUtils";
+import { useLibraryView } from "../../library/hooks/useLibraryView";
 import { CoverUrl } from "../../../shared/utils/FileUtils";
 
 interface SeriesCardProps {
@@ -33,6 +34,7 @@ const SeriesCard = ({
   onClick,
 }: SeriesCardProps): ReactElement => {
   const { isMobile } = useMobile();
+  const { withView } = useLibraryView();
 
   const book = series.lastVolume;
   return (
@@ -40,7 +42,7 @@ const SeriesCard = ({
       itemVariant={itemVariant}
       selected={selected}
       title={series.name}
-      link={linkEnabled ? `/library/series/${series.id}` : undefined}
+      link={linkEnabled ? withView(`/library/series/${series.id}`) : undefined}
       onClick={onClick}
       image={CoverUrl(book)}
       fallbackImage={bookCover}

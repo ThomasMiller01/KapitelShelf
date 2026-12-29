@@ -1,10 +1,11 @@
-import { Box, Grid } from "@mui/material";
+import { Box, Button, Grid, Stack } from "@mui/material";
 import { type ReactElement, useEffect, useState } from "react";
 
 import { useMobile } from "../../../shared/hooks/useMobile";
 import type { BookDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import { useBookSearchSuggestions } from "../../book/hooks/api/useBookSearchSuggestions";
 import { NoItemsFoundCard } from "../../../shared/components/base/feedback/NoItemsFoundCard";
+import { useLibraryView } from "../../library/hooks/useLibraryView";
 import BookCard from "../../../shared/components/BookCard";
 
 // 600ms after user stops typing
@@ -13,16 +14,19 @@ const SEARCHTERM_REST_MS = 600;
 interface SearchSuggestionsProps {
   searchterm: string;
   onClick?: () => void;
+  onSearchAll: () => void;
 }
 
 export const SearchSuggestions = ({
   searchterm,
   onClick,
+  onSearchAll,
 }: SearchSuggestionsProps): ReactElement => {
   const { isMobile } = useMobile();
+  const { libraryUserId } = useLibraryView();
 
   const { mutateAsync: getSearchSuggestions, isSuccess } =
-    useBookSearchSuggestions();
+    useBookSearchSuggestions(libraryUserId);
 
   const [suggestions, setSuggestions] = useState<BookDTO[]>([]);
   useEffect(() => {
@@ -37,7 +41,22 @@ export const SearchSuggestions = ({
   }, [searchterm, getSearchSuggestions]);
 
   if (searchterm !== "" && suggestions.length === 0 && isSuccess) {
-    return <NoItemsFoundCard itemName="Books" small />;
+    if (libraryUserId === undefined) {
+      return <NoItemsFoundCard itemName="Books" small />;
+    }
+
+    return (
+      <Stack alignItems="center" pb={2}>
+        <NoItemsFoundCard
+          itemName="Books found"
+          extraSmall
+          wording="normal"
+        />
+        <Button variant="outlined" size="small" onClick={onSearchAll}>
+          Search all books
+        </Button>
+      </Stack>
+    );
   }
 
   if (searchterm === "" || suggestions.length === 0) {

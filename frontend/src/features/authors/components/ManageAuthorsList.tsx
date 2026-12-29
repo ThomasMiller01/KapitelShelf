@@ -7,6 +7,7 @@ import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import { ManageItemsTable } from "../../../shared/components/ManageItemsTable";
 import { useItemsTableParams } from "../../../shared/hooks/useItemsTableParams";
+import { useLibraryView } from "../../library";
 import { useAuthorsListQuery } from "../hooks/api/useAuthorsListQuery";
 import { useDeleteAuthorsBulk } from "../hooks/api/useDeleteAuthorsBulk";
 import { useMergeAuthorsBulk } from "../hooks/api/useMergeAuthorsBulk";
@@ -47,12 +48,14 @@ export const ManageAuthorsList = () => {
     useItemsTableParams({
       defaultPageSize: 15,
     });
+  const { libraryUserId } = useLibraryView();
 
   const { data, isLoading, isError, refetch } = useAuthorsListQuery({
     page,
     pageSize,
     sorting,
     filter,
+    libraryUserId,
   });
 
   const { mutate: deleteAuthors } = useDeleteAuthorsBulk();
@@ -103,6 +106,7 @@ export const ManageAuthorsList = () => {
         setItemsTableParams={setItemsTableParams}
         // actions
         deleteAction={deleteAuthors}
+        deleteDescription="Are you sure you want to delete the selected authors? They are removed from the books of all profiles. The books are kept. This action cannot be undone."
         additionalActions={[
           {
             label: "Merge Authors",

@@ -75,7 +75,8 @@ body:
       label: KapitelShelf release version
       description: |
         Enter the installed [KapitelShelf release](https://github.com/ThomasMiller01/KapitelShelf/releases), such as `v0.5.1`.
-      placeholder: v0.5.1
+        You find it in KapitelShelf under **Settings** > **About**. (Up to v0.5.3, it is at the bottom of the sidebar)
+      placeholder: v0.5.3
     validations:
       required: true
   

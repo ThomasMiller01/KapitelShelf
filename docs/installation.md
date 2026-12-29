@@ -135,7 +135,7 @@ The app connects to your own KapitelShelf, so install that first.
 > ⚠️ The app only works with an `https://` address. See [HTTPS and Reverse Proxy](./https.md).
 
 1. On your Android device, open the [latest KapitelShelf release](https://github.com/ThomasMiller01/KapitelShelf/releases/latest).
-2. Under **Assets**, download `KapitelShelf-x.y.z.apk`. Use the same version as your KapitelShelf server.
+2. Under **Assets**, download `KapitelShelf-x.y.z.apk`. Use the same version as your KapitelShelf server, which you find under **Settings** > **About**.
 3. Open the downloaded file to install it. Android may ask you to allow installing unknown apps.
 4. Open the app and enter the address of your **API**, for example `https://kapitelshelf.example.com/api`. Then tap **Continue**.
 

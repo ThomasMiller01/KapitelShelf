@@ -1,4 +1,4 @@
-import { Grid } from "@mui/material";
+import { Button, Grid, Stack } from "@mui/material";
 import type { ReactElement } from "react";
 import InfiniteScroll from "react-infinite-scroll-component";
 import { useNavigate } from "react-router-dom";
@@ -8,6 +8,7 @@ import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { NoItemsFoundCard } from "../../../shared/components/base/feedback/NoItemsFoundCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
 import BookCard from "../../../shared/components/BookCard";
+import { ALL_BOOKS, useLibraryView } from "../../library/hooks/useLibraryView";
 import { useBookSearch } from "../../book/hooks/api/useBookSearch";
 
 interface SearchResultsProps {
@@ -17,8 +18,10 @@ interface SearchResultsProps {
 const SearchResults = ({ searchterm }: SearchResultsProps): ReactElement => {
   const navigate = useNavigate();
 
+  const { libraryUserId, setView } = useLibraryView();
+
   const { data, fetchNextPage, hasNextPage, isLoading, isError, refetch } =
-    useBookSearch(searchterm);
+    useBookSearch(searchterm, libraryUserId);
 
   if (isLoading) {
     return <LoadingCard useImage delayed itemName="Books" showRandomFacts />;
@@ -32,6 +35,21 @@ const SearchResults = ({ searchterm }: SearchResultsProps): ReactElement => {
     data?.pages[0].totalCount === 0 ||
     data?.pages[0].totalCount === undefined
   ) {
+    if (libraryUserId !== undefined) {
+      return (
+        <Stack alignItems="center">
+          <NoItemsFoundCard
+            itemName="Books found"
+            useImage
+            wording="normal"
+          />
+          <Button variant="contained" onClick={() => setView(ALL_BOOKS)}>
+            Search all books
+          </Button>
+        </Stack>
+      );
+    }
+
     return (
       <NoItemsFoundCard
         itemName="Books"

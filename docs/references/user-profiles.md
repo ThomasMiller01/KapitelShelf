@@ -1,6 +1,6 @@
 # User Profiles
 
-User profiles store personal settings, ratings, notes, and reading progress. Create one for each person that is reading, so that everyone keeps their own.
+User profiles have their own library and store personal settings, ratings, notes, and reading progress. Create one for each person that is reading, so that everyone keeps their own.
 
 > ℹ️ Profiles are not protected. Everyone who can [log in](./accounts.md) can select every profile.
 
@@ -29,9 +29,15 @@ User profiles store personal settings, ratings, notes, and reading progress. Cre
 
    ![Switch to another user profile](../.attachments/references/user-profiles/switch_user_profile.png)
 
+## Library
+
+Every profile has its own [library](./library-and-search.md#your-library) with the series of the books it created or imported. A new profile starts with an empty library. You can still view the library of another profile or all books at any time.
+
+If you delete a profile, its library, settings, ratings and reading progress are deleted. Its books are kept and remain available under **All books**.
+
 ## Profile Settings
 
-Settings such as the state of the sidebar belong to your profile. KapitelShelf saves them on your server, so they are the same on all your devices.
+Settings such as the state of the sidebar and your [pinned shelves](./shelves.md#pin-a-shelf) belong to your profile. KapitelShelf saves them on your server, so they are the same on all your devices.
 
 If the server cannot be reached, for example because you are offline, KapitelShelf uses the settings last saved on your device.
 

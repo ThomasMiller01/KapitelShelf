@@ -1,7 +1,6 @@
 import CloseIcon from "@mui/icons-material/Close";
 import { Box, Button, Chip, Container, styled } from "@mui/material";
 import { type ReactElement, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 
 import {
   EditableProfileDetails,
@@ -10,6 +9,7 @@ import {
 } from "../../features/user";
 import ConfirmDialog from "../../shared/components/base/feedback/ConfirmDialog";
 import ItemAppBar from "../../shared/components/base/ItemAppBar";
+import { useGoBack } from "../../shared/hooks/useGoBack";
 import { useMobile } from "../../shared/hooks/useMobile";
 import { useUserProfile } from "../../shared/hooks/useUserProfile";
 import type { UserDTO } from "../../lib/api/KapitelShelf.Api/api";
@@ -22,7 +22,7 @@ const EditingBadge = styled(Chip, {
 
 export const EditProfilePage = (): ReactElement => {
   const { isMobile } = useMobile();
-  const navigate = useNavigate();
+  const goBack = useGoBack("/profile");
 
   const { profile, clearProfile, syncProfile } = useUserProfile();
 
@@ -44,7 +44,7 @@ export const EditProfilePage = (): ReactElement => {
 
     editProfile(user).then(() => {
       syncProfile();
-      navigate(-1);
+      goBack();
     });
   };
 
@@ -52,13 +52,13 @@ export const EditProfilePage = (): ReactElement => {
     <Box>
       <ItemAppBar
         title="Your Profile"
+        fallbackUrl="/profile"
         addons={[
           <EditingBadge key="editing" label="EDIT" isMobile={isMobile} />,
         ]}
         actions={[
           <Button
-            component={Link}
-            to="/profile"
+            onClick={goBack}
             key="cancel"
             startIcon={<CloseIcon />}
             variant="contained"
@@ -82,7 +82,7 @@ export const EditProfilePage = (): ReactElement => {
         onCancel={() => setDeleteOpen(false)}
         onConfirm={onDelete}
         title="Confirm to delete this profile"
-        description="Are you sure you want to delete this profile? This action cannot be undone and all data is lost."
+        description="Are you sure you want to delete this profile? Its library, settings, ratings and progress are lost, but its books are kept. This action cannot be undone."
       />
     </Box>
   );

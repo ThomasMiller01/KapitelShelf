@@ -58,6 +58,7 @@ public interface IWatchlistLogic
     /// Add a watchlist result to the library.
     /// </summary>
     /// <param name="resultId">The watchlist result id.</param>
-    /// <returns>The added book.</returns>
-    Task<BookDTO?> AddResultToLibrary(Guid resultId);
+    /// <param name="userId">The profile whose library receives the book.</param>
+    /// <returns>The added book and whether it already existed.</returns>
+    Task<(BookDTO? Book, bool AlreadyExisted)> AddResultToLibrary(Guid resultId, Guid? userId = null);
 }

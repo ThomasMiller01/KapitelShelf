@@ -5,6 +5,7 @@
 using KapitelShelf.Api.DTOs;
 using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.Reader;
+using KapitelShelf.Api.Logic.Exceptions;
 
 namespace KapitelShelf.Api.Logic.Interfaces;
 
@@ -28,8 +29,9 @@ public interface IBooksLogic
     /// <param name="sortBy">Sort the books by this field.</param>
     /// <param name="sortDir">Sort the books in this direction.</param>
     /// <param name="filter">Filter the books.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains a list of <see cref="BookDTO"/>.</returns>
-    Task<PagedResult<BookDTO>> GetBooksAsync(int page, int pageSize, BookSortByDTO sortBy, SortDirectionDTO sortDir, string? filter);
+    Task<PagedResult<BookDTO>> GetBooksAsync(int page, int pageSize, BookSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null);
 
     /// <summary>
     /// Retrieves a book by its id.
@@ -45,16 +47,19 @@ public interface IBooksLogic
     /// <param name="searchterm">The search term.</param>
     /// <param name="page">The page to get.</param>
     /// <param name="pageSize">The size of the pages.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task{IList}"/> representing the result of the asynchronous operation.</returns>
-    Task<PagedResult<BookDTO>> Search(string searchterm, int page, int pageSize);
+    Task<PagedResult<BookDTO>> Search(string searchterm, int page, int pageSize, Guid? libraryUserId = null);
 
     /// <summary>
     /// Creates a new book.
     /// </summary>
     /// <param name="createBookDTO">The dto containing information for the new book.</param>
     /// <param name="allowDuplicate">Create the book, even if it already exists.</param>
+    /// <param name="userId">The profile whose library receives the book.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the created <see cref="BookDTO"/>; otherwise, <c>null</c> if creation failed.</returns>
-    Task<BookDTO?> CreateBookAsync(CreateBookDTO createBookDTO, bool allowDuplicate = false);
+    /// <exception cref="DuplicateBookException">The book already exists.</exception>
+    Task<BookDTO?> CreateBookAsync(CreateBookDTO createBookDTO, bool allowDuplicate = false, Guid? userId = null);
 
     /// <summary>
     /// Delete books in bulk.
@@ -82,7 +87,7 @@ public interface IBooksLogic
     /// Imports a book from a file.
     /// </summary>
     /// <param name="file">The file containing the book to import.</param>
-    /// <param name="userId">The id of the user triggering this action.</param>
+    /// <param name="userId">The profile whose library receives the book. An existing book is only added to the library if this is set.</param>
     /// <param name="duplicateHandling">What to do when the book already exists with another file.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the <see cref="ImportResultDTO"/>.</returns>
     /// <remarks>If the book already exists without a file, the file is always added to the existing book.</remarks>
@@ -92,8 +97,17 @@ public interface IBooksLogic
     /// Imports a book from an asin.
     /// </summary>
     /// <param name="asin">The asin of the book to import.</param>
+    /// <param name="userId">The profile whose library receives the book. An existing book is only added to the library if this is set.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains the <see cref="ImportResultDTO"/>.</returns>
-    Task<ImportResultDTO?> ImportBookFromAsinAsync(string asin);
+    Task<ImportResultDTO?> ImportBookFromAsinAsync(string asin, Guid? userId = null);
+
+    /// <summary>
+    /// Adds the series of an existing book to the library of a profile.
+    /// </summary>
+    /// <param name="bookId">The book id.</param>
+    /// <param name="userId">The profile id.</param>
+    /// <returns>False if the book or the profile was not found, otherwise true.</returns>
+    Task<bool> AddToLibraryAsync(Guid bookId, Guid userId);
 
     /// <summary>
     /// Deletes all files associated with a book.

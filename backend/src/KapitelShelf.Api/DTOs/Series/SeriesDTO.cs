@@ -4,6 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using KapitelShelf.Api.DTOs.Book;
+using KapitelShelf.Api.DTOs.User;
 
 namespace KapitelShelf.Api.DTOs.Series;
 
@@ -53,4 +54,10 @@ public class SeriesDTO
     /// </summary>
     [Range(1, 10)]
     public int? CalculatedRating { get; set; }
+
+    /// <summary>
+    /// Gets or sets the profiles that have this series in their library.
+    /// Only set when a single series is requested.
+    /// </summary>
+    public IList<UserDTO> Libraries { get; set; } = [];
 }

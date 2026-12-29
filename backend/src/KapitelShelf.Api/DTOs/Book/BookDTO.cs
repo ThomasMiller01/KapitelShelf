@@ -110,4 +110,10 @@ public class BookDTO
     /// Gets or sets the user metadata.
     /// </summary>
     public IList<UserBookMetadataDTO> UserMetadata { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the profiles that have the series of this book in their library.
+    /// Only set when a single book is requested.
+    /// </summary>
+    public IList<UserDTO> Libraries { get; set; } = [];
 }

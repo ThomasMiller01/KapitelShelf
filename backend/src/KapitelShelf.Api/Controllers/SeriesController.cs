@@ -32,6 +32,7 @@ public class SeriesController(ILogger<SeriesController> logger, ISeriesLogic log
     /// <param name="sortBy">Sort the series by this field.</param>
     /// <param name="sortDir">Sort the series in this direction.</param>
     /// <param name="filter">Filter the series.</param>
+    /// <param name="libraryUserId">Only include series in the library of this profile, or null for all series.</param>
     /// <returns>A <see cref="Task{ActionResult}"/> representing the result of the asynchronous operation.</returns>
     [HttpGet]
     public async Task<ActionResult<PagedResult<SeriesDTO>>> GetSeries(
@@ -39,11 +40,12 @@ public class SeriesController(ILogger<SeriesController> logger, ISeriesLogic log
         [FromQuery] int pageSize = 24,
         [FromQuery] SeriesSortByDTO sortBy = SeriesSortByDTO.Default,
         [FromQuery] SortDirectionDTO sortDir = SortDirectionDTO.Desc,
-        [FromQuery] string? filter = null)
+        [FromQuery] string? filter = null,
+        [FromQuery] Guid? libraryUserId = null)
     {
         try
         {
-            var series = await this.logic.GetSeriesAsync(page, pageSize, sortBy, sortDir, filter);
+            var series = await this.logic.GetSeriesAsync(page, pageSize, sortBy, sortDir, filter, libraryUserId);
             return Ok(series);
         }
         catch (Exception ex)
@@ -214,6 +216,47 @@ public class SeriesController(ILogger<SeriesController> logger, ISeriesLogic log
         catch (Exception ex)
         {
             this.logger.LogError(ex, "Error updating series with Id: {SeriesId}", seriesId);
+            return StatusCode(500, new { error = "An unexpected error occurred." });
+        }
+    }
+
+    /// <summary>
+    /// Add a series to the library of a profile.
+    /// </summary>
+    /// <param name="seriesId">The id of the series to add.</param>
+    /// <param name="userId">The id of the profile.</param>
+    /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
+    [HttpPut("{seriesId}/library/{userId}")]
+    public async Task<IActionResult> AddSeriesToLibrary(Guid seriesId, Guid userId)
+    {
+        try
+        {
+            return await this.logic.AddToLibraryAsync(seriesId, userId) ? NoContent() : NotFound();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Error adding series to library");
+            return StatusCode(500, new { error = "An unexpected error occurred." });
+        }
+    }
+
+    /// <summary>
+    /// Remove a series from the library of a profile. The series and its books are kept.
+    /// </summary>
+    /// <param name="seriesId">The id of the series to remove.</param>
+    /// <param name="userId">The id of the profile.</param>
+    /// <returns>A <see cref="Task{IActionResult}"/> representing the result of the asynchronous operation.</returns>
+    [HttpDelete("{seriesId}/library/{userId}")]
+    public async Task<IActionResult> RemoveSeriesFromLibrary(Guid seriesId, Guid userId)
+    {
+        try
+        {
+            await this.logic.RemoveFromLibraryAsync(seriesId, userId);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "Error removing series from library");
             return StatusCode(500, new { error = "An unexpected error occurred." });
         }
     }

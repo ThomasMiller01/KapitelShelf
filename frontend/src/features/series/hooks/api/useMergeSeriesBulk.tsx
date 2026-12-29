@@ -28,7 +28,9 @@ export const useMergeSeriesBulk = () => {
         showSuccess: true,
       },
     },
-    onSuccess: async () =>
-      await queryClient.invalidateQueries({ queryKey: ["series"] }),
+    onSuccess: async () => {
+      void queryClient.invalidateQueries({ queryKey: ["watchlist"] });
+      await queryClient.invalidateQueries({ queryKey: ["series"] });
+    },
   });
 };

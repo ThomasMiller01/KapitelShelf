@@ -7,14 +7,18 @@ import type { SeriesDTO } from "../../../lib/api/KapitelShelf.Api/api";
 import LoadingCard from "../../../shared/components/base/feedback/LoadingCard";
 import { NoItemsFoundCard } from "../../../shared/components/base/feedback/NoItemsFoundCard";
 import { RequestErrorCard } from "../../../shared/components/base/feedback/RequestErrorCard";
+import { EmptyLibrary } from "../../library/components/EmptyLibrary";
+import { useLibraryView } from "../../library/hooks/useLibraryView";
 import { useSeriesList } from "../hooks/api/useSeriesList";
 import SeriesCard from "./SeriesCard";
 
 const SeriesList = (): ReactElement => {
   const navigate = useNavigate();
 
+  const { libraryUserId } = useLibraryView();
+
   const { data, fetchNextPage, hasNextPage, isLoading, isError, refetch } =
-    useSeriesList();
+    useSeriesList(libraryUserId);
 
   if (isLoading) {
     return <LoadingCard useImage delayed itemName="Series" showRandomFacts />;
@@ -25,6 +29,10 @@ const SeriesList = (): ReactElement => {
   }
 
   if (data?.pages[0].totalCount === 0) {
+    if (libraryUserId !== undefined) {
+      return <EmptyLibrary />;
+    }
+
     return (
       <NoItemsFoundCard
         itemName="Series"

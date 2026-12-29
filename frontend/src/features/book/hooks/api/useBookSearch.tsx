@@ -5,17 +5,19 @@ const DEFAULT_PAGE_SIZE = 24;
 
 export const useBookSearch = (
   searchterm: string,
+  libraryUserId: string | undefined,
   pageSize = DEFAULT_PAGE_SIZE
 ) => {
   const { clients } = useApi();
 
   return useInfiniteQuery({
-    queryKey: ["search-results", searchterm],
+    queryKey: ["search-results", searchterm, libraryUserId],
     queryFn: async ({ pageParam = 1 }) => {
       const { data } = await clients.books.booksSearchGet(
         searchterm,
         pageParam,
-        pageSize
+        pageSize,
+        libraryUserId,
       );
       return data;
     },

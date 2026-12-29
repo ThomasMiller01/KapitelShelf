@@ -28,13 +28,16 @@ public class TagsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactory
 #pragma warning restore IDE0052 // Remove unread private members
 
     /// <inheritdoc/>
-    public async Task<PagedResult<TagDTO>> GetTagsAsync(int page, int pageSize, TagSortByDTO sortBy, SortDirectionDTO sortDir, string? filter)
+    public async Task<PagedResult<TagDTO>> GetTagsAsync(int page, int pageSize, TagSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
         var query = context.Tags
             .AsNoTracking()
-            .Include(x => x.Books)
+
+            // only include the books in the library
+            .Include(x => x.Books.Where(b => libraryUserId == null || b.Book.Series!.Libraries.Any(l => l.UserId == libraryUserId)))
+            .InLibrary(libraryUserId)
 
             // apply filter if it is set
             .FilterByTagQuery(filter)
@@ -44,7 +47,7 @@ public class TagsLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFactory
         // or if a specific sorting is requested
         if (filter is null || sortBy != TagSortByDTO.Default)
         {
-            query = query.ApplySorting(sortBy, sortDir);
+            query = query.ApplySorting(sortBy, sortDir, libraryUserId);
         }
 
         var items = await query

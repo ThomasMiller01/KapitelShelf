@@ -20,8 +20,9 @@ public interface ICategoriesLogic
     /// <param name="sortBy">Sort the categories by this field.</param>
     /// <param name="sortDir">Sort the categories in this direction.</param>
     /// <param name="filter">Filter the categories.</param>
+    /// <param name="libraryUserId">Only include books in the library of this profile, or null for all books.</param>
     /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
-    Task<PagedResult<CategoryDTO>> GetCategoriesAsync(int page, int pageSize, CategorySortByDTO sortBy, SortDirectionDTO sortDir, string? filter);
+    Task<PagedResult<CategoryDTO>> GetCategoriesAsync(int page, int pageSize, CategorySortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null);
 
     /// <summary>
     /// Delete categories in bulk.

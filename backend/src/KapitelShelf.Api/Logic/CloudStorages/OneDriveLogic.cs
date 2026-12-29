@@ -34,13 +34,14 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
     private readonly ICloudStorage fileStorage = fileStorage;
 
     /// <inheritdoc/>
-    public async Task<string> GetOAuthUrl(string redirectUrl)
+    public async Task<string> GetOAuthUrl(string redirectUrl, Guid? userId = null)
     {
         var configuration = await this.baseLogic.GetConfiguration(CloudTypeDTO.OneDrive);
 
         var stateInfo = new OAuthStateInfoDTO
         {
             RedirectUrl = redirectUrl,
+            UserId = userId,
         };
         var stateInfoJson = JsonSerializer.Serialize(stateInfo);
         var stateInfoBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(stateInfoJson));
@@ -91,7 +92,7 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
     }
 
     /// <inheritdoc/>
-    public async Task GenerateRCloneConfig(OAuthTokensDTO tokens)
+    public async Task GenerateRCloneConfig(OAuthTokensDTO tokens, Guid? userId = null)
     {
         ArgumentNullException.ThrowIfNull(tokens);
 
@@ -113,7 +114,7 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
         sb.AppendLine(CultureInfo.CurrentCulture, $"drive_id = {driveId}");
         sb.AppendLine("drive_type = personal");
 
-        await this.SaveStorage(email, name, sb.ToString());
+        await this.SaveStorage(email, name, sb.ToString(), userId);
     }
 
     /// <summary>
@@ -122,8 +123,9 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
     /// <param name="email">The email of the account.</param>
     /// <param name="name">The name of the account.</param>
     /// <param name="rcloneConfig">The content of the rclone config.</param>
+    /// <param name="userId">The profile that adds the storage. Its library receives the books of a new storage.</param>
     /// <returns>A task.</returns>
-    internal async Task SaveStorage(string email, string name, string rcloneConfig)
+    internal async Task SaveStorage(string email, string name, string rcloneConfig, Guid? userId = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
@@ -139,6 +141,11 @@ public class OneDriveLogic(IDbContextFactory<KapitelShelfDBContext> dbContextFac
                 Type = CloudType.OneDrive,
             };
             context.Add(cloudStorage);
+
+            if (userId is not null && await context.Profiles.AnyAsync(x => x.Id == userId))
+            {
+                context.CloudStorageProfiles.Add(new CloudStorageProfileModel { Storage = cloudStorage, UserId = userId.Value });
+            }
         }
 
         // update information

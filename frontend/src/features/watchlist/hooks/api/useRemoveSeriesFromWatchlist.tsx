@@ -27,9 +27,10 @@ export const useRemoveSeriesFromWatchlist = (seriesId: string | undefined) => {
       },
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["series-is-on-watchlist", seriesId],
       });
+      void queryClient.invalidateQueries({ queryKey: ["watchlist", profile?.id] });
     },
   });
 };

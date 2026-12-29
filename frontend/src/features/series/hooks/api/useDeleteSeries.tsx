@@ -1,8 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../../../../shared/contexts/ApiProvider";
 
 export const useDeleteSeries = (seriesId: string | undefined) => {
   const { clients } = useApi();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () => {
@@ -19,6 +20,9 @@ export const useDeleteSeries = (seriesId: string | undefined) => {
         showLoading: true,
         showSuccess: true,
       },
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["watchlist"] });
     },
   });
 };

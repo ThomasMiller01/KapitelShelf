@@ -31,6 +31,39 @@ export const ShelfProfileAvatar = ({
   />
 );
 
+interface ProfileAvatarsProps {
+  users: UserDTO[];
+  tooltip: string;
+  size?: number;
+}
+
+/**
+ * The overlapping images of several profiles.
+ */
+export const ProfileAvatars = ({
+  users,
+  tooltip,
+  size = 28,
+}: ProfileAvatarsProps): ReactElement => (
+  <Tooltip title={tooltip}>
+    <AvatarGroup
+      max={5}
+      sx={{
+        "& .MuiAvatar-root": {
+          width: size,
+          height: size,
+          fontSize: "0.75rem",
+          borderColor: "background.paper",
+        },
+      }}
+    >
+      {users.map((user) => (
+        <ShelfProfileAvatar key={user.id} user={user} size={size} />
+      ))}
+    </AvatarGroup>
+  </Tooltip>
+);
+
 interface ShelfPeopleProps {
   shelf: ShelfDTO;
   size?: number;
@@ -41,7 +74,7 @@ interface ShelfPeopleProps {
  */
 export const ShelfPeople = ({
   shelf,
-  size = 28,
+  size,
 }: ShelfPeopleProps): ReactElement => {
   const members = shelf.members?.map((member) => member.username) ?? [];
   const people = [shelf.owner, ...(shelf.members ?? [])].filter(
@@ -49,24 +82,10 @@ export const ShelfPeople = ({
   );
 
   return (
-    <Tooltip
-      title={`Owner: ${shelf.owner?.username} · Members: ${members.join(", ")}`}
-    >
-      <AvatarGroup
-        max={5}
-        sx={{
-          "& .MuiAvatar-root": {
-            width: size,
-            height: size,
-            fontSize: "0.75rem",
-            borderColor: "background.paper",
-          },
-        }}
-      >
-        {people.map((user) => (
-          <ShelfProfileAvatar key={user.id} user={user} size={size} />
-        ))}
-      </AvatarGroup>
-    </Tooltip>
+    <ProfileAvatars
+      users={people}
+      tooltip={`Owner: ${shelf.owner?.username} · Members: ${members.join(", ")}`}
+      size={size}
+    />
   );
 };

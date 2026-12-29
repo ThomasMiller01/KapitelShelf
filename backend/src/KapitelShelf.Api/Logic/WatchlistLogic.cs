@@ -7,6 +7,7 @@ using KapitelShelf.Api.DTOs.Book;
 using KapitelShelf.Api.DTOs.Notifications;
 using KapitelShelf.Api.DTOs.Watchlist;
 using KapitelShelf.Api.Extensions;
+using KapitelShelf.Api.Logic.Exceptions;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.Storage;
 using KapitelShelf.Api.Mappings;
@@ -274,7 +275,7 @@ public class WatchlistLogic(
     }
 
     /// <inheritdoc/>
-    public async Task<BookDTO?> AddResultToLibrary(Guid resultId)
+    public async Task<(BookDTO? Book, bool AlreadyExisted)> AddResultToLibrary(Guid resultId, Guid? userId = null)
     {
         using var context = await this.dbContextFactory.CreateDbContextAsync();
 
@@ -284,19 +285,36 @@ public class WatchlistLogic(
 
         if (result is null)
         {
-            return null;
+            return (null, false);
         }
 
         // add result to library
         var createBookDto = this.mapper.WatchlistResultModelToCreateBookDto(result);
-        var bookDto = await this.booksLogic.CreateBookAsync(createBookDto);
-        if (bookDto is null)
+        BookDTO? bookDto;
+        var alreadyExisted = false;
+        try
         {
-            return null;
+            bookDto = await this.booksLogic.CreateBookAsync(createBookDto, userId: userId);
+        }
+        catch (DuplicateBookException ex)
+        {
+            if (userId is null || ex.Match is null)
+            {
+                throw new ArgumentException($"Already exists: \"{result.Title}\"", ex);
+            }
+
+            await this.booksLogic.AddToLibraryAsync(ex.Match.Id, userId.Value);
+            bookDto = ex.Match;
+            alreadyExisted = true;
         }
 
-        // upload cover
-        if (result.CoverUrl is not null)
+        if (bookDto is null)
+        {
+            return (null, false);
+        }
+
+        // upload cover, but don't change an existing book
+        if (!alreadyExisted && result.CoverUrl is not null)
         {
             var (coverBytes, _) = await this.metadataLogic.ProxyCover(result.CoverUrl);
             var coverFile = coverBytes.ToFile("cover.png");
@@ -311,7 +329,7 @@ public class WatchlistLogic(
         context.WatchlistResults.Remove(result);
         await context.SaveChangesAsync();
 
-        return bookDto;
+        return (bookDto, alreadyExisted);
     }
 
     private static async Task<List<WatchlistResultModel>> SaveVolumes(

@@ -21,8 +21,9 @@ public interface ISeriesLogic
     /// <param name="sortBy">Sort the series by this field.</param>
     /// <param name="sortDir">Sort the series in this direction.</param>
     /// <param name="filter">Filter the series.</param>
+    /// <param name="libraryUserId">Only include series in the library of this profile, or null for all series.</param>
     /// <returns>A <see cref="Task{IList}"/> representing the result of the asynchronous operation.</returns>
-    Task<PagedResult<SeriesDTO>> GetSeriesAsync(int page, int pageSize, SeriesSortByDTO sortBy, SortDirectionDTO sortDir, string? filter);
+    Task<PagedResult<SeriesDTO>> GetSeriesAsync(int page, int pageSize, SeriesSortByDTO sortBy, SortDirectionDTO sortDir, string? filter, Guid? libraryUserId = null);
 
     /// <summary>
     /// Get a series by id.
@@ -55,6 +56,22 @@ public interface ISeriesLogic
     /// <param name="pageSize">The size of the pages.</param>
     /// <returns>A <see cref="Task{IList}"/> representing the result of the asynchronous operation.</returns>
     Task<PagedResult<BookDTO>> GetBooksBySeriesIdAsync(Guid seriesId, int page, int pageSize);
+
+    /// <summary>
+    /// Adds a series to the library of a profile.
+    /// </summary>
+    /// <param name="seriesId">The series id.</param>
+    /// <param name="userId">The profile id.</param>
+    /// <returns>False if the series or the profile was not found, otherwise true.</returns>
+    Task<bool> AddToLibraryAsync(Guid seriesId, Guid userId);
+
+    /// <summary>
+    /// Removes a series from the library of a profile. The series and its books are kept.
+    /// </summary>
+    /// <param name="seriesId">The series id.</param>
+    /// <param name="userId">The profile id.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task RemoveFromLibraryAsync(Guid seriesId, Guid userId);
 
     /// <summary>
     /// Delete a series.

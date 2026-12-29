@@ -18,7 +18,7 @@ export const SettingsPage = (): ReactElement => {
 
   return (
     <Box padding="20px" maxWidth="md">
-      <Typography variant="h5">Settings</Typography>
+      <Typography variant="h5">General</Typography>
       {IsMobileApp() && <MobileSettings />}
       <WatchlistSettings settings={settings ?? []} />
       <MetadataSettings settings={settings ?? []} />

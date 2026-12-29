@@ -2,6 +2,8 @@
 // Copyright (c) KapitelShelf. All rights reserved.
 // </copyright>
 
+using KapitelShelf.Api.DTOs.User;
+
 namespace KapitelShelf.Api.DTOs.CloudStorage;
 
 /// <summary>
@@ -48,4 +50,9 @@ public class CloudStorageDTO
     /// Gets or sets the number of files that could not be imported.
     /// </summary>
     public int FailedImportsCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the profiles whose libraries receive the books of this storage.
+    /// </summary>
+    public List<UserDTO> Profiles { get; set; } = [];
 }
