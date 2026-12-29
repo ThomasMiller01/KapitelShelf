@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.0](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.6.0...v0.7.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* [Frontend, Backend] upgrade to dotnet 11 & add initial mcp server support (readonly for now) (#486)
+
+### Features
+
+* [Frontend, Backend] manage your library with mcp including editing and deleting ([#488](https://github.com/ThomasMiller01/KapitelShelf/issues/488)) ([c0a889c](https://github.com/ThomasMiller01/KapitelShelf/commit/c0a889cc4abfe7c4863f60db1d29fe32bd4015de))
+* [Frontend, Backend] upgrade to dotnet 11 & add initial mcp server support (readonly for now) ([#486](https://github.com/ThomasMiller01/KapitelShelf/issues/486)) ([f91701d](https://github.com/ThomasMiller01/KapitelShelf/commit/f91701dc7b518aa3c1d9a94b7182c4567d16b691))
+
+
+### Bug Fixes
+
+* [Frontend] allow importing .fb2 file on android ([#484](https://github.com/ThomasMiller01/KapitelShelf/issues/484)) ([8f3c9f4](https://github.com/ThomasMiller01/KapitelShelf/commit/8f3c9f48fbbc5cbaac521af8ba3f8a9185178f84))
+
 ## [0.6.0](https://github.com/ThomasMiller01/KapitelShelf/compare/v0.5.3...v0.6.0) (2026-12-29)
 
 
