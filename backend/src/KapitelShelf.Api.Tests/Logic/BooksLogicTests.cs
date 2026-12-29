@@ -18,6 +18,7 @@ using KapitelShelf.Api.DTOs.Series;
 using KapitelShelf.Api.DTOs.Tag;
 using KapitelShelf.Api.Extensions;
 using KapitelShelf.Api.Logic;
+using KapitelShelf.Api.Logic.Exceptions;
 using KapitelShelf.Api.Logic.Interfaces;
 using KapitelShelf.Api.Logic.Interfaces.MetadataScraper;
 using KapitelShelf.Api.Logic.Interfaces.Storage;
@@ -1457,7 +1458,7 @@ public class BooksLogicTests
             Id = id,
             Title = book.Title,
             Description = "Description",
-            Cover = null!,
+            Cover = null,
             Series = new SeriesDTO
             {
                 Id = series.Id,
@@ -1517,7 +1518,7 @@ public class BooksLogicTests
             Id = id,
             Title = book.Title,
             Description = "Description",
-            Location = null!,
+            Location = null,
             Series = new SeriesDTO
             {
                 Id = series.Id,
